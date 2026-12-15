@@ -1,0 +1,17 @@
+# Stateprove
+
+> Local verification for XState v5, XState v6 beta and DPP models. Start with static MCP tools. Model guarantees depend on the invariant and inputs.
+
+## Setup
+- [MCP overview](https://hakura040.github.io/stateprove/mcp.html): Local stdio setup and scope.
+- [Claude Code and Codex](https://raw.githubusercontent.com/hakura040/stateprove/main/docs/agents.en.md): Connect a client and review an AI-generated draft.
+- [Review skill](https://raw.githubusercontent.com/hakura040/stateprove/main/skills/stateprove-review/SKILL.md): Static verification workflow.
+- [MCP tools](https://raw.githubusercontent.com/hakura040/stateprove/main/docs/mcp.en.md): Arguments, responses and execution boundaries.
+- [Compatibility](https://raw.githubusercontent.com/hakura040/stateprove/main/docs/compatibility.en.md): PROVED, EXHAUSTED and unresolved results.
+- [DPP language](https://raw.githubusercontent.com/hakura040/stateprove/main/docs/dpp-language.en.md): Model syntax and semantics.
+
+## Examples
+- [Duplicate confirmation](https://github.com/hakura040/stateprove/tree/main/examples/agent): Two CONFIRM events violate the single-charge rule.
+- [XState v5](https://hakura040.github.io/stateprove/xstate-v5.html): Finite exploration and JSON proof.
+- [XState v6 beta](https://hakura040.github.io/stateprove/xstate-v6.html): Static TypeScript analysis and authorized actor replay.
+- [日本語](https://hakura040.github.io/stateprove/mcp-ja.html): 日本語の導入手順。

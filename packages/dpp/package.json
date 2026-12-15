@@ -1,6 +1,6 @@
 {
   "name": "@stateprove/dpp",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "license": "MIT OR Apache-2.0",
   "description": "DPP state machine language parser, V53 step execution core (replay/simulation only, no proprietary codegen), and Stateprove verifier",
   "main": "./src/index.cjs",
@@ -18,7 +18,7 @@
     }
   },
   "dependencies": {
-    "@stateprove/core": "0.2.1"
+    "@stateprove/core": "0.2.2"
   },
   "author": "Stateprove Contributors",
   "homepage": "https://github.com/hakura040/stateprove#readme",

@@ -1,5 +1,7 @@
 # MCP クライアントと AI エージェントでの利用
 
+[MCP で AI が書いた XState を検証](https://hakura040.github.io/stateprove/mcp-ja.html) · [Claude Code / Codex](agents.md)
+
 [ガイド一覧](index.md)
 
 [English](mcp.en.md) · **日本語** · [AI スキル](../skills/stateprove-dpp/SKILL.ja.md) · [DPP 仕様書](dpp-language.md)

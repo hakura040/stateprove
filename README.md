@@ -1,5 +1,7 @@
 # Stateprove
 
+[Verify AI-generated XState code with MCP](https://hakura040.github.io/stateprove/mcp.html) · [Claude Code / Codex](docs/agents.en.md)
+
 [![npm](https://img.shields.io/npm/v/%40stateprove%2Fcli.svg)](https://www.npmjs.com/package/@stateprove/cli)
 [![CI](https://github.com/hakura040/stateprove/actions/workflows/ci.yml/badge.svg)](https://github.com/hakura040/stateprove/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)](LICENSE-MIT) · [Apache 2.0](LICENSE-APACHE)
@@ -33,7 +35,7 @@ A 100-order test passes. Replay order 101 on an XState actor, then prove the cor
 ## Install from npm
 
 ~~~sh
-npm install -D -E @stateprove/cli@0.2.1
+npm install -D -E @stateprove/cli@0.2.2
 npx stateprove init
 npx stateprove ts stateprove/stock.ts.txt
 ~~~

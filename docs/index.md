@@ -1,5 +1,7 @@
 # Stateprove の使い方
 
+[MCP で AI が書いた XState を検証](https://hakura040.github.io/stateprove/mcp-ja.html) · [Claude Code / Codex](agents.md)
+
 [トップ](../README.ja.md) · [English](index.en.md)
 
 **[▶ Playgroundで試す（インストール不要）](https://hakura040.github.io/stateprove/playground/?lang=ja#demo=stock)**

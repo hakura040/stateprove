@@ -1,5 +1,7 @@
 # Stateprove guides
 
+[Verify AI-generated XState code with MCP](https://hakura040.github.io/stateprove/mcp.html) · [Claude Code / Codex](agents.en.md)
+
 [Home](../README.md) · [日本語](index.md)
 
 **[▶ Try the Playground — no install](https://hakura040.github.io/stateprove/playground/?lang=en#demo=stock)**

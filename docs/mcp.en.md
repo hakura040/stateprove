@@ -1,5 +1,7 @@
 # Stateprove for MCP clients and coding agents
 
+[Verify AI-generated XState code with MCP](https://hakura040.github.io/stateprove/mcp.html) · [Claude Code / Codex](agents.en.md)
+
 [Guides](index.en.md)
 
 **English** · [日本語](mcp.md) · [Agent skill](../skills/stateprove-dpp/SKILL.md) · [DPP reference](dpp-language.en.md)
