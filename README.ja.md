@@ -1,5 +1,7 @@
 # Stateprove
 
+[MCP で AI が書いた XState を検証](https://hakura040.github.io/stateprove/mcp-ja.html) · [Claude Code / Codex](docs/agents.md)
+
 [![npm](https://img.shields.io/npm/v/%40stateprove%2Fcli.svg)](https://www.npmjs.com/package/@stateprove/cli)
 [![CI](https://github.com/hakura040/stateprove/actions/workflows/ci.yml/badge.svg)](https://github.com/hakura040/stateprove/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)](LICENSE-MIT) · [Apache 2.0](LICENSE-APACHE)
@@ -33,7 +35,7 @@ Stateprove は、XState や独自のDSL（DPP）で書いた状態遷移を検�
 ## npm から導入する
 
 ~~~sh
-npm install -D -E @stateprove/cli@0.2.1
+npm install -D -E @stateprove/cli@0.2.2
 npx stateprove init
 npx stateprove ts stateprove/stock.ts.txt
 ~~~

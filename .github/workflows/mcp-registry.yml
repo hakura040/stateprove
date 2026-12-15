@@ -1,0 +1,27 @@
+name: Publish MCP Registry entry
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  publish:
+    if: github.repository == 'hakura040/stateprove' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Verify publisher and wait for the public package
+        run: |
+          curl -fsSL https://github.com/modelcontextprotocol/registry/releases/download/v1.8.33/mcp-publisher_linux_amd64.tar.gz -o publisher.tgz
+          echo '826bc9bcb14468966d32860c3009b1f47457ada2a07315d33e7a48efebb423d2  publisher.tgz' | sha256sum -c -
+          tar -xzf publisher.tgz mcp-publisher
+          ./mcp-publisher validate
+          ./mcp-publisher wait-for-npm --timeout 12m
+      - name: Publish with GitHub OIDC
+        run: |
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish

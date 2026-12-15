@@ -1,12 +1,12 @@
 {
   "name": "@stateprove/xstate",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "license": "MIT OR Apache-2.0",
   "description": "Check XState v5 and v6 beta state machines, find counterexamples and replay traces with Stateprove.",
   "main": "./src/index.cjs",
   "types": "./index.d.ts",
   "dependencies": {
-    "@stateprove/core": "0.2.1",
+    "@stateprove/core": "0.2.2",
     "acorn": "8.15.0"
   },
   "peerDependencies": {

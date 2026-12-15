@@ -35,7 +35,7 @@ test('Site output has bilingual canonical URLs and local links',t=>{
   run('scripts/build-site.cjs',out);
   const map=fs.readFileSync(path.join(out,'sitemap.xml'),'utf8');
   const urls=[...map.matchAll(/<loc>(.*?)<\/loc>/g)].map(m=>m[1]);
-  assert.equal(new Set(urls).size,8);
+  assert.equal(new Set(urls).size,10);
   for (const url of urls) {
     const file=new URL(url).pathname.split('/').pop() || 'index.html';
     const html=fs.readFileSync(path.join(out,file),'utf8');
