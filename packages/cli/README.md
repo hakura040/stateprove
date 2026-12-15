@@ -4,10 +4,9 @@ Check state machines from Node.js 20+ (22 recommended). [日本語](#日本語)
 
 ## Start in a trusted npm project
 
-Before publication, obtain all five matching archives from your distributor and run
-`npm install -D ./vendor/*.tgz` in Bash. Keep vendor/ with your lockfile.
-After public release use `npm install -D -E @stateprove/cli`. If npm returns E404,
-check the registry and availability with `npm view @stateprove/cli version`.
+Install with `npm install -D -E @stateprove/cli`.
+Use `npx stateprove xstate --help` for exploration, proofs and actor replay.
+See the [MCP guide](https://github.com/hakura040/stateprove/blob/main/docs/mcp.en.md) for v6 tools.
 Run the following commands individually. The first proof intentionally exits 1.
 
 ~~~sh
@@ -93,8 +92,9 @@ and a minimal example. Remove private paths, credentials and business data first
 ## 日本語
 
 Node.js 20以上（推奨22）の信頼できる npm プロジェクトで使用します。
-公開前は同じ版の5個の配布物を vendor に置き、Bash で
-`npm install -D ./vendor/*.tgz`、公開後は `npm install -D -E @stateprove/cli` を実行します。
+`npm install -D -E @stateprove/cli` で導入します。
+探索・証明・実アクター再生は `npx stateprove xstate --help --lang ja`、
+v6 の MCP ツールは [MCP ガイド](https://github.com/hakura040/stateprove/blob/main/docs/mcp.md)を参照してください。
 E404 の場合は `npm view @stateprove/cli version` で公開先とアクセス権を確認してください。
 
 ~~~sh

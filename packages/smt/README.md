@@ -2,9 +2,6 @@
 
 Node.js 20+ · [CLI guide / 利用手順](https://github.com/hakura040/stateprove/blob/main/packages/cli/README.md) · [Limits](https://github.com/hakura040/stateprove/blob/main/docs/compatibility.en.md) · [保証範囲](https://github.com/hakura040/stateprove/blob/main/docs/compatibility.md)
 
-Before publication, install all five matching archives from your distributor or run `npm ci` at the checkout root. Registry commands apply after publication.
-公開前は同一版の5配布物またはリポジトリ直下の `npm ci` を使用してください。
-
 SMT-LIB2 を扱う純 JavaScript ソルバです。SML から CDCL(T)、有理数演算、Simplex、ビットベクトル展開、独立 UNSAT 検査器を移植しました。
 
 ワークスペースのルートで `npm ci` を実行したあと、Node.js から使用できます。

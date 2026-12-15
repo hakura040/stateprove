@@ -66,7 +66,7 @@ See the [duplicate payment walkthrough](first-proof.en.md) for a complete repair
 
 ## XState from source
 
-These additions require a source checkout until the next npm release. Send the following as tools/call params. The server parses the supported TypeScript subset without executing it. The fourth TAKE fails. Change the guard to context.units > 0 to prove the invariant.
+Use @stateprove/cli 0.2.0 or later. Start the installed server with `npx stateprove --mcp --lang en`. Send the following as tools/call params. The server parses the supported TypeScript subset without executing it. The fourth TAKE fails. Change the guard to context.units > 0 to prove the invariant.
 
 ~~~json
 {"name":"prove_xstate_v6","arguments":{"typescript":"import { createMachine } from 'xstate-v6'; export const machine = createMachine({ id:'stock', initial:'open', context:{units:3}, states:{ open:{ on:{ TAKE:({context})=>{ if(context.units>=0) return {context:{units:context.units-1}}; return {context:{units:context.units}}; } } } } }); export const invariant = ({context})=>context.units>=0;"}}

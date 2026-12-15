@@ -18,6 +18,16 @@ The demo runs automatically. The fourth order triggers `FAILS`. Change `guard st
 
 **Trust boundary**  Use `ts` for static TypeScript analysis. Only run `verify`, `v6` and actor replay on trusted projects. They execute project code with your permissions.
 
+## Install from npm
+
+~~~sh
+npm install -D -E @stateprove/cli@0.2.0
+npx stateprove init
+npx stateprove ts stateprove/stock.ts.txt
+~~~
+
+Expect `PROVED`. See [XState](docs/compatibility.en.md) and [MCP](docs/mcp.en.md).
+
 ## Run from source
 
 You need Node.js 22 and npm. [Already have the package archives?](packages/cli/README.md)

@@ -1,6 +1,6 @@
 {
   "name": "@stateprove/cli",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "license": "MIT OR Apache-2.0",
   "description": "CLI, CI output (JSON/SARIF/CHC/SMT2/Lean), and MCP server for Stateprove",
   "main": "./src/cli.cjs",
@@ -8,9 +8,9 @@
     "stateprove": "./bin/stateprove.cjs"
   },
   "dependencies": {
-    "@stateprove/core": "0.1.0",
-    "@stateprove/dpp": "0.1.0",
-    "@stateprove/xstate": "0.1.0",
+    "@stateprove/core": "0.2.0",
+    "@stateprove/dpp": "0.2.0",
+    "@stateprove/xstate": "0.2.0",
     "typescript": "^5.9.3"
   },
   "author": "Stateprove Contributors",

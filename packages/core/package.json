@@ -1,6 +1,6 @@
 {
   "name": "@stateprove/core",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "license": "MIT OR Apache-2.0",
   "description": "Generic pure-JS transition system model checker (IC3ia + Houdini + Craig interpolation + 53-bit overflow analysis)",
   "main": "./src/index.cjs",
@@ -15,7 +15,7 @@
     "./lean-export": "./src/lean-export.cjs"
   },
   "dependencies": {
-    "@stateprove/smt": "0.1.0"
+    "@stateprove/smt": "0.2.0"
   },
   "author": "Stateprove Contributors",
   "homepage": "https://github.com/hakura040/stateprove#readme",

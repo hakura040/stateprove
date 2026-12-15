@@ -2,9 +2,6 @@
 
 Node.js 20+ · [CLI guide / 利用手順](https://github.com/hakura040/stateprove/blob/main/packages/cli/README.md) · [Limits](https://github.com/hakura040/stateprove/blob/main/docs/compatibility.en.md) · [保証範囲](https://github.com/hakura040/stateprove/blob/main/docs/compatibility.md)
 
-Before publication, install all five matching archives from your distributor or run `npm ci` at the checkout root. Registry commands apply after publication.
-公開前は同一版の5配布物またはリポジトリ直下の `npm ci` を使用してください。
-
 Parser, canonical formatter, diagnostic auto-fixer, V53 step execution core, Mermaid/SCXML/XState bridges, Lean 4 certificate emitter, and formal verifier for `.dpp 1.0` state machines.
 
 ## Install
