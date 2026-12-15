@@ -17,7 +17,10 @@ Usage: stateprove <file.dpp | file.json | file.cjs> [options]
        stateprove ts <model.ts|model.ts.txt> [--json]                 (unbounded symbolic proof for TypeScript models)
        stateprove verify <file.ts|dir> [--strict-ci]          (finite typed exploration for XState TypeScript)
        stateprove inspect <directory>           (scan TypeScript without executing it)
-       stateprove v6 <trusted.cjs> [--initial-only]              (explore XState v6 project config)
+       stateprove xstate <trusted.cjs> [--actor]                 (XState v5/v6 finite exploration)
+       stateprove xstate <model.json> --prove                    (symbolic proof for supported v5 JSON)
+       stateprove xstate <model.ts> --prove [--actor]             (symbolic proof for supported v6 TypeScript)
+       stateprove v6 <trusted.cjs> [--actor] [--initial-only]              (explore XState v6 project config)
        stateprove infer-async <machine.cjs|ts>  (infer async invoke/timer exploration options)
        stateprove verify-trace <machine> <trace.json>
 
@@ -71,6 +74,13 @@ Static analysis of named machine and invariant exports.
 ~~~
 
 ~~~text
-stateprove v6 <trusted.cjs> [--json|--sarif|--junit] [--initial-only]
+stateprove v6 <trusted.cjs> [--actor] [--json|--sarif|--junit] [--initial-only]
 Run trusted configurations only. Use --initial-only for a zero-transition check.
+~~~
+
+~~~text
+stateprove xstate <trusted.cjs> [--actor] [--json]
+stateprove xstate <model.json> --prove [--json]
+stateprove xstate <model.ts|model.ts.txt> --prove [--actor] [--json]
+CJS executes project code. Use --actor only with trusted models.
 ~~~

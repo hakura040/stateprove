@@ -2,20 +2,24 @@
 const path=require('node:path');
 const {digest}=require('./scope.cjs');
 
-function runV6(args,io,{toSarif,toJunitXml,ja}) {
+function runV6(args,io,{toSarif,toJunitXml,ja,config,actor=false,check=false}) {
+  if (args.includes('--actor')) {
+    actor=true;
+    args=args.filter(a=>a!=='--actor');
+  }
   const initialOnly=args.includes('--initial-only');
   if (initialOnly) args=args.filter(a=>a!=='--initial-only');
   const formats=args.filter(a=>a.startsWith('--'));
   const [file]=args.filter(a=>!a.startsWith('--'));
   const [format='--json']=formats;
   if (!file?.endsWith('.cjs') || args.length!==formats.length+1 || formats.length>1 || !['--json','--sarif','--junit'].includes(format)) {
-    io.stderr.write((ja?'使い方':'Usage')+' stateprove v6 <trusted.cjs> [--json|--junit|--sarif] [--initial-only]\n');
+    io.stderr.write((ja?'使い方':'Usage')+' stateprove v6 <trusted.cjs> [--actor] [--json|--junit|--sarif] [--initial-only]\n');
     return 2;
   }
   let report;
   try {
     const v6=require('@stateprove/xstate/v6.cjs');
-    const {runtime,model,system=false,options,actorInvariant}=require(path.resolve(file));
+    const {runtime,model,system=false,options,actorInvariant}=config || require(path.resolve(file));
     if (typeof system!=='boolean') throw Error('INVALID_MODE');
     const run=system?v6.exploreSystem:v6.explore;
     report=run(runtime,model,options);
@@ -35,8 +39,11 @@ function runV6(args,io,{toSarif,toJunitXml,ja}) {
       report.code='EXPECTED_INITIAL_ONLY';
     }
     if (report.result==='FAILS') {
-      report.confirmation=v6.replay(runtime,model,options,JSON.parse(JSON.stringify(report.trace)),{system,actorInvariant});
-      if (!report.confirmation.confirmed) {
+      const predicate=actorInvariant ?? (actor && !system ? options.invariant : undefined);
+      report.confirmation=actor && typeof predicate!=='function'
+        ? {confirmed:false,reason:'ACTOR_INVARIANT_REQUIRED'}
+        : v6.replay(runtime,model,options,JSON.parse(JSON.stringify(report.trace)),{system,actorInvariant:predicate});
+      if (!report.confirmation.confirmed || (actor && report.confirmation.mode!=='ACTOR')) {
         report.result='UNKNOWN';
         report.code='REPLAY_MISMATCH';
       }
@@ -47,6 +54,7 @@ function runV6(args,io,{toSarif,toJunitXml,ja}) {
     }
     report={result:'UNKNOWN',code:'PROJECT_ERROR',reason:String(err?.message||err)};
   }
+  if (check) report.analysis='finite';
   const ci={...report,model:path.basename(file),replay:report.trace,why:report.reason||report.code};
   const output=format==='--junit'?toJunitXml(file,ci)
     :JSON.stringify(format==='--sarif'?toSarif(file,ci):report,null,2)+'\n';
