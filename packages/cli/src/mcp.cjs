@@ -8,7 +8,9 @@ const dppLean = require('@stateprove/dpp/lean');
 const xstate = require('@stateprove/xstate');
 const { McpSessionMachine } = require('./mcp-session-machine.cjs');
 
+const xstateTools = require('./mcp-xstate.cjs');
 const TOOLS = [
+  ...xstateTools.tools,
   {
     name: 'review_dpp',
     description: 'Review DPP text without writing files. Omit source for a starter. Review edits before resubmitting.',
@@ -137,7 +139,11 @@ function handleRequest(req,lang) {
         }
         return args.source;
       };
-      if (name === 'review_dpp') {
+      if (name === 'prove_xstate_v6') {
+        data = xstateTools.proveText(args);
+      } else if (name === 'check_xstate') {
+        data = xstateTools.checkRegistered(args,lang);
+      } else if (name === 'review_dpp') {
         data = reviewDpp(args);
       } else if (name === 'check_dpp') {
         data = dpp.diagnoseDpp(requireSource());
@@ -273,6 +279,8 @@ function isolatedTool(req, lang) {
     'STATEPROVE_MCP_ALLOW_LEAN','STATEPROVE_LEAN','ELAN_TOOLCHAIN','ELAN_HOME']) {
     if (process.env[key]) env[key] = process.env[key];
   }
+  if (req.params?.name === 'check_xstate' && process.env.STATEPROVE_MCP_MODELS)
+    env.STATEPROVE_MCP_MODELS = process.env.STATEPROVE_MCP_MODELS;
   const child = spawnSync(process.execPath, ['--max-old-space-size=256', __filename], {
     input:JSON.stringify({req,lang}), encoding:'utf8', shell:false, env,
     timeout:35000, killSignal:'SIGKILL', maxBuffer:MAX_OUTPUT,

@@ -2,7 +2,7 @@
 const path=require('node:path');
 const {digest}=require('./scope.cjs');
 
-function runV6(args,io,{toSarif,toJunitXml,ja,config,actor=false,check=false}) {
+function runV6(args,io,{toSarif,toJunitXml,ja,config,actor=false,check=false,explicitReplay=false}) {
   if (args.includes('--actor')) {
     actor=true;
     args=args.filter(a=>a!=='--actor');
@@ -39,7 +39,7 @@ function runV6(args,io,{toSarif,toJunitXml,ja,config,actor=false,check=false}) {
       report.code='EXPECTED_INITIAL_ONLY';
     }
     if (report.result==='FAILS') {
-      const predicate=actorInvariant ?? (actor && !system ? options.invariant : undefined);
+      const predicate=explicitReplay && !actor ? undefined : actorInvariant ?? (actor && !system ? options.invariant : undefined);
       report.confirmation=actor && typeof predicate!=='function'
         ? {confirmed:false,reason:'ACTOR_INVARIANT_REQUIRED'}
         : v6.replay(runtime,model,options,JSON.parse(JSON.stringify(report.trace)),{system,actorInvariant:predicate});
