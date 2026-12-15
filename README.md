@@ -1,5 +1,9 @@
 # Stateprove
 
+[![npm](https://img.shields.io/npm/v/%40stateprove%2Fcli.svg)](https://www.npmjs.com/package/@stateprove/cli)
+[![CI](https://github.com/hakura040/stateprove/actions/workflows/ci.yml/badge.svg)](https://github.com/hakura040/stateprove/actions/workflows/ci.yml)
+[![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)](LICENSE-MIT) · [Apache 2.0](LICENSE-APACHE)
+
 [日本語](README.ja.md) · **English**　｜　[Guides](docs/index.en.md) · [CLI](docs/cli.en.md) · [CI](docs/ci.en.md)
 
 **[▶ Try the Playground — no install](https://hakura040.github.io/stateprove/playground/?lang=en#demo=stock)** · [Offline version](docs/index.en.md#browser)
@@ -17,6 +21,14 @@ The demo runs automatically. The fourth order triggers `FAILS`. Change `guard st
 [Install in your project](docs/install.en.md) · [Check XState support](docs/compatibility.en.md)
 
 **Trust boundary**  Use `ts` for static TypeScript analysis. Only run `verify`, `v6` and actor replay on trusted projects. They execute project code with your permissions.
+
+[XState v5](https://hakura040.github.io/stateprove/xstate-v5.html) · [XState v6 beta](https://hakura040.github.io/stateprove/xstate-v6.html) · [Examples](https://hakura040.github.io/stateprove/examples.html)
+
+A 100-order test passes. Replay order 101 on an XState actor, then prove the corrected inventory model.
+
+[![XState · TAKE × 101 · −1 → PROVED](site/demo.gif)](examples/compare/README.md)
+
+[StackBlitz](https://stackblitz.com/github/hakura040/stateprove/tree/main/examples/compare?startScript=start) · [SML / DPP](design/sml/shared/README.md)
 
 ## Install from npm
 

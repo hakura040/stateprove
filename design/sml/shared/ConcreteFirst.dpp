@@ -1,0 +1,15 @@
+language dpp 1.0;
+model ConcreteFirst {
+  event BEGIN;
+  event FINISH(decisive: bool, blocked: bool, remaining: int);
+  initial Idle;
+  state Idle {}
+  state Concrete {}
+  state Slot {}
+  state Done {}
+  transition StartProbe from Idle on BEGIN external to Concrete priority normal {}
+  transition Answer from Concrete on FINISH external to Done priority normal { guard decisive; }
+  transition Cancel from Concrete on FINISH external to Done priority normal { guard NOT decisive AND blocked; }
+  transition TooLate from Concrete on FINISH external to Done priority normal { guard NOT decisive AND NOT blocked AND remaining < 1000; }
+  transition HandOver from Concrete on FINISH external to Slot priority normal { guard NOT decisive AND NOT blocked AND remaining >= 1000; }
+}

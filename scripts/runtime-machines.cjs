@@ -67,7 +67,7 @@ function render(load = read) {
     }
     if (file !== adapter && file !== playground) expect(file,'require ./'+path.basename(adapter));
     expect(file,file === playground ? 'window.Stateprove.'+entry : name === 'ReportReview' ? "require('./project.cjs').runProject" : entry);
-    lines.push('| '+[name,model ? link(model) : "Generated only",link(output),link(adapter),link(file,entry),link(tests)].join(' | ')+' |');
+    lines.push('| '+[name,model ? link(model) : link('design/sml/shared/'+name+'.dpp'),link(output),link(adapter),link(file,entry),link(tests)].join(' | ')+' |');
     const cases = JSON.parse(load(tests)).cases;
     diagrams.push('', '## '+name,'','~~~mermaid','sequenceDiagram','  participant A as '+entry,'  participant M as '+name);
     for (const id of examples.split(' ')) {

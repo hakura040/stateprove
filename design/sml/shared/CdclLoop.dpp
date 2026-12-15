@@ -1,0 +1,38 @@
+language dpp 1.0;
+model CdclLoop {
+  event START(unsat: bool); event BUDGET; event ERROR; event DECIDED; event RESTARTED; event ASSUMPTION_FALSE; event COMPLETE;
+  event PROPAGATED(conflict: bool);
+  event THEORY(conflict: bool);
+  event BRANCHED(conflict: bool, top: bool);
+  event ANALYZED(top: bool);
+  initial Idle;
+  state Idle {}
+  state Run {
+    initial Propagating;
+    state Propagating {}
+    state TheoryCheck {}
+    state Choosing {}
+    state Analyzing {}
+  }
+  state Sat {}
+  state Unsat {}
+  state OutOfBudget {}
+  state Failed {}
+  transition Start from Idle on START external to Run.Propagating priority normal { guard NOT unsat; }
+  transition KnownUnsat from Idle on START external to Unsat priority normal { guard unsat; }
+  transition Conflict from Run.Propagating on PROPAGATED external to Run.Analyzing priority normal { guard conflict; }
+  transition Propagated from Run.Propagating on PROPAGATED external to Run.TheoryCheck priority normal { guard NOT conflict; }
+  transition TheoryConflict from Run.TheoryCheck on THEORY external to Run.Analyzing priority normal { guard conflict; }
+  transition Consistent from Run.TheoryCheck on THEORY external to Run.Choosing priority normal { guard NOT conflict; }
+  transition Restarted from Run.Choosing on RESTARTED external to Run.Propagating priority normal {}
+  transition Decided from Run.Choosing on DECIDED external to Run.Propagating priority normal {}
+  transition AssumptionFalse from Run.Choosing on ASSUMPTION_FALSE external to Unsat priority normal {}
+  transition BranchTop from Run.Choosing on BRANCHED external to Unsat priority normal { guard conflict AND top; }
+  transition BranchConflict from Run.Choosing on BRANCHED external to Run.Propagating priority normal { guard conflict AND NOT top; }
+  transition Branched from Run.Choosing on BRANCHED external to Run.Propagating priority normal { guard NOT conflict; }
+  transition Complete from Run.Choosing on COMPLETE external to Sat priority normal {}
+  transition Top from Run.Analyzing on ANALYZED external to Unsat priority normal { guard top; }
+  transition JumpBack from Run.Analyzing on ANALYZED external to Run.Propagating priority normal { guard NOT top; }
+  transition Budget from Run on BUDGET external to OutOfBudget priority normal {}
+  transition Error from Run on ERROR external to Failed priority normal {}
+}

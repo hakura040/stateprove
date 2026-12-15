@@ -1,0 +1,106 @@
+language dpp 1.0;
+model ProvePortfolio {
+  var hold: bool = false;
+  var helpers: int = 0;
+  var graphRunning: bool = false;
+  var graphProved: bool = false;
+  var quickAt: bool = false;
+  var quickDone: bool = false;
+  var quickHeld: bool = false;
+  var quickFailed: bool = false;
+  var phase1: bool = false;
+  var stopAll: bool = false;
+  event BEGIN(reals: bool);
+  event STARTED(graph: bool);
+  event QUICK_AT;
+  event PHASE1;
+  event DEFAULT_ENDED(error: bool, decisive: bool, exactReals: bool);
+  event ENDED(decisive: bool);
+  event QUICK_ENDED(decisive: bool, fails: bool);
+  event GRAPH_ENDED(proved: bool, fails: bool);
+  event WAIT_OVER;
+  event GRACE_OVER;
+  event TIME_UP;
+  initial Idle;
+  state Idle { invariant helpers == 0 AND NOT stopAll; }
+  state Running {
+    initial Racing;
+    state Racing { invariant NOT stopAll; }
+    state Forced { invariant stopAll; }
+    state Holding { invariant hold AND quickDone AND quickHeld; }
+  }
+  state Window { invariant hold AND quickAt AND NOT quickDone; }
+  state Ended {
+    initial Waiting;
+    state Waiting { invariant NOT graphProved; }
+    state Grace { invariant graphProved AND helpers > 0; }
+  }
+  state ByDefault {}
+  state ByError {}
+  state ByHelper {}
+  state ByQuick {}
+  state ByGraph {}
+  transition Begin from Idle on BEGIN external to Running.Racing priority normal { action { hold = reals; } }
+  transition Started from Running on STARTED internal priority normal { guard NOT graph; action { helpers = helpers + 1; } }
+  transition GraphStarted from Running on STARTED internal priority normal { guard graph; action { graphRunning = true; } }
+  transition QuickAt from Running on QUICK_AT internal priority normal { action { quickAt = true; } }
+  transition Phase1 from Running on PHASE1 internal priority normal { action { phase1 = true; } }
+  transition Phase1Window from Window on PHASE1 internal priority normal {}
+  transition DefaultError from Running on DEFAULT_ENDED external to ByError priority normal { guard error; }
+  transition DefaultAnswers from Running on DEFAULT_ENDED external to ByDefault priority normal { guard NOT error AND decisive; }
+  transition RealsQuickFailed from Running on DEFAULT_ENDED external to ByQuick priority normal { guard NOT error AND NOT decisive AND exactReals AND quickFailed; }
+  transition RealsWaitQuick from Running on DEFAULT_ENDED external to Window priority normal { guard NOT error AND NOT decisive AND exactReals AND NOT quickFailed AND hold AND quickAt AND NOT quickDone; }
+  transition RealsProved from Running on DEFAULT_ENDED external to ByDefault priority normal { guard NOT error AND NOT decisive AND exactReals AND NOT quickFailed AND NOT hold; }
+  transition RealsProvedNoQuick from Running on DEFAULT_ENDED external to ByDefault priority normal { guard NOT error AND NOT decisive AND exactReals AND NOT quickFailed AND hold AND NOT quickAt; }
+  transition RealsProvedQuickDone from Running on DEFAULT_ENDED external to ByDefault priority normal { guard NOT error AND NOT decisive AND exactReals AND NOT quickFailed AND hold AND quickAt AND quickDone; }
+  transition NoAnswerQuickFailed from Running on DEFAULT_ENDED external to ByQuick priority normal { guard NOT error AND NOT decisive AND NOT exactReals AND quickHeld; }
+  transition NoAnswerGraphForced from Running on DEFAULT_ENDED external to ByGraph priority normal { guard NOT error AND NOT decisive AND NOT exactReals AND NOT quickHeld AND graphProved AND stopAll; }
+  transition NoAnswerGraphProved from Running on DEFAULT_ENDED external to ByGraph priority normal { guard NOT error AND NOT decisive AND NOT exactReals AND NOT quickHeld AND graphProved AND NOT stopAll AND helpers == 0; }
+  transition NoAnswerGraphGrace from Running on DEFAULT_ENDED external to Ended.Grace priority normal { guard NOT error AND NOT decisive AND NOT exactReals AND NOT quickHeld AND graphProved AND NOT stopAll AND helpers > 0; }
+  transition NoAnswerForced from Running on DEFAULT_ENDED external to ByDefault priority normal { guard NOT error AND NOT decisive AND NOT exactReals AND NOT quickHeld AND NOT graphProved AND stopAll; }
+  transition NoAnswerWait from Running on DEFAULT_ENDED external to Ended.Waiting priority normal { guard NOT error AND NOT decisive AND NOT exactReals AND NOT quickHeld AND NOT graphProved AND NOT stopAll AND helpers > 0; }
+  transition NoAnswerWaitGraph from Running on DEFAULT_ENDED external to Ended.Waiting priority normal { guard NOT error AND NOT decisive AND NOT exactReals AND NOT quickHeld AND NOT graphProved AND NOT stopAll AND helpers == 0 AND graphRunning; }
+  transition NoAnswerAlone from Running on DEFAULT_ENDED external to ByDefault priority normal { guard NOT error AND NOT decisive AND NOT exactReals AND NOT quickHeld AND NOT graphProved AND NOT stopAll AND helpers == 0 AND NOT graphRunning; }
+  transition HelperAnswers from Running on ENDED external to ByHelper priority normal { guard decisive; }
+  transition HelperEnded from Running on ENDED internal priority normal { guard NOT decisive; action { helpers = helpers - 1; } }
+  transition QuickHeld from Running.Racing on QUICK_ENDED external to Running.Holding priority normal { guard decisive AND hold; action { helpers = helpers - 1; quickDone = true; quickHeld = true; quickFailed = fails; } }
+  transition QuickHeldForced from Running.Forced on QUICK_ENDED external to Running.Holding priority normal { guard decisive AND hold; action { helpers = helpers - 1; quickDone = true; quickHeld = true; quickFailed = fails; } }
+  transition QuickAnswers from Running on QUICK_ENDED external to ByQuick priority normal { guard decisive AND NOT hold; }
+  transition QuickEnded from Running on QUICK_ENDED internal priority normal { guard NOT decisive; action { helpers = helpers - 1; quickDone = true; } }
+  transition GraphFails from Running on GRAPH_ENDED external to ByGraph priority normal { guard fails; }
+  transition GraphProvedEarly from Running on GRAPH_ENDED internal priority normal { guard proved AND NOT fails; action { graphRunning = false; graphProved = true; } }
+  transition GraphEnded from Running on GRAPH_ENDED internal priority normal { guard NOT proved AND NOT fails; action { graphRunning = false; } }
+  transition HoldOver from Running.Holding on WAIT_OVER external to ByQuick priority normal {}
+  transition TimeUp from Running.Racing on TIME_UP external to Running.Forced priority normal { action { stopAll = true; } }
+  transition TimeUpHolding from Running.Holding on TIME_UP external to ByQuick priority normal {}
+  transition WindowFails from Window on QUICK_ENDED external to ByQuick priority normal { guard decisive AND fails; }
+  transition WindowNoFailure from Window on QUICK_ENDED external to ByDefault priority normal { guard NOT decisive; }
+  transition WindowNoFailureDecisive from Window on QUICK_ENDED external to ByDefault priority normal { guard decisive AND NOT fails; }
+  transition WindowOver from Window on WAIT_OVER external to ByDefault priority normal {}
+  transition WindowTimeUp from Window on TIME_UP external to ByDefault priority normal {}
+  transition WindowStarted from Window on STARTED internal priority normal {}
+  transition WindowEnded from Window on ENDED internal priority normal {}
+  transition WindowGraph from Window on GRAPH_ENDED internal priority normal {}
+  transition EndedStarted from Ended on STARTED internal priority normal { guard NOT graph; action { helpers = helpers + 1; } }
+  transition EndedGraphStarted from Ended on STARTED internal priority normal { guard graph; action { graphRunning = true; } }
+  transition EndedHelperAnswers from Ended on ENDED external to ByHelper priority normal { guard decisive; }
+  transition EndedQuickAnswers from Ended on QUICK_ENDED external to ByQuick priority normal { guard decisive; }
+  transition WaitingLast from Ended.Waiting on ENDED external to ByDefault priority normal { guard NOT decisive AND helpers == 1 AND NOT graphRunning; }
+  transition WaitingOne from Ended.Waiting on ENDED internal priority normal { guard NOT decisive AND helpers > 1; action { helpers = helpers - 1; } }
+  transition WaitingOneGraph from Ended.Waiting on ENDED internal priority normal { guard NOT decisive AND helpers == 1 AND graphRunning; action { helpers = 0; } }
+  transition WaitingQuickLast from Ended.Waiting on QUICK_ENDED external to ByDefault priority normal { guard NOT decisive AND helpers == 1 AND NOT graphRunning; }
+  transition WaitingQuickOne from Ended.Waiting on QUICK_ENDED internal priority normal { guard NOT decisive AND helpers > 1; action { helpers = helpers - 1; } }
+  transition WaitingQuickOneGraph from Ended.Waiting on QUICK_ENDED internal priority normal { guard NOT decisive AND helpers == 1 AND graphRunning; action { helpers = 0; } }
+  transition WaitingGraphFails from Ended.Waiting on GRAPH_ENDED external to ByGraph priority normal { guard fails; }
+  transition WaitingGraphProved from Ended.Waiting on GRAPH_ENDED external to ByGraph priority normal { guard proved AND NOT fails AND helpers == 0; }
+  transition WaitingGraphGrace from Ended.Waiting on GRAPH_ENDED external to Ended.Grace priority normal { guard proved AND NOT fails AND helpers > 0; action { graphRunning = false; graphProved = true; } }
+  transition WaitingGraphLast from Ended.Waiting on GRAPH_ENDED external to ByDefault priority normal { guard NOT proved AND NOT fails AND helpers == 0; }
+  transition WaitingGraphEnded from Ended.Waiting on GRAPH_ENDED internal priority normal { guard NOT proved AND NOT fails AND helpers > 0; action { graphRunning = false; } }
+  transition WaitingTimeUp from Ended.Waiting on TIME_UP external to ByDefault priority normal {}
+  transition GraceLast from Ended.Grace on ENDED external to ByGraph priority normal { guard NOT decisive AND helpers == 1; }
+  transition GraceOne from Ended.Grace on ENDED internal priority normal { guard NOT decisive AND helpers > 1; action { helpers = helpers - 1; } }
+  transition GraceQuickLast from Ended.Grace on QUICK_ENDED external to ByGraph priority normal { guard NOT decisive AND helpers == 1; }
+  transition GraceQuickOne from Ended.Grace on QUICK_ENDED internal priority normal { guard NOT decisive AND helpers > 1; action { helpers = helpers - 1; } }
+  transition GraceOver from Ended.Grace on GRACE_OVER external to ByGraph priority normal {}
+  transition GraceTimeUp from Ended.Grace on TIME_UP external to ByGraph priority normal {}
+}

@@ -1,0 +1,56 @@
+language dpp 1.0;
+model Ic3Loop {
+  event START; event BUDGET; event ERROR;
+  event BAD(found: bool);
+  event PREDECESSOR; event REACHED_INIT;
+  event LEARNED(more: bool);
+  event CONCRETE(actual: bool);
+  event REFINED(added: bool);
+  event PROPAGATED(fixed: bool);
+  event INIT(fails: bool);
+  event SEEDED(fails: bool);
+  event CERTIFIED(ok: bool);
+  event STALLED;
+  initial Idle;
+  state Idle {}
+  state Run {
+    initial Starting;
+    state Starting {}
+    state Seeding {}
+    state CheckBad {}
+    state Blocking {}
+    state Concretizing {}
+    state Refining {}
+    state Propagating {}
+    state Certifying {}
+  }
+  state Invariant {}
+  state Counterexample {}
+  state Stuck {}
+  state OutOfBudget {}
+  state CertFailed {}
+  state StallHit {}
+  state Failed {}
+  transition Start from Idle on START external to Run.Starting priority normal {}
+  transition StartFails from Run.Starting on INIT external to Counterexample priority normal { guard fails; }
+  transition StartOk from Run.Starting on INIT external to Run.Seeding priority normal { guard NOT fails; }
+  transition SeedFails from Run.Seeding on SEEDED external to Counterexample priority normal { guard fails; }
+  transition Seeded from Run.Seeding on SEEDED external to Run.CheckBad priority normal { guard NOT fails; }
+  transition Bad from Run.CheckBad on BAD external to Run.Blocking priority normal { guard found; }
+  transition NoBad from Run.CheckBad on BAD external to Run.Propagating priority normal { guard NOT found; }
+  transition Predecessor from Run.Blocking on PREDECESSOR external to Run.Blocking priority normal {}
+  transition Learned from Run.Blocking on LEARNED external to Run.Blocking priority normal { guard more; }
+  transition QueueEmpty from Run.Blocking on LEARNED external to Run.CheckBad priority normal { guard NOT more; }
+  transition ReachedInit from Run.Blocking on REACHED_INIT external to Run.Concretizing priority normal {}
+  transition Real from Run.Concretizing on CONCRETE external to Counterexample priority normal { guard actual; }
+  transition Spurious from Run.Concretizing on CONCRETE external to Run.Refining priority normal { guard NOT actual; }
+  transition Refined from Run.Refining on REFINED external to Run.CheckBad priority normal { guard added; }
+  transition NoPredicate from Run.Refining on REFINED external to Stuck priority normal { guard NOT added; }
+  transition Fixed from Run.Propagating on PROPAGATED external to Run.Certifying priority normal { guard fixed; }
+  transition Certified from Run.Certifying on CERTIFIED external to Invariant priority normal { guard ok; }
+  transition NotCertified from Run.Certifying on CERTIFIED external to CertFailed priority normal { guard NOT ok; }
+  transition NextFrame from Run.Propagating on PROPAGATED external to Run.CheckBad priority normal { guard NOT fixed; }
+  transition Budget from Run on BUDGET external to OutOfBudget priority normal {}
+  transition Stalled from Run on STALLED external to StallHit priority normal {}
+  transition Error from Run on ERROR external to Failed priority normal {}
+}
