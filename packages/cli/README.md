@@ -1,5 +1,7 @@
 # @stateprove/cli
 
+Verify XState and DPP state machines, find counterexamples and replay bugs with the Stateprove CLI and MCP server. [Try the inventory demo](https://raw.githack.com/hakura040/stateprove/4280c8bc9c699aab784fe4c55f25800fc2b854c6/packages/playground/index.html?lang=en#demo=stock)
+
 Check state machines from Node.js 20+ (22 recommended). [日本語](#日本語)
 
 ## Start in a trusted npm project

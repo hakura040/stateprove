@@ -1,5 +1,7 @@
 # @stateprove/xstate
 
+Check XState v5 and v6 beta state machines, find counterexamples and replay traces with Stateprove. [Try the inventory demo](https://raw.githack.com/hakura040/stateprove/4280c8bc9c699aab784fe4c55f25800fc2b854c6/packages/playground/index.html?lang=en#demo=stock)
+
 Node.js 20+ · [CLI guide / 利用手順](https://github.com/hakura040/stateprove/blob/main/packages/cli/README.md) · [Limits](https://github.com/hakura040/stateprove/blob/main/docs/compatibility.en.md) · [保証範囲](https://github.com/hakura040/stateprove/blob/main/docs/compatibility.md)
 
 XState v5 machine analyzer, `TransitionSystemIR` / `.dpp 1.0` compiler, and real-actor `StepEngine` adapter for [Stateprove](https://github.com/hakura040/stateprove).

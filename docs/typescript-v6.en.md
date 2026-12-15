@@ -4,7 +4,7 @@
 
 The CLI accepts `.ts` and the `.ts.txt` examples from `init`. Use `ts --help` or `ts model.ts --json`. The machine and invariant fingerprints allow compare to flag changes. Review changes manually, including equivalent rewrites. [CLI](cli.en.md)
 
-**English** · [日本語](typescript-v6.md) · [Installation](../README.en.md#run-from-source) · [Finite exploration](xstate-v6.en.md)
+**English** · [日本語](typescript-v6.md) · [Installation](../README.md#run-from-source) · [Finite exploration](xstate-v6.en.md)
 
 This experimental Node entry point targets TypeScript 5.9.3 and the xstate-v6 alias for XState 6.0.0-beta.12. The existing v5 verify command remains available. Use a checkout for unreleased features. External API consumers need @stateprove/xstate and TypeScript 5.9 in the same environment.
 
