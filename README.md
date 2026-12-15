@@ -1,36 +1,36 @@
 # Stateprove
 
-**日本語** · [English](README.en.md)　｜　[使い方](docs/index.md) · [CLI](docs/cli.md) · [CI](docs/ci.md)
+[日本語](README.ja.md) · **English**　｜　[Guides](docs/index.en.md) · [CLI](docs/cli.en.md) · [CI](docs/ci.en.md)
 
-**[▶ Playgroundで試す（インストール不要）](https://raw.githack.com/hakura040/stateprove/4280c8bc9c699aab784fe4c55f25800fc2b854c6/packages/playground/index.html?lang=ja#demo=stock)** · [オフライン版](docs/index.md#ブラウザで試す)
+**[▶ Try the Playground — no install](https://raw.githack.com/hakura040/stateprove/4280c8bc9c699aab784fe4c55f25800fc2b854c6/packages/playground/index.html?lang=en#demo=stock)** · [Offline version](docs/index.en.md#browser)
 
-Stateprove は、XState や独自のDSL（DPP）で書いた状態遷移を検証する JavaScript ツールです。条件を破るイベント列を見つけ、対応するモデルでは、何回操作しても条件が保たれることを証明できます。
+Stateprove checks state machines written in XState or DPP, a custom domain-specific language (DSL). It can find a sequence of events that breaks a rule. For supported models, it can also prove that the rule holds for any number of steps.
 
-**在庫が3個のとき、4回目の注文を受け付けてしまわないか？** 同梱の例では、在庫が 0 のときも注文を受け付けるため、次の反例が見つかります。
+**If you have three items in stock, can a fourth order slip through?** In the example below, the machine accepts an order even when stock reaches zero.
 
 ```text
-在庫 3 ── TAKE → 2 ── TAKE → 1 ── TAKE → 0 ── TAKE → −1  ✗
+Stock 3 ── TAKE → 2 ── TAKE → 1 ── TAKE → 0 ── TAKE → −1  ✗
 ```
 
-開くと自動で検証し、4回目の注文で `FAILS` と表示されます。`guard stock >= 0;` を `guard stock > 0;` に変更し、**形式検証を実行** を押すと `PROVED` になります。
+The demo runs automatically. The fourth order triggers `FAILS`. Change `guard stock >= 0;` to `guard stock > 0;` and select **Verify** to see `PROVED`.
 
-[既存プロジェクトに導入する](docs/install.md) · [XState の対応範囲](docs/compatibility.md)
+[Install in your project](docs/install.en.md) · [Check XState support](docs/compatibility.en.md)
 
-**実行前の注意**　TypeScript の静的解析には `ts` を使います。`verify`、`v6`、実機再生はプロジェクトのコードを実行するため、信頼できる入力に限定してください。
+**Trust boundary**  Use `ts` for static TypeScript analysis. Only run `verify`, `v6` and actor replay on trusted projects. They execute project code with your permissions.
 
-## npm から導入する
+## Install from npm
 
 ~~~sh
-npm install -D -E @stateprove/cli@0.2.0
+npm install -D -E @stateprove/cli@0.2.1
 npx stateprove init
 npx stateprove ts stateprove/stock.ts.txt
 ~~~
 
-`PROVED` が表示されれば成功です。[XState](docs/compatibility.md)・[MCP](docs/mcp.md) の使い方も参照してください。
+Expect `PROVED`. See [XState](docs/compatibility.en.md) and [MCP](docs/mcp.en.md).
 
-## 初めての導入
+## Run from source
 
-Node.js 22 と npm を使います。[配布ファイルをお持ちの方はこちら](packages/cli/README.md#日本語)。
+You need Node.js 22 and npm. [Already have the package archives?](packages/cli/README.md)
 
 ```sh
 git clone https://github.com/hakura040/stateprove.git
@@ -38,28 +38,28 @@ cd stateprove
 npm ci
 ```
 
-## 反例を見つけて直す
+## Find and fix a bug
 
-まず[バグのある在庫モデル](examples/ts/stock-bug.ts)を検証します。
+Check the [buggy stock model](examples/ts/stock-bug.ts).
 
 ```sh
 node packages/cli/bin/stateprove.cjs ts examples/ts/stock-bug.ts
 ```
 
-結果は **FAILS**（終了1）です。`replay` に4回の `TAKE` が並びます。注文を受け付ける条件を `units >= 0` から `units > 0` に変えた[修正版](examples/ts/stock.ts)を検証します。
+Expect **FAILS** (exit 1). Look for four `TAKE` events in `replay`. The [fixed model](examples/ts/stock.ts) changes the guard from `units >= 0` to `units > 0`. Check it separately.
 
 ```sh
 node packages/cli/bin/stateprove.cjs ts examples/ts/stock.ts
 ```
 
-**PROVED**（終了0）なら、このモデルでは在庫が負にならないことが証明できました。**UNKNOWN** は未解決です。[結果の読み方](docs/compatibility.md)
+**PROVED** (exit 0) means stock cannot go negative in this model. **UNKNOWN** means the check is inconclusive. [Interpret results](docs/compatibility.en.md)
 
-## 自分のモデルで使う
+## Check your own model
 
-| やりたいこと | 次に読むページ |
+| Goal | Next step |
 |---|---|
-| XState のマシンを検証する | [v5 の実機再生](docs/xstate-v5.md) · [v6 ベータ版の探索](docs/xstate-v6.md) · [TypeScript の静的証明](docs/typescript-v6.md) |
-| 条件を書いて二重課金を防ぐ | [DPP のチュートリアル](docs/first-proof.md) |
-| 検証漏れや仕様変更を検出する | [CI の設定と結果比較](docs/ci.md) |
+| Verify an XState machine | [v5 actor replay](docs/xstate-v5.en.md) · [v6 beta exploration](docs/xstate-v6.en.md) · [Static TypeScript proofs](docs/typescript-v6.en.md) |
+| Write a rule to prevent duplicate charges | [DPP tutorial](docs/first-proof.en.md) |
+| Catch missing checks or changed assumptions | [CI and comparison](docs/ci.en.md) |
 
-[すべてのガイド](docs/index.md) · [開発者向け資料](CONTRIBUTING.md) · [MIT](LICENSE-MIT) / [Apache-2.0](LICENSE-APACHE)
+[All guides](docs/index.en.md) · [Developer resources](CONTRIBUTING.md) · [MIT](LICENSE-MIT) / [Apache-2.0](LICENSE-APACHE)

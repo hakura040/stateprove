@@ -1,6 +1,6 @@
 # XState v5 の検証と反例再生
 
-[English](xstate-v5.en.md) · [ガイド一覧](index.md) · [導入](../README.md#初めての導入) · [保証範囲](compatibility.md)
+[English](xstate-v5.en.md) · [ガイド一覧](index.md) · [導入](../README.ja.md#初めての導入) · [保証範囲](compatibility.md)
 
 信頼できるマシンに限定し、決済や通知などの処理はテスト用に置き換えてください。複数ファイルを調べる場合は [CI での検証漏れ防止](ci.md)も参照してください。
 

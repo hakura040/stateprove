@@ -51,7 +51,7 @@ function checkLinks(file) {
   }
 }
 for (const base of ['README','docs/index','docs/install','docs/traces','docs/xstate-v5','docs/xstate-async','docs/cli','docs/ci','docs/compatibility','docs/xstate-v6','docs/typescript-v6','docs/first-proof','docs/dpp-language','docs/mcp']) {
-  const pair=['.md','.en.md'].map(ext=>read(base+ext));
+  const pair=(base==='README'?['.ja.md','.md']:['.md','.en.md']).map(ext=>read(base+ext));
   if (['docs/cli','docs/ci','docs/compatibility'].includes(base)) {
     assert.deepEqual(flags(pair[0]),flags(pair[1]),base+' flags');
     assert.deepEqual(commands(pair[0]),commands(pair[1]),base+' commands');
@@ -61,8 +61,9 @@ for (const base of ['README','docs/index','docs/install','docs/traces','docs/xst
 for (const file of ['CONTRIBUTING.md','editors/vscode-stateprove/README.md',
   ...fs.readdirSync('design/sml/reports').filter(f=>f.endsWith('.md')).map(f=>'design/sml/reports/'+f),
   ...['cli','xstate','core','dpp','smt'].map(pkg=>'packages/'+pkg+'/README.md')]) checkLinks(file);
+checkLinks('README.ja.md');
 const examples=['examples/ts/stock-bug.ts','examples/ts/stock.ts'];
-for (const file of ['README.md','README.en.md']) {
+for (const file of ['README.md','README.ja.md']) {
   assert.deepEqual(commands(read(file)),examples.map(f=>'node packages/cli/bin/stateprove.cjs ts '+f));
 }
 const bug=JSON.parse(run(['ts',examples[0]],1));

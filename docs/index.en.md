@@ -1,12 +1,12 @@
 # Stateprove guides
 
-[Home](../README.en.md) · [日本語](index.md)
+[Home](../README.md) · [日本語](index.md)
 
 **[▶ Try the Playground — no install](https://raw.githack.com/hakura040/stateprove/4280c8bc9c699aab784fe4c55f25800fc2b854c6/packages/playground/index.html?lang=en#demo=stock)**
 
 ## Get started
 
-- [Reproduce a stock bug](../README.en.md#run-from-source) and find out why the fourth order succeeds.
+- [Reproduce a stock bug](../README.md#run-from-source) and find out why the fourth order succeeds.
 - [Install in your project](install.en.md) to use the CLI from a local npm project.
 - [Inputs and guarantees](compatibility.en.md) explains PROVED, EXHAUSTED and UNKNOWN.
 

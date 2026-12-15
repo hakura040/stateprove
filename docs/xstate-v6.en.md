@@ -4,7 +4,7 @@
 
 The CLI returns UNKNOWN (2) when exploration ends without a transition. Use `--initial-only` only when deliberately checking the initial state. Empty external events can still permit timer transitions. This rule applies to the CLI, not the library. [CLI](cli.en.md)
 
-**English** · [日本語](xstate-v6.md) · [Installation](../README.en.md#run-from-source) · [Static TypeScript proofs](typescript-v6.en.md)
+**English** · [日本語](xstate-v6.md) · [Installation](../README.md#run-from-source) · [Static TypeScript proofs](typescript-v6.en.md)
 
 Stateprove tests the experimental API against XState 6.0.0-beta.12. In this repository, `xstate` is v5 and `xstate-v6` is an alias. If you have installed the matching Stateprove packages elsewhere, add the alias with `npm install --save-exact xstate-v6@npm:xstate@6.0.0-beta.12`. Use the same runtime to define and explore a machine. API detection alone cannot guarantee version compatibility.
 
