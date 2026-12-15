@@ -2,6 +2,8 @@
 
 [トップ](../README.md) · [English](index.en.md)
 
+**[▶ Playgroundで試す（インストール不要）](https://raw.githack.com/hakura040/stateprove/4280c8bc9c699aab784fe4c55f25800fc2b854c6/packages/playground/index.html?lang=ja#demo=stock)**
+
 ## はじめに
 
 - [在庫のバグを再現する](../README.md#初めての導入) — 4回の注文で在庫が負になる原因を調べます。
@@ -9,6 +11,10 @@
 - [対応範囲と保証](compatibility.md) — PROVED、EXHAUSTED、UNKNOWN の違いを確認します。
 
 ## ブラウザで試す
+
+開くと自動で検証し、4回目の注文で `FAILS` と表示されます。`guard stock >= 0;` を `guard stock > 0;` に変更し、**形式検証を実行** を押すと `PROVED` になります。
+
+上のリンクは Raw.githack で配信する固定版です。非公開のモデルには、以下のオフライン版をご利用ください。
 
 [Playground の HTML](../packages/playground/index.html) を取得し、保存したファイルをブラウザで開きます。サーバーや npm は不要です。言語を日本語に切り替え、サンプルの「ポンプ制御」を選び、結果画面で反例をたどります。
 

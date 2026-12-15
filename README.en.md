@@ -2,6 +2,8 @@
 
 [日本語](README.md) · **English**　｜　[Guides](docs/index.en.md) · [CLI](docs/cli.en.md) · [CI](docs/ci.en.md)
 
+**[▶ Try the Playground — no install](https://raw.githack.com/hakura040/stateprove/4280c8bc9c699aab784fe4c55f25800fc2b854c6/packages/playground/index.html?lang=en#demo=stock)** · [Offline version](docs/index.en.md#browser)
+
 Stateprove checks state machines written in XState or DPP, a custom domain-specific language (DSL). It can find a sequence of events that breaks a rule. For supported models, it can also prove that the rule holds for any number of steps.
 
 **If you have three items in stock, can a fourth order slip through?** In the example below, the machine accepts an order even when stock reaches zero.
@@ -10,7 +12,9 @@ Stateprove checks state machines written in XState or DPP, a custom domain-speci
 Stock 3 ── TAKE → 2 ── TAKE → 1 ── TAKE → 0 ── TAKE → −1  ✗
 ```
 
-[Try in the browser](docs/index.en.md#browser) · [Install in your project](docs/install.en.md) · [Check XState support](docs/compatibility.en.md)
+The demo runs automatically. The fourth order triggers `FAILS`. Change `guard stock >= 0;` to `guard stock > 0;` and select **Verify** to see `PROVED`.
+
+[Install in your project](docs/install.en.md) · [Check XState support](docs/compatibility.en.md)
 
 **Trust boundary**  Use `ts` for static TypeScript analysis. Only run `verify`, `v6` and actor replay on trusted projects. They execute project code with your permissions.
 
