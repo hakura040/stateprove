@@ -1,6 +1,6 @@
 # 反例の診断・保存・再検証
 
-[English](traces.en.md) · [ガイド一覧](index.md) · [導入](../README.md#初めての導入) · [保証範囲](compatibility.md)
+[English](traces.en.md) · [ガイド一覧](index.md) · [導入](../README.ja.md#初めての導入) · [保証範囲](compatibility.md)
 
 ## TypeScript と HTML タイムライン
 

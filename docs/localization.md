@@ -1,6 +1,6 @@
 # English and Japanese support / 日英切り替えの対応一覧
 
-[English guide](../README.en.md) · [日本語ガイド](../README.md)
+[English guide](../README.md) · [日本語ガイド](../README.ja.md)
 
 ## How to switch / 切り替え方法
 

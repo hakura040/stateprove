@@ -4,7 +4,7 @@
 
 **English** · [日本語](first-proof.md)
 
-Follow the [installation instructions](../README.en.md#run-from-source). Use the same Bash session from the repository root throughout. Work on a temporary copy of the example. Only run generated tests from trusted models.
+Follow the [installation instructions](../README.md#run-from-source). Use the same Bash session from the repository root throughout. Work on a temporary copy of the example. Only run generated tests from trusted models.
 
 ## 1. Read the requirement
 

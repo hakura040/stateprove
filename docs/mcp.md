@@ -6,7 +6,7 @@
 
 ## 接続
 
-[導入手順](../README.md#初めての導入) で npm ci まで実行します。標準入出力で接続し、1行に1件の JSON-RPC メッセージを送ります。
+[導入手順](../README.ja.md#初めての導入) で npm ci まで実行します。標準入出力で接続し、1行に1件の JSON-RPC メッセージを送ります。
 
 ~~~sh
 node packages/cli/bin/stateprove.cjs --mcp --lang ja

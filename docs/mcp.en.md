@@ -6,7 +6,7 @@
 
 ## Connect over stdio
 
-Follow [Run from source](../README.en.md#run-from-source) through npm ci. Start the server with Node 22. It reads one JSON-RPC message per line and waits for a client.
+Follow [Run from source](../README.md#run-from-source) through npm ci. Start the server with Node 22. It reads one JSON-RPC message per line and waits for a client.
 
 ~~~sh
 node packages/cli/bin/stateprove.cjs --mcp --lang en

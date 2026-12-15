@@ -6,7 +6,7 @@ CLI では探索が遷移0件で完了すると UNKNOWN（終了2）です。初
 
 [English](xstate-v6.en.md) · **日本語**
 
-検証済みの版は XState 6.0.0-beta.12。API は実験段階。v5 の依存とコマンドを維持し、開発用に別名 xstate-v6 を固定した。外部プロジェクトでは [導入手順](../README.md#初めての導入) に加えて `npm install --save-exact xstate-v6@npm:xstate@6.0.0-beta.12` を実行する。v6 の機械定義とランタイムは同じパッケージから取得する。
+検証済みの版は XState 6.0.0-beta.12。API は実験段階。v5 の依存とコマンドを維持し、開発用に別名 xstate-v6 を固定した。外部プロジェクトでは [導入手順](../README.ja.md#初めての導入) に加えて `npm install --save-exact xstate-v6@npm:xstate@6.0.0-beta.12` を実行する。v6 の機械定義とランタイムは同じパッケージから取得する。
 
 ## まず動かす
 
