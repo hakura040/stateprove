@@ -1,0 +1,87 @@
+name: Publish npm packages
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Release mode
+        type: choice
+        options: [dry-run, bootstrap, oidc]
+        default: dry-run
+        required: true
+      version:
+        description: Exact stable version without v
+        type: string
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: npm-publish
+  cancel-in-progress: false
+jobs:
+  verify:
+    outputs:
+      digest: ${{ steps.pack.outputs.digest }}
+    if: github.repository == 'hakura040/stateprove' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Require successful main CI on this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh api 'repos/{owner}/{repo}/actions/workflows/ci.yml/runs?branch=main&event=push&per_page=1' --jq '.workflow_runs[0] | .head_sha + ":" + .conclusion')" = "$GITHUB_SHA:success"
+      - run: npm ci --ignore-scripts
+      - run: npm run check:public
+      - run: npm run check:packages
+      - id: pack
+        run: node scripts/npm-release.cjs dry-run "$VERSION"
+        env:
+          VERSION: ${{ inputs.version }}
+  publish:
+    needs: verify
+    if: inputs.mode == 'bootstrap' || inputs.mode == 'oidc'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Check main has not advanced
+        run: test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+      - name: Publish verified workspaces
+        env:
+          EXPECTED_DIGEST: ${{ needs.verify.outputs.digest }}
+          MODE: ${{ inputs.mode }}
+          VERSION: ${{ inputs.version }}
+          NODE_AUTH_TOKEN: ${{ inputs.mode == 'bootstrap' && secrets.NPM_TOKEN || '' }}
+        run: |
+          if [ "$MODE" = bootstrap ]; then
+            export NPM_CONFIG_USERCONFIG="$RUNNER_TEMP/npm-release.npmrc"
+            echo '//registry.npmjs.org/:_authToken=${NODE_AUTH_TOKEN}' > "$NPM_CONFIG_USERCONFIG"
+          fi
+          node scripts/npm-release.cjs "$MODE" "$VERSION"
+      - name: Install from public npm without credentials
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          cd "$(mktemp -d)"
+          npm init -y
+          npm install --ignore-scripts --prefer-online --no-audit "@stateprove/cli@$VERSION"
+          ./node_modules/.bin/stateprove init
+          ./node_modules/.bin/stateprove ts stateprove/stock.ts.txt > result.json
+          node -e 'require("node:assert/strict").equal(require("./result.json").result,"PROVED")'

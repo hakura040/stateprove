@@ -62,3 +62,21 @@ The Windows workflow runs the editor test on pushes to main.
 VS Code 実行ファイルの絶対パスを STATEPROVE_CODE に設定し、上記の試験を実行します。
 信頼済みの作業コピーでのみ実行してください。制限モードでコマンドを実行できないことと、
 信頼した場合に反例の診断が表示されることを確認します。
+
+## npm releases / npm 公開
+
+After CI passes on main, manually run npm-publish.yml on main with the exact
+version shared by all five workspaces. Start with dry-run. For the first release,
+bootstrap uses a short-lived NPM_TOKEN Actions secret scoped to @stateprove
+packages with write and publishing rights. Revoke it and remove the secret
+after use. For later releases configure npm Trusted Publishing for each package
+with hakura040/stateprove and npm-publish.yml (no environment), then use oidc.
+Retry a partial release with the same commit and version. Published versions
+with different integrity stop the run. Check the public install step.
+
+main の CI 成功後、Actions の Publish npm packages を main で手動実行します。
+全5件の共通バージョンを v なしで入力し、dry-run で検査してください。
+初回の bootstrap は @stateprove に限定した短期の NPM_TOKEN を使います。
+公開後にトークンを失効し Secret を削除してください。以降は各パッケージで
+上記の Trusted Publishing を設定して oidc を選びます。途中で停止した場合は
+同じコミットとバージョンで再実行し、公開後の導入試験まで確認してください。
