@@ -1,0 +1,17 @@
+language dpp 1.0;
+model ProveWorker {
+  var kill: bool = false;
+  var use: bool = false;
+  event START(made: bool);
+  event ANSWER; event STOP; event TIMEOUT; event ERROR;
+  initial Off;
+  state Off {}
+  state Running { invariant NOT kill AND NOT use; }
+  state NoWorker {}
+  transition Start from Off on START external to Running priority normal { guard made; action { kill = false; use = false; } }
+  transition NotMade from Off on START external to NoWorker priority normal { guard NOT made; action { kill = false; use = false; } }
+  transition Answer from Running on ANSWER external to Off priority normal { action { kill = false; use = true; } }
+  transition Stop from Running on STOP external to Off priority normal { action { kill = true; use = false; } }
+  transition Timeout from Running on TIMEOUT external to Off priority normal { action { kill = true; use = false; } }
+  transition Error from Running on ERROR external to Off priority normal { action { kill = true; use = false; } }
+}

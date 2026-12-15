@@ -2,14 +2,13 @@
 
 [設計書と検証結果 / Design reports](reports/README.md) · [状態遷移図 / Diagrams](DIAGRAMS.md) · [貢献ガイド / Contributing](../../CONTRIBUTING.md) · [呼び出し元と実行例 / Runtime scenarios](RUNTIME.md)
 
-6機械のDPPと、全9機械の生成コード・テストを収録しています。
-ProveRun、McpSession、CdclLoop は生成物のハッシュと動作を検査します。
-この3件の元モデルは配布していません。生成ファイルのヘッダーにあるパスは生成時の情報です。
+全9機械の DPP、生成コード、テストを収録しています。6件は model、ProveRun、McpSession、CdclLoop は [shared](shared/README.md) にあります。
+後者3件は公開用にコメント行を除いており、生成物は別途ハッシュと動作を検査します。
 [証明の判定条件](requirements/prove.md)と[MCPの要求](requirements/mcp.md)も参照してください。
 
-Six machines include DPP sources. All nine include generated code and tests.
-ProveRun, McpSession and CdclLoop ship as generated artifacts with digest checks and replay tests.
-Their build-time source paths are informational. Model proofs below apply only to the six included sources.
+All nine runtime machines have DPP, generated code and tests. Six models use the registry below.
+[Shared snapshots](shared/README.md) cover ProveRun, McpSession and CdclLoop plus five additional proof models.
+The three generated artifacts retain independent digest and replay checks. The snapshots omit comment lines, so their bytes differ from the generator inputs.
 
 | DPP | 要求 / Requirements | 図 / Diagram | 契約 / Contracts | 入出力 | 実装 / Code | テスト / Tests |
 |---|---|---|---|---|---|---|

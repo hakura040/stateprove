@@ -11,3 +11,8 @@ section{background:#111e35;border-radius:1rem;margin-top:2rem;padding:clamp(1rem
 h2{font-size:1.2rem;margin:0}
 code{color:#afffcf;font-size:1.1em;overflow-wrap:anywhere}
 b{color:#ff9389}
+img{display:block;width:100%;height:auto}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.9rem}
+nav strong a{text-decoration:none;color:inherit}
+section p{margin-bottom:1.3rem}
+@media(prefers-reduced-motion:reduce){img[src="demo.gif"]{display:none}}

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>XState v5 quick start · Stateprove</title>
+<meta name="description" content="Explore payment events and prove the charge limit.">
+<meta property="og:title" content="XState v5 quick start · Stateprove">
+<meta property="og:description" content="Explore payment events and prove the charge limit.">
+<meta property="og:image" content="https://hakura040.github.io/stateprove/social.png">
+<meta property="og:url" content="https://hakura040.github.io/stateprove/xstate-v5.html">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://hakura040.github.io/stateprove/xstate-v5.html">
+<link rel="alternate" hreflang="en" href="https://hakura040.github.io/stateprove/xstate-v5.html">
+<link rel="alternate" hreflang="ja" href="https://hakura040.github.io/stateprove/xstate-v5-ja.html">
+<link rel="alternate" hreflang="x-default" href="https://hakura040.github.io/stateprove/xstate-v5.html">
+<link rel="stylesheet" href="style.css"></head><body>
+<nav><strong><a href="index.html">Stateprove</a></strong><a href="examples.html">Examples</a>
+<a href="xstate-v5.html">XState v5</a> <a href="xstate-v6.html">v6 beta</a>
+<a href="xstate-v5-ja.html">日本語</a></nav>
+<main><h1>XState v5 quick start</h1><p>Explore payment events and prove the charge limit.</p><p>Use Node 22 in a trusted checkout. Actor replay executes local code. Run commands individually.</p><pre><code>git clone https://github.com/hakura040/stateprove.git
+cd stateprove
+npm ci</code></pre><section><pre><code>node packages/cli/bin/stateprove.cjs xstate examples/check/payment-v5.cjs --actor</code></pre><p>EXHAUSTED covers the declared CONFIRM event only.</p></section><section><pre><code>node packages/cli/bin/stateprove.cjs xstate examples/check/payment-v5.json --prove</code></pre><p>PROVED applies to this separate JSON model.</p></section><p><a href="https://github.com/hakura040/stateprove/blob/main/docs/xstate-v5.en.md">Full guide</a></p></main>
+<footer><a href="https://github.com/hakura040/stateprove/blob/main/docs/index.en.md">Guides</a> <a href="https://github.com/hakura040/stateprove/blob/main/docs/compatibility.en.md">Limits</a>
+<a href="https://github.com/hakura040/stateprove/blob/main/docs/mcp.en.md">MCP</a> <a href="https://www.npmjs.com/package/@stateprove/cli">npm</a> <a href="https://github.com/hakura040/stateprove">GitHub</a></footer></body></html>
