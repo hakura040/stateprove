@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ja"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>状態遷移の実用例 · Stateprove</title>
+<meta name="description" content="決済、在庫、再試行、AI のツール承認を検証します。">
+<meta property="og:title" content="状態遷移の実用例 · Stateprove">
+<meta property="og:description" content="決済、在庫、再試行、AI のツール承認を検証します。">
+<meta property="og:image" content="https://hakura040.github.io/stateprove/social.png">
+<meta property="og:url" content="https://hakura040.github.io/stateprove/examples-ja.html">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://hakura040.github.io/stateprove/examples-ja.html">
+<link rel="alternate" hreflang="en" href="https://hakura040.github.io/stateprove/examples.html">
+<link rel="alternate" hreflang="ja" href="https://hakura040.github.io/stateprove/examples-ja.html">
+<link rel="alternate" hreflang="x-default" href="https://hakura040.github.io/stateprove/examples.html">
+<link rel="stylesheet" href="style.css"></head><body>
+<nav><strong><a href="ja.html">Stateprove</a></strong><a href="examples-ja.html">実用例</a>
+<a href="xstate-v5-ja.html">XState v5</a> <a href="xstate-v6-ja.html">v6 beta</a>
+<a href="examples.html">English</a></nav>
+<main><h1>状態遷移の実用例</h1><p>決済、在庫、再試行、AI のツール承認を検証します。</p><section><h2>100回目まで合格。101回目で在庫が負に。</h2>
+<p>XState v6 ベータで注文ごとに在庫を検査します。通常のテストもあと1回延ばせば検出できます。Stateprove は反例を探索し、実アクターで再生して、修正後のモデルを証明します。</p>
+<img src="demo.gif" width="960" height="440" alt="101回目に在庫−1。条件を0以上から0より大きいに直すと証明成功。">
+<div class="actions"><a href="https://stackblitz.com/github/hakura040/stateprove/tree/main/examples/compare?startScript=start">StackBlitz ↗</a> <a href="https://github.com/hakura040/stateprove/tree/main/examples/compare">手元で実行</a></div></section><p>DPP の例はリポジトリ直下で npm ci の後に実行してください。結果はモデル上の保証です。</p><section><h2><a href="https://github.com/hakura040/stateprove/blob/main/examples/payment-checkout.dpp">決済</a></h2><p>再試行しても請求は最大1回です。</p><pre><code>npx stateprove examples/payment-checkout.dpp</code></pre><strong>PROVED</strong></section><section><h2><a href="https://github.com/hakura040/stateprove/blob/main/examples/retry-api-client.dpp">再試行の上限</a></h2><p>再試行数と失敗数を0〜3に保ちます。</p><pre><code>npx stateprove examples/retry-api-client.dpp</code></pre><strong>PROVED</strong></section><section><h2><a href="https://github.com/hakura040/stateprove/blob/main/examples/ai-agent-approval.dpp">AI エージェント</a></h2><p>承認が必要なツールは承認後にだけ実行できます。</p><pre><code>npx stateprove examples/ai-agent-approval.dpp</code></pre><strong>PROVED</strong></section></main>
+<footer><a href="https://github.com/hakura040/stateprove/blob/main/docs/index.md">ガイド</a> <a href="https://github.com/hakura040/stateprove/blob/main/docs/compatibility.md">保証範囲</a>
+<a href="https://github.com/hakura040/stateprove/blob/main/docs/mcp.md">MCP</a> <a href="https://www.npmjs.com/package/@stateprove/cli">npm</a> <a href="https://github.com/hakura040/stateprove">GitHub</a></footer></body></html>
