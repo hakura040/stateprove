@@ -34,8 +34,11 @@ try {
     ...packages.map(p=>path.join(cwd,p.filename)),
     ...['typescript','xstate','acorn'].map(dep=>{
       const dir = path.dirname(require.resolve(dep+'/package.json'));
-      const [archive] = JSON.parse(npm(dir,'pack','--json','--ignore-scripts','--pack-destination',cwd));
-      return path.join(cwd,archive.filename);
+      // npm 10 can run prepare even with npm pack --ignore-scripts.
+      // Archive the installed dependency without invoking lifecycle hooks.
+      const archive = path.join(cwd,dep+'.tgz');
+      execFileSync('tar',['-czf',archive,'-C',path.dirname(dir),path.basename(dir)]);
+      return archive;
     }));
   for (const pkg of packages) {
     const dir = path.join(cwd,'node_modules',pkg.name);
