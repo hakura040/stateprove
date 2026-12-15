@@ -1,0 +1,45 @@
+language dpp 1.0;
+model ComposeRun {
+  var kept: bool = false;
+  var done: bool = false;
+  event BEGIN;
+  event FOLDED(found: bool, sliceOff: bool);
+  event SLICED;
+  event SMALL(supported: bool, proved: bool);
+  event MOVED;
+  event HOUDINI(timedOut: bool, share: bool);
+  event CERTIFIED(timedOut: bool, ok: bool);
+  event ERROR;
+  initial Idle;
+  state Idle { invariant NOT kept AND NOT done; }
+  state Running {
+    initial Folding;
+    state Folding { invariant NOT kept AND NOT done; }
+    state Slicing { invariant NOT kept AND NOT done; }
+    state Small { invariant NOT kept AND NOT done; }
+    state Moving { invariant NOT kept AND NOT done; }
+    state Houdini { invariant NOT kept AND NOT done; }
+    state Certifying { invariant NOT kept AND NOT done; }
+  }
+  state Proved { invariant done AND kept; }
+  state HandOver { invariant kept AND NOT done; }
+  state NoAnswer { invariant NOT kept AND NOT done; }
+  state Sliced { invariant NOT kept AND NOT done; }
+  state Failed { invariant NOT done; }
+  transition Begin from Idle on BEGIN external to Running priority normal {}
+  transition Folded from Running.Folding on FOLDED external to Running.Small priority normal { guard found; }
+  transition NoFold from Running.Folding on FOLDED external to NoAnswer priority normal { guard NOT found AND sliceOff; }
+  transition ToSlice from Running.Folding on FOLDED external to Running.Slicing priority normal { guard NOT found AND NOT sliceOff; }
+  transition Sliced from Running.Slicing on SLICED external to Sliced priority normal {}
+  transition SmallUnsupported from Running.Small on SMALL external to NoAnswer priority normal { guard NOT supported; }
+  transition SmallNotProved from Running.Small on SMALL external to NoAnswer priority normal { guard supported AND NOT proved; }
+  transition SmallProved from Running.Small on SMALL external to Running.Moving priority normal { guard supported AND proved; }
+  transition Moved from Running.Moving on MOVED external to Running.Houdini priority normal {}
+  transition HoudiniDone from Running.Houdini on HOUDINI external to Running.Certifying priority normal { guard NOT timedOut; }
+  transition HoudiniTimeShare from Running.Houdini on HOUDINI external to HandOver priority normal { guard timedOut AND share; action { kept = true; } }
+  transition HoudiniTime from Running.Houdini on HOUDINI external to NoAnswer priority normal { guard timedOut AND NOT share; }
+  transition Certified from Running.Certifying on CERTIFIED external to Proved priority normal { guard NOT timedOut AND ok; action { kept = true; done = true; } }
+  transition NotCertified from Running.Certifying on CERTIFIED external to HandOver priority normal { guard NOT timedOut AND NOT ok; action { kept = true; } }
+  transition CertifyTime from Running.Certifying on CERTIFIED external to HandOver priority normal { guard timedOut; action { kept = true; } }
+  transition Error from Running on ERROR external to Failed priority normal {}
+}

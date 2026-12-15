@@ -1,0 +1,29 @@
+language dpp 1.0;
+model McpSession {
+  var initialized: bool = false;
+  event INITIALIZE;
+  event INITIALIZED;
+  event REQUEST(isPing: bool);
+  event CLOSED;
+  initial Open;
+  state Open {
+    initial AwaitingInit;
+    state AwaitingInit { invariant NOT initialized; }
+    state Started {
+      initial Initializing;
+      entry { initialized = true; }
+      invariant initialized;
+      state Initializing {}
+      state Ready {}
+    }
+  }
+  state Closed {}
+
+  transition Initialize from Open.AwaitingInit on INITIALIZE external to Open.Started priority normal {}
+  transition InitializeAgain from Open.Started on INITIALIZE internal priority normal {}
+  transition PingEarly from Open.AwaitingInit on REQUEST internal priority normal { guard isPing; }
+  transition RejectEarly from Open.AwaitingInit on REQUEST internal priority normal { guard NOT isPing; }
+  transition Initialized from Open.Started.Initializing on INITIALIZED external to Open.Started.Ready priority normal {}
+  transition Serve from Open.Started on REQUEST internal priority normal {}
+  transition Close from Open on CLOSED external to Closed priority normal {}
+}

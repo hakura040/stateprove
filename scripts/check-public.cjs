@@ -31,7 +31,7 @@ const research = new Set([
   "research/lean/smt-proof-boundaries.cjs"
 ]);
 for(const file of files){
-  const approved = /^design\/sml\/(?:reports\/(?:coverage\.json|README\.md|CliBatchRun\.md|ReportReview\.md|WorkerPortfolio\.md|VsCode(?:Preview|LiveCheck|Verify)\.md)|README\.md|RUNTIME\.md|DIAGRAMS\.md|model\/\w+\.(?:dpp|contracts\.json|io-manifest\.json)|requirements\/[a-z-]+\.md|tests\/[\w.-]+\.json|tools\/build-machines\.cjs)$/.test(file);
+  const approved = /^design\/sml\/(?:shared\/(?:README\.md|(?:CdclLoop|ComposeRun|ConcreteFirst|Ic3Loop|McpSession|ProvePortfolio|ProveRun|ProveWorker)\.dpp)|reports\/(?:coverage\.json|README\.md|CliBatchRun\.md|ReportReview\.md|WorkerPortfolio\.md|VsCode(?:Preview|LiveCheck|Verify)\.md)|README\.md|RUNTIME\.md|DIAGRAMS\.md|model\/\w+\.(?:dpp|contracts\.json|io-manifest\.json)|requirements\/[a-z-]+\.md|tests\/[\w.-]+\.json|tools\/build-machines\.cjs)$/.test(file);
   if(fs.lstatSync(file).isSymbolicLink() || (!approved && /^design\//i.test(file)) || (file.startsWith("research/") && !research.has(file)) || /^(HANDOVER\.md|\.env)/i.test(file)
     || denied.test(fs.readFileSync(file,'utf8'))) throw Error('Review before publishing '+file);
 }
@@ -39,5 +39,5 @@ for(const file of files){
 const {inventory, review} = require('./public-inventory.cjs');
 for (const file of files) review(file, fs.readFileSync(file,'utf8'));
 const digest = inventory(files);
-if (digest !== '0e4b2a86bd42a083bee04d1c9f598a07ff390cfd9fd57fbf13dd1988e37c7a53') throw Error('Review DPP sources before updating inventory to '+digest);
+if (digest !== '8ed0a9a5ea8eae2a974e5594dacf3b4b1b05701f17a74256aa709a90ab50dcfb') throw Error('Review DPP sources before updating inventory to '+digest);
 console.log('Reviewed '+files.length+' tracked files and verified DPP inventory');

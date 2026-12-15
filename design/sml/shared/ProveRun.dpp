@@ -1,0 +1,42 @@
+language dpp 1.0;
+model ProveRun {
+  var certified: bool = false;
+  var replayed: bool = false;
+  var overflowNone: bool = false;
+  event START(supported: bool);
+  event INVARIANT; event BUDGET; event ERROR;
+  event TRACE(found: bool);
+  event CERTIFIED(init: bool, step: bool, safe: bool);
+  event BOUNDED(all: bool);
+  event REPLAYED(failed: bool);
+  initial Idle;
+  state Idle { invariant NOT certified AND NOT replayed; }
+  state Running {
+    initial Searching;
+    state Searching { invariant NOT certified AND NOT replayed; }
+    state Certifying { invariant NOT certified; }
+    state Bounding { invariant certified; }
+    state Replaying { invariant NOT certified AND NOT replayed; }
+  }
+  state Proved { invariant certified AND NOT replayed; }
+  state Fails { invariant replayed AND NOT certified; }
+  state NotConfirmed { invariant NOT replayed AND NOT certified; }
+  state BeyondDepth { invariant NOT certified; }
+  state NotCertified { invariant NOT certified; }
+  state Unknown { invariant NOT certified AND NOT replayed; }
+  state NotSupported { invariant NOT certified AND NOT replayed; }
+  state Failed { invariant NOT replayed OR NOT certified; }
+  transition Start from Idle on START external to Running.Searching priority normal { guard supported; }
+  transition NotSupported from Idle on START external to NotSupported priority normal { guard NOT supported; }
+  transition Found from Running.Searching on INVARIANT external to Running.Certifying priority normal {}
+  transition Trace from Running.Searching on TRACE external to Running.Replaying priority normal { guard found; }
+  transition NoTrace from Running.Searching on TRACE external to BeyondDepth priority normal { guard NOT found; }
+  transition Budget from Running.Searching on BUDGET external to Unknown priority normal {}
+  transition Certified from Running.Certifying on CERTIFIED external to Running.Bounding priority normal { guard init AND step AND safe; action { certified = true; } }
+  transition NotCertified from Running.Certifying on CERTIFIED external to NotCertified priority normal { guard NOT init OR NOT step OR NOT safe; }
+  transition CertifyBudget from Running.Certifying on BUDGET external to Unknown priority normal {}
+  transition Bounded from Running.Bounding on BOUNDED external to Proved priority normal { action { overflowNone = all; } }
+  transition Replayed from Running.Replaying on REPLAYED external to Fails priority normal { guard failed; action { replayed = true; } }
+  transition NotReplayed from Running.Replaying on REPLAYED external to NotConfirmed priority normal { guard NOT failed; }
+  transition Error from Running on ERROR external to Failed priority normal {}
+}

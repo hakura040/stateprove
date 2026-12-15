@@ -1,5 +1,9 @@
 # Stateprove
 
+[![npm](https://img.shields.io/npm/v/%40stateprove%2Fcli.svg)](https://www.npmjs.com/package/@stateprove/cli)
+[![CI](https://github.com/hakura040/stateprove/actions/workflows/ci.yml/badge.svg)](https://github.com/hakura040/stateprove/actions/workflows/ci.yml)
+[![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)](LICENSE-MIT) · [Apache 2.0](LICENSE-APACHE)
+
 **日本語** · [English](README.md)　｜　[使い方](docs/index.md) · [CLI](docs/cli.md) · [CI](docs/ci.md)
 
 **[▶ Playgroundで試す（インストール不要）](https://hakura040.github.io/stateprove/playground/?lang=ja#demo=stock)** · [オフライン版](docs/index.md#ブラウザで試す)
@@ -17,6 +21,14 @@ Stateprove は、XState や独自のDSL（DPP）で書いた状態遷移を検�
 [既存プロジェクトに導入する](docs/install.md) · [XState の対応範囲](docs/compatibility.md)
 
 **実行前の注意**　TypeScript の静的解析には `ts` を使います。`verify`、`v6`、実機再生はプロジェクトのコードを実行するため、信頼できる入力に限定してください。
+
+[XState v5](https://hakura040.github.io/stateprove/xstate-v5-ja.html) · [XState v6 beta](https://hakura040.github.io/stateprove/xstate-v6-ja.html) · [実用例](https://hakura040.github.io/stateprove/examples-ja.html)
+
+100回の注文テストは合格。101回目の反例を実アクターで再生し、修正後の在庫モデルを証明します。
+
+[![XState · TAKE × 101 · −1 → PROVED](site/demo.gif)](examples/compare/README.md)
+
+[StackBlitz](https://stackblitz.com/github/hakura040/stateprove/tree/main/examples/compare?startScript=start) · [SML / DPP](design/sml/shared/README.md)
 
 ## npm から導入する
 

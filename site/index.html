@@ -1,22 +1,30 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Stateprove · Formal verification for XState</title>
-<meta name="description" content="Check XState v5 and v6 beta machines. Find a counterexample, replay it, and prove safety properties for supported models.">
-<meta property="og:title" content="Stateprove · XState">
-<meta property="og:description" content="Check XState v5 and v6 beta machines. Find a counterexample, replay it, and prove safety properties for supported models.">
+<title>Formal verification for XState · Stateprove</title>
+<meta name="description" content="Explore XState v5 and v6 beta models, replay counterexamples and prove supported invariants.">
+<meta property="og:title" content="Formal verification for XState · Stateprove">
+<meta property="og:description" content="Explore XState v5 and v6 beta models, replay counterexamples and prove supported invariants.">
 <meta property="og:image" content="https://hakura040.github.io/stateprove/social.png">
+<meta property="og:url" content="https://hakura040.github.io/stateprove/">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://hakura040.github.io/stateprove/">
 <link rel="alternate" hreflang="en" href="https://hakura040.github.io/stateprove/">
 <link rel="alternate" hreflang="ja" href="https://hakura040.github.io/stateprove/ja.html">
+<link rel="alternate" hreflang="x-default" href="https://hakura040.github.io/stateprove/">
 <link rel="stylesheet" href="style.css"></head><body>
-<nav><strong>Stateprove</strong><a href="ja.html">日本語</a><a href="https://github.com/hakura040/stateprove">GitHub</a></nav>
+<nav><strong><a href="index.html">Stateprove</a></strong><a href="examples.html">Examples</a>
+<a href="xstate-v5.html">XState v5</a> <a href="xstate-v6.html">v6 beta</a>
+<a href="ja.html">日本語</a></nav>
 <main><h1>Find bugs your tests missed.</h1>
 <p>Check XState v5 and v6 beta machines. Find a counterexample, replay it, and prove safety properties for supported models.</p>
 <div class="actions"><a href="playground/?lang=en#demo=stock">Try the Playground →</a>
 <a href="https://github.com/hakura040/stateprove/blob/main/docs/install.en.md">Get started</a></div>
 <section><h2>Three items in stock. Can a fourth order slip through?</h2>
 <p><code>3 → 2 → 1 → 0 → <b>−1</b></code></p>
-In the demo, change <code>stock &gt;= 0</code> to <code>stock &gt; 0</code> and verify again.</section></main>
-<footer><a href="https://github.com/hakura040/stateprove/blob/main/docs/index.en.md">Guides</a><a href="https://github.com/hakura040/stateprove/blob/main/docs/compatibility.en.md">XState v5 / v6</a>
-<a href="https://github.com/hakura040/stateprove/blob/main/docs/mcp.en.md">MCP</a><a href="https://www.npmjs.com/package/@stateprove/cli">npm</a><a href="https://github.com/hakura040/stateprove/releases">Releases</a></footer></body></html>
+In the demo, change <code>stock &gt;= 0</code> to <code>stock &gt; 0</code> and verify again.</section><section><h2>100 orders pass. Order 101 breaks the rule.</h2>
+<p>One XState v6 beta trace checks stock after each order. Extending the test by one step also catches the bug. Stateprove finds the failing trace, replays it on an actor and proves the corrected model.</p>
+<img src="demo.gif" width="960" height="440" alt="Order 101 gives stock −1. Changing units >= 0 to units > 0 proves non-negative stock.">
+<div class="actions"><a href="https://stackblitz.com/github/hakura040/stateprove/tree/main/examples/compare?startScript=start">StackBlitz ↗</a> <a href="https://github.com/hakura040/stateprove/tree/main/examples/compare">Run locally</a></div></section></main>
+<footer><a href="https://github.com/hakura040/stateprove/blob/main/docs/index.en.md">Guides</a> <a href="https://github.com/hakura040/stateprove/blob/main/docs/compatibility.en.md">Limits</a>
+<a href="https://github.com/hakura040/stateprove/blob/main/docs/mcp.en.md">MCP</a> <a href="https://www.npmjs.com/package/@stateprove/cli">npm</a> <a href="https://github.com/hakura040/stateprove">GitHub</a></footer></body></html>

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>State machine examples · Stateprove</title>
+<meta name="description" content="Check payments, inventory, retry limits and AI tool approval.">
+<meta property="og:title" content="State machine examples · Stateprove">
+<meta property="og:description" content="Check payments, inventory, retry limits and AI tool approval.">
+<meta property="og:image" content="https://hakura040.github.io/stateprove/social.png">
+<meta property="og:url" content="https://hakura040.github.io/stateprove/examples.html">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://hakura040.github.io/stateprove/examples.html">
+<link rel="alternate" hreflang="en" href="https://hakura040.github.io/stateprove/examples.html">
+<link rel="alternate" hreflang="ja" href="https://hakura040.github.io/stateprove/examples-ja.html">
+<link rel="alternate" hreflang="x-default" href="https://hakura040.github.io/stateprove/examples.html">
+<link rel="stylesheet" href="style.css"></head><body>
+<nav><strong><a href="index.html">Stateprove</a></strong><a href="examples.html">Examples</a>
+<a href="xstate-v5.html">XState v5</a> <a href="xstate-v6.html">v6 beta</a>
+<a href="examples-ja.html">日本語</a></nav>
+<main><h1>State machine examples</h1><p>Check payments, inventory, retry limits and AI tool approval.</p><section><h2>100 orders pass. Order 101 breaks the rule.</h2>
+<p>One XState v6 beta trace checks stock after each order. Extending the test by one step also catches the bug. Stateprove finds the failing trace, replays it on an actor and proves the corrected model.</p>
+<img src="demo.gif" width="960" height="440" alt="Order 101 gives stock −1. Changing units >= 0 to units > 0 proves non-negative stock.">
+<div class="actions"><a href="https://stackblitz.com/github/hakura040/stateprove/tree/main/examples/compare?startScript=start">StackBlitz ↗</a> <a href="https://github.com/hakura040/stateprove/tree/main/examples/compare">Run locally</a></div></section><p>For the DPP examples, run npm ci at the repository root, then run each command. Results cover the models only.</p><section><h2><a href="https://github.com/hakura040/stateprove/blob/main/examples/payment-checkout.dpp">Payment</a></h2><p>A retry cannot cause a second charge.</p><pre><code>npx stateprove examples/payment-checkout.dpp</code></pre><strong>PROVED</strong></section><section><h2><a href="https://github.com/hakura040/stateprove/blob/main/examples/retry-api-client.dpp">Retry budget</a></h2><p>Retries and failures stay between zero and three.</p><pre><code>npx stateprove examples/retry-api-client.dpp</code></pre><strong>PROVED</strong></section><section><h2><a href="https://github.com/hakura040/stateprove/blob/main/examples/ai-agent-approval.dpp">AI agent</a></h2><p>A restricted tool requires human approval before execution.</p><pre><code>npx stateprove examples/ai-agent-approval.dpp</code></pre><strong>PROVED</strong></section></main>
+<footer><a href="https://github.com/hakura040/stateprove/blob/main/docs/index.en.md">Guides</a> <a href="https://github.com/hakura040/stateprove/blob/main/docs/compatibility.en.md">Limits</a>
+<a href="https://github.com/hakura040/stateprove/blob/main/docs/mcp.en.md">MCP</a> <a href="https://www.npmjs.com/package/@stateprove/cli">npm</a> <a href="https://github.com/hakura040/stateprove">GitHub</a></footer></body></html>
