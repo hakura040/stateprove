@@ -2,6 +2,8 @@
 
 [Home](../README.en.md) · [日本語](index.md)
 
+**[▶ Try the Playground — no install](https://raw.githack.com/hakura040/stateprove/4280c8bc9c699aab784fe4c55f25800fc2b854c6/packages/playground/index.html?lang=en#demo=stock)**
+
 ## Get started
 
 - [Reproduce a stock bug](../README.en.md#run-from-source) and find out why the fourth order succeeds.
@@ -9,6 +11,10 @@
 - [Inputs and guarantees](compatibility.en.md) explains PROVED, EXHAUSTED and UNKNOWN.
 
 ## Browser
+
+The demo runs automatically. The fourth order triggers `FAILS`. Change `guard stock >= 0;` to `guard stock > 0;` and select **Verify** to see `PROVED`.
+
+The link above opens a fixed version on Raw.githack. For private models, download the HTML and use it offline.
 
 Open the downloaded [Playground HTML](../packages/playground/index.html) in your browser. No server or npm install is required. Select English, choose **Samples → Pump control** and inspect the failing path under **Results**.
 

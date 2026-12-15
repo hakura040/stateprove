@@ -33,7 +33,7 @@ test('proprietary separation: @stateprove/dpp excludes SML codegen and conforman
   walk(path.join(ROOT, 'packages/dpp/src'));
 });
 
-test('browser playground single-HTML bundle runs cleanly in a Node-free VM context', () => {
+test('browser playground single-HTML bundle runs cleanly in a Node-free VM context', async () => {
   const html = fs.readFileSync(path.join(ROOT, 'packages/playground/index.html'), 'utf8');
   const m = /<script id="stateprove-bundle">([\s\S]*?)<\/script>/.exec(html);
   assert.ok(m, 'inline stateprove-bundle script tag found');
@@ -77,4 +77,19 @@ test('browser playground single-HTML bundle runs cleanly in a Node-free VM conte
   const parts = html.split('<script>');
   const uiScript = parts[parts.length - 1].split('</script>')[0];
   assert.doesNotThrow(() => new Function(uiScript));
+
+  const samples = uiScript.slice(uiScript.indexOf('const EXTRA_SAMPLES ='), uiScript.indexOf('const ALL_SAMPLES ='));
+  const loader = uiScript.slice(uiScript.indexOf('async function loadFromHashAsync'), uiScript.indexOf("editor.value = '';", uiScript.indexOf('async function loadFromHashAsync')));
+  const launch = hash => vm.runInNewContext(samples + loader + 'loadFromHashAsync()', {
+    location: { hash }, editor, storageEnabled: () => false, atob
+  });
+  const editor = { value: '' };
+  assert.equal(await launch('#demo=stock'), 'demo');
+  const verify = source => sandbox.Stateprove.dpp.proveDpp(source, {timeoutMs: 5000});
+  const bug = verify(editor.value);
+  assert.equal(bug.result, 'FAILS');
+  assert.equal(bug.replay.filter(e => e.event === 'TAKE').length, 4);
+  assert.equal(verify(editor.value.replace('guard stock >= 0', 'guard stock > 0')).result, 'PROVED');
+  assert.equal(await launch('#demo=stock&code=QQ=='), false);
+  assert.equal(await launch('#code=QQ=='), 'hash');
 });

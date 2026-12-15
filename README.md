@@ -2,6 +2,8 @@
 
 **日本語** · [English](README.en.md)　｜　[使い方](docs/index.md) · [CLI](docs/cli.md) · [CI](docs/ci.md)
 
+**[▶ Playgroundで試す（インストール不要）](https://raw.githack.com/hakura040/stateprove/4280c8bc9c699aab784fe4c55f25800fc2b854c6/packages/playground/index.html?lang=ja#demo=stock)** · [オフライン版](docs/index.md#ブラウザで試す)
+
 Stateprove は、XState や独自のDSL（DPP）で書いた状態遷移を検証する JavaScript ツールです。条件を破るイベント列を見つけ、対応するモデルでは、何回操作しても条件が保たれることを証明できます。
 
 **在庫が3個のとき、4回目の注文を受け付けてしまわないか？** 同梱の例では、在庫が 0 のときも注文を受け付けるため、次の反例が見つかります。
@@ -10,7 +12,9 @@ Stateprove は、XState や独自のDSL（DPP）で書いた状態遷移を検�
 在庫 3 ── TAKE → 2 ── TAKE → 1 ── TAKE → 0 ── TAKE → −1  ✗
 ```
 
-[ブラウザで試す](docs/index.md#ブラウザで試す) · [既存プロジェクトに導入する](docs/install.md) · [XState の対応範囲](docs/compatibility.md)
+開くと自動で検証し、4回目の注文で `FAILS` と表示されます。`guard stock >= 0;` を `guard stock > 0;` に変更し、**形式検証を実行** を押すと `PROVED` になります。
+
+[既存プロジェクトに導入する](docs/install.md) · [XState の対応範囲](docs/compatibility.md)
 
 **実行前の注意**　TypeScript の静的解析には `ts` を使います。`verify`、`v6`、実機再生はプロジェクトのコードを実行するため、信頼できる入力に限定してください。
 
