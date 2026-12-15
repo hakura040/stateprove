@@ -24,7 +24,7 @@ for (const lang of ['ja','en']) {
     en?'Use npx stateprove after local installation. For verification, 0 means success in scope, 1 a violation and 2 an error or inconclusive result. Batch errors take precedence over violations. compare returns 2 for changes requiring review. check and fmt use their own diagnostic statuses.':
       '導入後は npx stateprove で実行します。検証では0が範囲内で成功、1が違反、2がエラーまたは未確定です。複数ファイルではエラー2が違反1より優先されます。compare の要確認は2です。check と fmt の診断終了値は別です。',
     en?'Flags depend on the command. The ts and v6 commands accept the forms shown below.':'オプションはコマンドごとに異なります。ts と v6 は末尾の個別形式に従ってください。',
-    ...[help(lang),...['ts','v6'].map(cmd=>run([cmd,'--help','--lang',lang]))].map(s=>'~~~text\n'+s+'\n~~~')
+    ...[help(lang),...['ts','v6','xstate'].map(cmd=>run([cmd,'--help','--lang',lang]))].map(s=>'~~~text\n'+s+'\n~~~')
   ].join('\n\n')+'\n';
   if (process.argv.includes('--write')) fs.writeFileSync(file,contents);
   assert.ok(read(file)===contents,file+' needs node scripts/check-docs.cjs --write');

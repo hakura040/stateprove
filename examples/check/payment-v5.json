@@ -1,0 +1,10 @@
+{
+  "id": "payment",
+  "initial": "waiting",
+  "context": {"charges": 0},
+  "meta": {"invariant": "charges <= 1"},
+  "states": {
+    "waiting": {"on": {"CONFIRM": {"target": "paid", "actions": {"type": "assign", "assignment": {"charges": 1}}}}},
+    "paid": {"on": {"CONFIRM": {"actions": {"type": "assign", "assignment": {"charges": 1}}}}}
+  }
+}

@@ -2,7 +2,7 @@
 const fs=require('node:fs');
 const {digest}=require('./scope.cjs');
 
-function runTypeScript(args,io,ja) {
+function runTypeScript(args,io,ja,{actor=false,check=false}={}) {
   const files=args.filter(a=>a!=='--json');
   if (args.length>2 || files.length!==1 || !/\.ts(?:\.txt)?$/.test(files[0])) {
     io.stderr.write((ja?'使い方':'Usage')+' stateprove ts <model.ts|model.ts.txt> [--json]\n');
@@ -13,6 +13,14 @@ function runTypeScript(args,io,ja) {
     const api=require('@stateprove/xstate/typescript.cjs');
     const source=fs.readFileSync(files[0],'utf8');
     report=api.prove(source);
+    if (actor && report.result==='FAILS') {
+      const runtime=require('node:module').createRequire(require('node:path').resolve(files[0]))('xstate-v6');
+      report.confirmation=api.replayTrusted(source,runtime,report);
+      if (!report.confirmation.confirmed) {
+        report.result='UNKNOWN';
+        report.code='REPLAY_MISMATCH';
+      }
+    }
     if (report.result!=='UNKNOWN') {
       const {config,invariant}=api.parse(source);
       const ts=require('typescript');
@@ -27,6 +35,7 @@ function runTypeScript(args,io,ja) {
   } catch (err) {
     report={result:'UNKNOWN',code:err.code||'TS_ERROR',reason:err.message};
   }
+  if (check) report.analysis='symbolic';
   io.stdout.write(JSON.stringify(report,null,2)+'\n');
   return report.result==='PROVED'?0:report.result==='FAILS'?1:2;
 }

@@ -20,7 +20,10 @@ const HELP = `Usage: stateprove <file.dpp | file.json | file.cjs> [options]
        stateprove ts <model.ts|model.ts.txt> [--json]                 (unbounded symbolic proof for TypeScript models)
        stateprove verify <file.ts|dir> [--strict-ci]          (finite typed exploration for XState TypeScript)
        stateprove inspect <directory>           (scan TypeScript without executing it)
-       stateprove v6 <trusted.cjs> [--initial-only]              (explore XState v6 project config)
+       stateprove xstate <trusted.cjs> [--actor]                 (XState v5/v6 finite exploration)
+       stateprove xstate <model.json> --prove                    (symbolic proof for supported v5 JSON)
+       stateprove xstate <model.ts> --prove [--actor]             (symbolic proof for supported v6 TypeScript)
+       stateprove v6 <trusted.cjs> [--actor] [--initial-only]              (explore XState v6 project config)
        stateprove infer-async <machine.cjs|ts>  (infer async invoke/timer exploration options)
        stateprove verify-trace <machine> <trace.json>
 
@@ -184,10 +187,11 @@ function runCli(argv, io = { stdout: process.stdout, stderr: process.stderr }) {
   }
   if (!['ja','en'].includes(lang)) lang = undefined;
   const ja = lang === 'ja';
+  if (argv[0] === 'xstate') return require('./xstate-command.cjs').runXState(argv.slice(1), io, {toSarif,toJunitXml,ja});
   if (['init','doctor','compare'].includes(argv[0])) return require('./project.cjs').runProject(argv,io,ja);
   if (['ts','v6'].includes(argv[0]) && argv.some(a=>a==='--help'||a==='-h')) {
     const ts=argv[0]==='ts';
-    io.stdout.write((ts?'stateprove ts <model.ts|model.ts.txt> [--json]':'stateprove v6 <trusted.cjs> [--json|--sarif|--junit] [--initial-only]')+'\n'+
+    io.stdout.write((ts?'stateprove ts <model.ts|model.ts.txt> [--json]':'stateprove v6 <trusted.cjs> [--actor] [--json|--sarif|--junit] [--initial-only]')+'\n'+
       (ts?(ja?'静的解析。machine と invariant を名前付きでエクスポートします。':'Static analysis of named machine and invariant exports.'):
         (ja?'信頼できる設定だけを実行してください。初期状態だけを調べる場合は --initial-only を指定します。':'Run trusted configurations only. Use --initial-only for a zero-transition check.'))+'\n');
     return 0;
