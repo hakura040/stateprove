@@ -10,11 +10,21 @@ function runTypeScript(args,io,ja,{actor=false,check=false}={}) {
   }
   let report;
   try {
+    report=analyzeSource(fs.readFileSync(files[0],'utf8'),{replayFile:actor?files[0]:undefined});
+  } catch (err) {
+    report={result:'UNKNOWN',code:err.code||'TS_ERROR',reason:err.message};
+  }
+  if (check) report.analysis='symbolic';
+  io.stdout.write(JSON.stringify(report,null,2)+'\n');
+  return report.result==='PROVED'?0:report.result==='FAILS'?1:2;
+}
+function analyzeSource(source,{timeoutMs=5000,replayFile}={}) {
+  let report;
+  try {
     const api=require('@stateprove/xstate/typescript.cjs');
-    const source=fs.readFileSync(files[0],'utf8');
-    report=api.prove(source);
-    if (actor && report.result==='FAILS') {
-      const runtime=require('node:module').createRequire(require('node:path').resolve(files[0]))('xstate-v6');
+    report=api.prove(source,{timeoutMs});
+    if (replayFile && report.result==='FAILS') {
+      const runtime=require('node:module').createRequire(require('node:path').resolve(replayFile))('xstate-v6');
       report.confirmation=api.replayTrusted(source,runtime,report);
       if (!report.confirmation.confirmed) {
         report.result='UNKNOWN';
@@ -35,8 +45,6 @@ function runTypeScript(args,io,ja,{actor=false,check=false}={}) {
   } catch (err) {
     report={result:'UNKNOWN',code:err.code||'TS_ERROR',reason:err.message};
   }
-  if (check) report.analysis='symbolic';
-  io.stdout.write(JSON.stringify(report,null,2)+'\n');
-  return report.result==='PROVED'?0:report.result==='FAILS'?1:2;
+  return report;
 }
-module.exports={runTypeScript};
+module.exports={runTypeScript,analyzeSource};
