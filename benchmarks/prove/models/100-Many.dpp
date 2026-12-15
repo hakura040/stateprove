@@ -1,0 +1,52 @@
+language dpp 1.0;
+model Many {
+  var a: int = 10;
+  var b: int = 0;
+  var c1: int = 0;
+  var c2: int = 0;
+  var c3: int = 0;
+  var c4: int = 0;
+  var c5: int = 0;
+  var c6: int = 0;
+  var c7: int = 0;
+  var c8: int = 0;
+  var c9: int = 0;
+  var c10: int = 0;
+  var c11: int = 0;
+  var c12: int = 0;
+  var c13: int = 0;
+  event MOVE;
+  event BACK;
+  event BUMP1;
+  event BUMP2;
+  event BUMP3;
+  event BUMP4;
+  event BUMP5;
+  event BUMP6;
+  event BUMP7;
+  event BUMP8;
+  event BUMP9;
+  event BUMP10;
+  event BUMP11;
+  event BUMP12;
+  event BUMP13;
+  initial A;
+  state A {
+    invariant a <= 10 AND a >= 0;
+  }
+  transition Move from A on MOVE internal priority normal { guard a > 0; action { a = a - 1; b = b + 1; } }
+  transition Back from A on BACK internal priority normal { guard b > 0; action { a = a + 1; b = b - 1; } }
+  transition B1 from A on BUMP1 internal priority normal { guard c1 < 5; action { c1 = c1 + 1; } }
+  transition B2 from A on BUMP2 internal priority normal { guard c2 < 5; action { c2 = c2 + 1; } }
+  transition B3 from A on BUMP3 internal priority normal { guard c3 < 5; action { c3 = c3 + 1; } }
+  transition B4 from A on BUMP4 internal priority normal { guard c4 < 5; action { c4 = c4 + 1; } }
+  transition B5 from A on BUMP5 internal priority normal { guard c5 < 5; action { c5 = c5 + 1; } }
+  transition B6 from A on BUMP6 internal priority normal { guard c6 < 5; action { c6 = c6 + 1; } }
+  transition B7 from A on BUMP7 internal priority normal { guard c7 < 5; action { c7 = c7 + 1; } }
+  transition B8 from A on BUMP8 internal priority normal { guard c8 < 5; action { c8 = c8 + 1; } }
+  transition B9 from A on BUMP9 internal priority normal { guard c9 < 5; action { c9 = c9 + 1; } }
+  transition B10 from A on BUMP10 internal priority normal { guard c10 < 5; action { c10 = c10 + 1; } }
+  transition B11 from A on BUMP11 internal priority normal { guard c11 < 5; action { c11 = c11 + 1; } }
+  transition B12 from A on BUMP12 internal priority normal { guard c12 < 5; action { c12 = c12 + 1; } }
+  transition B13 from A on BUMP13 internal priority normal { guard c13 < 5; action { c13 = c13 + 1; } }
+}

@@ -1,0 +1,152 @@
+{
+  "WorkerPortfolio": {
+    "inputs": [
+      "4507fe660ebb608205274debb9814ec849c730c81d6eab5e3d6810937ee7991b",
+      "d0f8cf1471111ba5f52dc8afa4e32a8c2f21d5f88026eb9e558ec6b414a17bbc"
+    ],
+    "states": [
+      8,
+      8
+    ],
+    "transitions": [
+      14,
+      14
+    ],
+    "branches": [
+      8,
+      8
+    ],
+    "summary": {
+      "statesPercent": 100,
+      "transitionsPercent": 100,
+      "guardBranchesPercent": 100,
+      "stmHandledCellsPercent": 100,
+      "stmUnhandledCellsVerifiedPercent": 100
+    }
+  },
+  "VsCodeVerify": {
+    "inputs": [
+      "7687e4ae8cb6ade1e290fa90f40ca93e9b96b5912bc9f60229a179a072fd9fe4",
+      "c5e553a999184a9c686edb4f18b4ded7a7ce622139b9c4ff5b3fb5e21f7042ce"
+    ],
+    "states": [
+      6,
+      6
+    ],
+    "transitions": [
+      5,
+      5
+    ],
+    "branches": [
+      0,
+      0
+    ],
+    "summary": {
+      "statesPercent": 100,
+      "transitionsPercent": 100,
+      "guardBranchesPercent": 100,
+      "stmHandledCellsPercent": 100,
+      "stmUnhandledCellsVerifiedPercent": 100
+    }
+  },
+  "CliBatchRun": {
+    "inputs": [
+      "fda9c65fb4a07dd9cc0acb1aafd2c29ca75600f33273db396ae3f004cd06b867",
+      "25ff4f61514d613459f12088cdb285f5e7ab7dad4415c2c35e8c8d4ac079d6a6"
+    ],
+    "states": [
+      3,
+      3
+    ],
+    "transitions": [
+      10,
+      10
+    ],
+    "branches": [
+      12,
+      12
+    ],
+    "summary": {
+      "statesPercent": 100,
+      "transitionsPercent": 100,
+      "guardBranchesPercent": 100,
+      "stmHandledCellsPercent": 100,
+      "stmUnhandledCellsVerifiedPercent": 100
+    }
+  },
+  "VsCodePreview": {
+    "inputs": [
+      "8851213adc8c07c43be6af9040a574b56ca1f4b1a1e5e52abd984f9e49c0596c",
+      "29f853d222d10aafa3f86eb910aca815046f9d83f1d30de949baca72fb474231"
+    ],
+    "states": [
+      5,
+      5
+    ],
+    "transitions": [
+      8,
+      8
+    ],
+    "branches": [
+      4,
+      4
+    ],
+    "summary": {
+      "statesPercent": 100,
+      "transitionsPercent": 100,
+      "guardBranchesPercent": 100,
+      "stmHandledCellsPercent": 100,
+      "stmUnhandledCellsVerifiedPercent": 100
+    }
+  },
+  "VsCodeLiveCheck": {
+    "inputs": [
+      "ec52283ffd25c2edf945be0c0be1eb5b3876724288ef6e88030089b879f0965b",
+      "6920fbecf149142a47d487664d0198eb51e474e47ed728b92d0ad875d4e5c64e"
+    ],
+    "states": [
+      5,
+      5
+    ],
+    "transitions": [
+      6,
+      6
+    ],
+    "branches": [
+      4,
+      4
+    ],
+    "summary": {
+      "statesPercent": 100,
+      "transitionsPercent": 100,
+      "guardBranchesPercent": 100,
+      "stmHandledCellsPercent": 100,
+      "stmUnhandledCellsVerifiedPercent": 100
+    }
+  },
+  "ReportReview": {
+    "inputs": [
+      "d8a4f153b356a52924831b60adb59f96eed90c33d9bbef4bce95870aa62512c0",
+      "39d358020e37453d5237c48aa3df082a7f5e3998f2068cd95916ba6b65be6202"
+    ],
+    "states": [
+      6,
+      6
+    ],
+    "transitions": [
+      7,
+      7
+    ],
+    "branches": [
+      14,
+      14
+    ],
+    "summary": {
+      "statesPercent": 100,
+      "transitionsPercent": 100,
+      "guardBranchesPercent": 100,
+      "stmHandledCellsPercent": 100,
+      "stmUnhandledCellsVerifiedPercent": 100
+    }
+  }
+}

@@ -1,0 +1,12 @@
+language dpp 1.0;
+model Pump {
+  input ready: bool = false;
+  var pumpOn: bool = false;
+  event START;
+  event STOP;
+  initial Stopped;
+  state Stopped {}
+  state Running { entry { pumpOn = true; } exit { pumpOn = false; } }
+  transition Start from Stopped on START external to Running priority normal { guard ready; }
+  transition Stop from Running on STOP external to Stopped priority normal {}
+}

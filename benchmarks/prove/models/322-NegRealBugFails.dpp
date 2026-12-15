@@ -1,0 +1,12 @@
+language dpp 1.0;
+model NegRealBugFails {
+  input x: real = 0.0;
+  var y: real = 0.0;
+  event GO;
+  initial A;
+  state A { invariant y >= -0.25; }
+  transition T from A on GO external to A priority normal {
+    guard x < -0.5 AND x > -0.75;
+    action { y = x; }
+  }
+}

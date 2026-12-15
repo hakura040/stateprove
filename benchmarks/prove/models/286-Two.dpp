@@ -1,0 +1,19 @@
+language dpp 1.0;
+
+model Two {
+  const D: duration = 3s;
+  var busyA: bool = false;
+  var busyB: bool = false;
+  var doneA: int = 0;
+  var doneB: int = 0;
+  event GO_A;
+  event GO_B;
+  event RESET;
+  initial Run;
+  state Run { timer tA; timer tB; }
+  transition GoA from Run on GO_A internal priority normal { guard NOT busyA AND doneA < 5; action { busyA = true; start Run.tA for D; } }
+  transition GoB from Run on GO_B internal priority normal { guard NOT busyB AND doneB < 5; action { busyB = true; start Run.tB for D; } }
+  transition EndA from Run on timeout(Run.tA) internal priority normal { action { busyA = false; doneA = doneA + 1; } }
+  transition EndB from Run on timeout(Run.tB) internal priority normal { action { busyB = false; doneB = doneB + 1; } }
+  transition Reset from Run on RESET internal priority normal { guard NOT busyA AND NOT busyB; action { doneA = 0; doneB = 0; } }
+}

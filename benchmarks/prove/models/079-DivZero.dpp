@@ -1,0 +1,9 @@
+language dpp 1.0;
+
+model DivZero {
+  var rate: real = 0.0;
+  event MEASURE(work: real, secs: real);
+  initial Run;
+  state Run { }
+  transition Measure from Run on MEASURE internal priority normal { guard work >= 0.0 AND work <= 1000.0 AND secs >= 0.0 AND secs <= 10.0; action { rate = work / secs; } }
+}

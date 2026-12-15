@@ -1,0 +1,10 @@
+language dpp 1.0;
+
+model Guard2 {
+  var x: int = 0;
+  var y: int = 0;
+  event GO;
+  initial A;
+  state A { invariant x <= 17; }
+  transition T from A on GO internal priority normal { guard x + y < 50; action { x = x + 1; y = y + 2; } }
+}

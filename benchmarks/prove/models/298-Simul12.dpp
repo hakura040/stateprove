@@ -1,0 +1,82 @@
+language dpp 1.0;
+model Simul12 {
+  const MaxHits: int = 12;
+  var hits: int = 0;
+  event START;
+  event RESET;
+  initial Idle;
+  state Idle {
+    entry { hits = 0; }
+  }
+  state Active {
+    invariant hits >= 0 AND hits <= MaxHits;
+    timer t0;
+    timer t1;
+    timer t2;
+    timer t3;
+    timer t4;
+    timer t5;
+    timer t6;
+    timer t7;
+    timer t8;
+    timer t9;
+    timer t10;
+    timer t11;
+    entry {
+      start Active.t0 for 5s;
+      start Active.t1 for 10s;
+      start Active.t2 for 15s;
+      start Active.t3 for 20s;
+      start Active.t4 for 25s;
+      start Active.t5 for 30s;
+      start Active.t6 for 35s;
+      start Active.t7 for 40s;
+      start Active.t8 for 45s;
+      start Active.t9 for 50s;
+      start Active.t10 for 55s;
+      start Active.t11 for 60s;
+    }
+    exit {
+      cancel Active.t0;
+      cancel Active.t1;
+      cancel Active.t2;
+      cancel Active.t3;
+      cancel Active.t4;
+      cancel Active.t5;
+      cancel Active.t6;
+      cancel Active.t7;
+      cancel Active.t8;
+      cancel Active.t9;
+      cancel Active.t10;
+      cancel Active.t11;
+    }
+  }
+  state Done {}
+  transition Go from Idle on START external to Active priority normal {}
+  transition Fire0 from Active on timeout(Active.t0) internal priority normal { guard hits < MaxHits; action { hits = hits + 1; } }
+  transition FireDone0 from Active on timeout(Active.t0) external to Done priority low {}
+  transition Fire1 from Active on timeout(Active.t1) internal priority normal { guard hits < MaxHits; action { hits = hits + 1; } }
+  transition FireDone1 from Active on timeout(Active.t1) external to Done priority low {}
+  transition Fire2 from Active on timeout(Active.t2) internal priority normal { guard hits < MaxHits; action { hits = hits + 1; } }
+  transition FireDone2 from Active on timeout(Active.t2) external to Done priority low {}
+  transition Fire3 from Active on timeout(Active.t3) internal priority normal { guard hits < MaxHits; action { hits = hits + 1; } }
+  transition FireDone3 from Active on timeout(Active.t3) external to Done priority low {}
+  transition Fire4 from Active on timeout(Active.t4) internal priority normal { guard hits < MaxHits; action { hits = hits + 1; } }
+  transition FireDone4 from Active on timeout(Active.t4) external to Done priority low {}
+  transition Fire5 from Active on timeout(Active.t5) internal priority normal { guard hits < MaxHits; action { hits = hits + 1; } }
+  transition FireDone5 from Active on timeout(Active.t5) external to Done priority low {}
+  transition Fire6 from Active on timeout(Active.t6) internal priority normal { guard hits < MaxHits; action { hits = hits + 1; } }
+  transition FireDone6 from Active on timeout(Active.t6) external to Done priority low {}
+  transition Fire7 from Active on timeout(Active.t7) internal priority normal { guard hits < MaxHits; action { hits = hits + 1; } }
+  transition FireDone7 from Active on timeout(Active.t7) external to Done priority low {}
+  transition Fire8 from Active on timeout(Active.t8) internal priority normal { guard hits < MaxHits; action { hits = hits + 1; } }
+  transition FireDone8 from Active on timeout(Active.t8) external to Done priority low {}
+  transition Fire9 from Active on timeout(Active.t9) internal priority normal { guard hits < MaxHits; action { hits = hits + 1; } }
+  transition FireDone9 from Active on timeout(Active.t9) external to Done priority low {}
+  transition Fire10 from Active on timeout(Active.t10) internal priority normal { guard hits < MaxHits; action { hits = hits + 1; } }
+  transition FireDone10 from Active on timeout(Active.t10) external to Done priority low {}
+  transition Fire11 from Active on timeout(Active.t11) internal priority normal { guard hits < MaxHits; action { hits = hits + 1; } }
+  transition FireDone11 from Active on timeout(Active.t11) external to Done priority low {}
+  transition ResetActive from Active on RESET external to Idle priority high {}
+  transition ResetDone from Done on RESET external to Idle priority high {}
+}

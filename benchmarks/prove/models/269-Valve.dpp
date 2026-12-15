@@ -1,0 +1,15 @@
+language dpp 1.0;
+
+model Valve {
+  input clear: bool = false;
+  var opened: bool = false;
+  event OPEN;
+  event CLOSE;
+  initial Closed;
+  state Closed {}
+  state Opened { entry { opened = true; } exit { opened = false; } }
+  state Jammed {}
+  transition Open from Closed on OPEN external to Opened priority high { guard clear; }
+  transition Jam from Closed on OPEN external to Jammed priority low {}
+  transition Close from Opened on CLOSE external to Closed priority normal {}
+}

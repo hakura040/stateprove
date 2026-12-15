@@ -1,0 +1,16 @@
+language dpp 1.0;
+
+model TimeoutOtherFirst {
+  input hot: bool = false;
+  var n: int = 0;
+  event GO;
+  initial P;
+  state P { }
+  state A { timer t; timer u; entry { start A.t for 2s; start A.u for 1s; } }
+  state Hot { }
+  state Cold { }
+  transition Go from P on GO external to A priority normal { }
+  transition U from A on timeout(A.u) external to P priority normal { }
+  transition TH from A on timeout(A.t) external to Hot priority normal { guard hot == true OR hot == true; }
+  transition TC from A on timeout(A.t) external to Cold priority normal { guard hot == true OR hot == false; }
+}

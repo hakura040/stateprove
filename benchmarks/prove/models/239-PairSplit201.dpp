@@ -1,0 +1,1 @@
+language dpp 1.0; model PairSplit201 { var x: int = 0; var y: int = 0; event GO; event ALT; initial A; state A { invariant x + y != 201; } transition T0 from A on GO external to A priority normal { guard x < 201; action { x = x + 1; y = y + 1; } } transition T1 from A on ALT external to A priority normal { guard x < 201; action { x = x + 3; y = y + 1; } }}

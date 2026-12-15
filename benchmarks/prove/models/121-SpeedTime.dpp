@@ -1,0 +1,8 @@
+language dpp 1.0;
+model SpeedTime {
+  var dist: real = 0.0;
+  event MOVE(v: real, t: real);
+  initial Go;
+  state Go { invariant dist <= 10.0 AND dist >= 0.0; }
+  transition Move from Go on MOVE internal priority normal { guard v >= 0.0 AND v <= 2.5 AND t >= 0.0 AND t <= 4.0; action { dist = v * t; } }
+}

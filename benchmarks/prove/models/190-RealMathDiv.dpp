@@ -1,0 +1,17 @@
+language dpp 1.0;
+model RealMathDiv {
+  input num: int = 10;
+  input den: int = 2;
+  var ratio: real = 1.0;
+  event CALC;
+  initial Active;
+  state Active {
+    invariant ratio >= 0.0;
+  }
+  transition T_Calc from Active on CALC internal priority normal {
+    guard num >= 0 AND num <= 1000 AND den >= 1 AND den <= 100;
+    action {
+      ratio = to_real(num) / to_real(den);
+    }
+  }
+}

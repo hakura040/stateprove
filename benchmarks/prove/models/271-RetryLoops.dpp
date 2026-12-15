@@ -1,0 +1,48 @@
+language dpp 1.0;
+model RetryLoops {
+  const MaxRetries: int = 30;
+  const MaxSeq: int = 50;
+  var retryCount: int = 0;
+  var seq: int = 0;
+  var epoch: int = 0;
+  var linkUp: bool = false;
+  event START;
+  event ACK;
+  event DATA;
+  event DROP;
+  initial Idle;
+  state Idle {
+    invariant linkUp == false;
+  }
+  state Connect {
+    invariant retryCount >= 0 AND retryCount <= MaxRetries;
+    timer t;
+    entry { start Connect.t for 200ms; }
+  }
+  state Handshake {
+    invariant retryCount >= 0 AND retryCount <= MaxRetries AND epoch >= 1 AND epoch <= 3;
+    timer t;
+    entry { start Handshake.t for 150ms; }
+  }
+  state Data {
+    invariant linkUp == true AND seq >= 0 AND seq <= MaxSeq AND retryCount <= MaxRetries;
+    timer t;
+    entry { start Data.t for 100ms; }
+  }
+  state Fail {
+    invariant linkUp == false;
+  }
+  transition Start from Idle on START external to Connect priority normal { action { retryCount = 0; seq = 0; epoch = 0; } }
+  transition CRetry from Connect on timeout(Connect.t) external to Connect priority high { guard retryCount < MaxRetries; action { retryCount = retryCount + 1; } }
+  transition CFail from Connect on timeout(Connect.t) external to Fail priority normal { }
+  transition CAck from Connect on ACK external to Handshake priority normal { action { retryCount = 0; epoch = 1; } }
+  transition HRetry from Handshake on timeout(Handshake.t) external to Handshake priority high { guard retryCount < MaxRetries; action { retryCount = retryCount + 1; } }
+  transition HFail from Handshake on timeout(Handshake.t) external to Fail priority normal { }
+  transition HRekey from Handshake on DROP external to Handshake priority normal { guard epoch < 3; action { epoch = epoch + 1; retryCount = 0; } }
+  transition HAck from Handshake on ACK external to Data priority normal { action { retryCount = 0; linkUp = true; } }
+  transition DSend from Data on DATA external to Data priority normal { guard seq < MaxSeq; action { seq = seq + 1; retryCount = 0; } }
+  transition DRetry from Data on timeout(Data.t) external to Data priority high { guard retryCount < MaxRetries; action { retryCount = retryCount + 1; } }
+  transition DFail from Data on timeout(Data.t) external to Fail priority normal { action { linkUp = false; } }
+  transition DDrop from Data on DROP external to Idle priority normal { action { linkUp = false; } }
+  transition Again from Fail on START external to Connect priority normal { action { retryCount = 0; seq = 0; epoch = 0; } }
+}

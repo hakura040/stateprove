@@ -1,0 +1,12 @@
+language dpp 1.0;
+model Coupled2k4k {
+  var x: int = 0;
+  var y: int = 0;
+  event STEP(k: int);
+  initial Run;
+  state Run { invariant x >= 0 AND y >= 0 AND x + y != 601; }
+  transition T1 from Run on STEP internal priority normal {
+    guard k >= 1 AND k <= 50 AND x + 2 * k <= 1000;
+    action { x = x + 2 * k; y = y + 4 * k; }
+  }
+}

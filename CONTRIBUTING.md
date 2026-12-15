@@ -1,0 +1,64 @@
+# Contributing to Stateprove
+
+Use Node.js 22 and npm. Run `npm ci`, then `npm run ci` from the repository root.
+Use `npm run bench:xstate` for a local benchmark. To try the browser version, open
+`packages/playground/index.html` after `npm run build:playground`.
+
+Please include a minimal machine, expected and observed results, and a regression test.
+For generated machine files, submit the requested behavior and test. Maintainers
+regenerate those files from the [DPP models](design/sml/README.md). No external generator is needed
+to build or test this checkout. Report security issues via [SECURITY.md](SECURITY.md).
+
+## 日本語
+
+Node.js 22 で `npm ci`、続いて `npm run ci` を実行してください。
+不具合の報告には、最小のモデルと期待結果、実際の結果を添えてください。
+生成された状態遷移コードの変更は、期待する振る舞いを示すテストで提案できます。
+管理者が[状態遷移モデル](design/sml/README.md)から再生成します。通常の開発とテストはこのリポジトリだけで完結します。
+
+[証明性能の測定 / Proof benchmarks](benchmarks/prove/README.md)
+
+## ZIP and Git checks / ZIP と Git での検査
+
+Run `npm ci` and `npm run ci` in either a ZIP extraction or a clone.
+From a Git checkout, also run `npm run check:public` before distribution.
+GitHub Actions runs both checks. Stage new files before checking the tracked inventory.
+
+ZIP でも Git でも `npm ci` と `npm run ci` を実行できます。
+配布前は追加ファイルをステージし、Git の作業コピーで `npm run check:public` も実行してください。
+
+## Review a first release / 初回配布の検査
+
+Use a fresh repository with a single reviewed commit. Before publishing, run
+`node scripts/public-inventory.cjs` in a full clone to check the initial commit
+and its email addresses. This checks HEAD only. Inspect all remote branches,
+tags, pull requests and automation logs separately. Enable private vulnerability
+reporting before announcing the project.
+
+初回配布にはレビュー済みの1コミットだけを含む新規リポジトリを使います。
+完全なクローンで `node scripts/public-inventory.cjs` を実行します。
+この検査は HEAD の履歴だけを対象にします。他のブランチ、タグ、PR、実行ログは別途確認してください。
+DPP の変更時は他プロジェクトの生成元との重複を確認し、承認した内容だけで
+`scripts/check-public.cjs` のハッシュを更新します。公開告知前に脆弱性の非公開報告を有効にしてください。
+
+## Platform checks / 公開先とエディターの検査
+
+Run `node scripts/check-hosting.cjs OWNER/REPO` with an authenticated GitHub CLI.
+It reads main protection, private vulnerability reporting, default workflow permissions
+and the latest push CI result. REVIEW and UNKNOWN require investigation. Check the actual
+branch rules separately, including required reviews, checks, deletion and force pushes.
+A private staging repository may lack features available on the public destination.
+
+GitHub CLI にログインし、公開先を指定して上のコマンドを実行します。
+設定は変更しません。REVIEW は要確認、UNKNOWN は取得不能です。
+main のレビュー要件、必須検査、削除と強制更新の制限も別途確認してください。
+
+For a reviewed checkout with `npm ci` complete, set `STATEPROVE_CODE` to the absolute
+path of the VS Code executable (Code.exe on Windows) and run
+`node scripts/run-vscode-smoke.cjs`. Linux requires a display. The test uses fresh
+profiles for Restricted Mode and a trusted run, enabling project code only in the latter.
+The Windows workflow runs the editor test on pushes to main.
+
+VS Code 実行ファイルの絶対パスを STATEPROVE_CODE に設定し、上記の試験を実行します。
+信頼済みの作業コピーでのみ実行してください。制限モードでコマンドを実行できないことと、
+信頼した場合に反例の診断が表示されることを確認します。

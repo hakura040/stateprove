@@ -1,0 +1,16 @@
+language dpp 1.0;
+model TrigBugFails {
+  input theta: real = 0.0;
+  var s: real = 0.0;
+  event CALC;
+  initial Active;
+  state Active {
+    invariant s <= 0.5;
+  }
+  transition T_Calc from Active on CALC internal priority normal {
+    guard theta >= 0.0 AND theta <= 2.0;
+    action {
+      s = sin(theta);
+    }
+  }
+}

@@ -1,0 +1,66 @@
+{
+ "schema": "sml-test-origin-declarations/1",
+ "suiteId": "CliBatchRun",
+ "cases": {
+  "pass-and-relaxed-incomplete-stays-clean": {
+   "kind": "REQUIREMENT",
+   "reference": "CLI-BATCH-1",
+   "sourcePath": "requirements/cli-batch.md",
+   "note": "Derived directly from requirements/cli-batch.md (CLI-BATCH-1)"
+  },
+  "strict-incomplete-fail-and-error": {
+   "kind": "REQUIREMENT",
+   "reference": "CLI-BATCH-1",
+   "sourcePath": "requirements/cli-batch.md",
+   "note": "Derived directly from requirements/cli-batch.md (CLI-BATCH-1)"
+  },
+  "batch-fail": {
+   "kind": "REQUIREMENT",
+   "reference": "CLI-BATCH-1",
+   "sourcePath": "requirements/cli-batch.md",
+   "note": "Checks batch-fail under CLI-BATCH-1"
+  },
+  "batch-error": {
+   "kind": "REQUIREMENT",
+   "reference": "CLI-BATCH-1",
+   "sourcePath": "requirements/cli-batch.md",
+   "note": "Checks batch-error under CLI-BATCH-1"
+  },
+  "batch-error-fail": {
+   "kind": "REQUIREMENT",
+   "reference": "CLI-BATCH-1",
+   "sourcePath": "requirements/cli-batch.md",
+   "note": "Checks batch-error-fail under CLI-BATCH-1"
+  },
+  "batch-fail-error": {
+   "kind": "REQUIREMENT",
+   "reference": "CLI-BATCH-1",
+   "sourcePath": "requirements/cli-batch.md",
+   "note": "Checks batch-fail-error under CLI-BATCH-1"
+  },
+  "batch-incomplete": {
+   "kind": "REQUIREMENT",
+   "reference": "CLI-BATCH-1",
+   "sourcePath": "requirements/cli-batch.md",
+   "note": "Checks batch-incomplete under CLI-BATCH-1"
+  },
+  "reject-idle": {
+   "kind": "REQUIREMENT",
+   "reference": "CLI-BATCH-1",
+   "sourcePath": "requirements/cli-batch.md",
+   "note": "Checks reject-idle under CLI-BATCH-1"
+  },
+  "reject-collecting": {
+   "kind": "REQUIREMENT",
+   "reference": "CLI-BATCH-1",
+   "sourcePath": "requirements/cli-batch.md",
+   "note": "Checks reject-collecting under CLI-BATCH-1"
+  },
+  "reject-done": {
+   "kind": "REQUIREMENT",
+   "reference": "CLI-BATCH-1",
+   "sourcePath": "requirements/cli-batch.md",
+   "note": "Checks reject-done under CLI-BATCH-1"
+  }
+ }
+}

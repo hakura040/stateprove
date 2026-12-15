@@ -1,0 +1,557 @@
+{
+ "format": "dpp-test-1",
+ "cases": [
+  {
+   "id": "prove-6-complete-sat",
+   "operations": [
+    {
+     "kind": "start",
+     "inputs": {}
+    },
+    {
+     "kind": "dispatch",
+     "event": "START",
+     "arguments": {
+      "unsat": false
+     },
+     "expect": {
+      "state": "Run.Propagating"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "PROPAGATED",
+     "arguments": {
+      "conflict": false
+     },
+     "expect": {
+      "state": "Run.TheoryCheck"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "THEORY",
+     "arguments": {
+      "conflict": false
+     },
+     "expect": {
+      "state": "Run.Choosing"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "COMPLETE",
+     "expect": {
+      "state": "Sat"
+     }
+    }
+   ]
+  },
+  {
+   "id": "prove-6-decide-then-propagate",
+   "operations": [
+    {
+     "kind": "start",
+     "inputs": {}
+    },
+    {
+     "kind": "dispatch",
+     "event": "START",
+     "arguments": {
+      "unsat": false
+     },
+     "expect": {
+      "state": "Run.Propagating"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "PROPAGATED",
+     "arguments": {
+      "conflict": false
+     },
+     "expect": {
+      "state": "Run.TheoryCheck"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "THEORY",
+     "arguments": {
+      "conflict": false
+     },
+     "expect": {
+      "state": "Run.Choosing"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "DECIDED",
+     "expect": {
+      "state": "Run.Propagating"
+     }
+    }
+   ]
+  },
+  {
+   "id": "prove-6-restart",
+   "operations": [
+    {
+     "kind": "start",
+     "inputs": {}
+    },
+    {
+     "kind": "dispatch",
+     "event": "START",
+     "arguments": {
+      "unsat": false
+     },
+     "expect": {
+      "state": "Run.Propagating"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "PROPAGATED",
+     "arguments": {
+      "conflict": false
+     },
+     "expect": {
+      "state": "Run.TheoryCheck"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "THEORY",
+     "arguments": {
+      "conflict": false
+     },
+     "expect": {
+      "state": "Run.Choosing"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "RESTARTED",
+     "expect": {
+      "state": "Run.Propagating"
+     }
+    }
+   ]
+  },
+  {
+   "id": "prove-6-assumption-false-unsat",
+   "operations": [
+    {
+     "kind": "start",
+     "inputs": {}
+    },
+    {
+     "kind": "dispatch",
+     "event": "START",
+     "arguments": {
+      "unsat": false
+     },
+     "expect": {
+      "state": "Run.Propagating"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "PROPAGATED",
+     "arguments": {
+      "conflict": false
+     },
+     "expect": {
+      "state": "Run.TheoryCheck"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "THEORY",
+     "arguments": {
+      "conflict": false
+     },
+     "expect": {
+      "state": "Run.Choosing"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "ASSUMPTION_FALSE",
+     "expect": {
+      "state": "Unsat"
+     }
+    }
+   ]
+  },
+  {
+   "id": "prove-6-branch-new-atom",
+   "operations": [
+    {
+     "kind": "start",
+     "inputs": {}
+    },
+    {
+     "kind": "dispatch",
+     "event": "START",
+     "arguments": {
+      "unsat": false
+     },
+     "expect": {
+      "state": "Run.Propagating"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "PROPAGATED",
+     "arguments": {
+      "conflict": false
+     },
+     "expect": {
+      "state": "Run.TheoryCheck"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "THEORY",
+     "arguments": {
+      "conflict": false
+     },
+     "expect": {
+      "state": "Run.Choosing"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "BRANCHED",
+     "arguments": {
+      "conflict": false,
+      "top": false
+     },
+     "expect": {
+      "state": "Run.Propagating"
+     }
+    }
+   ]
+  },
+  {
+   "id": "prove-6-branch-conflict-learns",
+   "operations": [
+    {
+     "kind": "start",
+     "inputs": {}
+    },
+    {
+     "kind": "dispatch",
+     "event": "START",
+     "arguments": {
+      "unsat": false
+     },
+     "expect": {
+      "state": "Run.Propagating"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "PROPAGATED",
+     "arguments": {
+      "conflict": false
+     },
+     "expect": {
+      "state": "Run.TheoryCheck"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "THEORY",
+     "arguments": {
+      "conflict": false
+     },
+     "expect": {
+      "state": "Run.Choosing"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "BRANCHED",
+     "arguments": {
+      "conflict": true,
+      "top": false
+     },
+     "expect": {
+      "state": "Run.Propagating"
+     }
+    }
+   ]
+  },
+  {
+   "id": "prove-6-branch-conflict-level0-unsat",
+   "operations": [
+    {
+     "kind": "start",
+     "inputs": {}
+    },
+    {
+     "kind": "dispatch",
+     "event": "START",
+     "arguments": {
+      "unsat": false
+     },
+     "expect": {
+      "state": "Run.Propagating"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "PROPAGATED",
+     "arguments": {
+      "conflict": false
+     },
+     "expect": {
+      "state": "Run.TheoryCheck"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "THEORY",
+     "arguments": {
+      "conflict": false
+     },
+     "expect": {
+      "state": "Run.Choosing"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "BRANCHED",
+     "arguments": {
+      "conflict": true,
+      "top": true
+     },
+     "expect": {
+      "state": "Unsat"
+     }
+    }
+   ]
+  },
+  {
+   "id": "prove-6-conflict-jumps-back",
+   "operations": [
+    {
+     "kind": "start",
+     "inputs": {}
+    },
+    {
+     "kind": "dispatch",
+     "event": "START",
+     "arguments": {
+      "unsat": false
+     },
+     "expect": {
+      "state": "Run.Propagating"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "PROPAGATED",
+     "arguments": {
+      "conflict": true
+     },
+     "expect": {
+      "state": "Run.Analyzing"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "ANALYZED",
+     "arguments": {
+      "top": false
+     },
+     "expect": {
+      "state": "Run.Propagating"
+     }
+    }
+   ]
+  },
+  {
+   "id": "prove-6-level0-conflict-unsat",
+   "operations": [
+    {
+     "kind": "start",
+     "inputs": {}
+    },
+    {
+     "kind": "dispatch",
+     "event": "START",
+     "arguments": {
+      "unsat": false
+     },
+     "expect": {
+      "state": "Run.Propagating"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "PROPAGATED",
+     "arguments": {
+      "conflict": true
+     },
+     "expect": {
+      "state": "Run.Analyzing"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "ANALYZED",
+     "arguments": {
+      "top": true
+     },
+     "expect": {
+      "state": "Unsat"
+     }
+    }
+   ]
+  },
+  {
+   "id": "prove-6-theory-conflict",
+   "operations": [
+    {
+     "kind": "start",
+     "inputs": {}
+    },
+    {
+     "kind": "dispatch",
+     "event": "START",
+     "arguments": {
+      "unsat": false
+     },
+     "expect": {
+      "state": "Run.Propagating"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "PROPAGATED",
+     "arguments": {
+      "conflict": false
+     },
+     "expect": {
+      "state": "Run.TheoryCheck"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "THEORY",
+     "arguments": {
+      "conflict": true
+     },
+     "expect": {
+      "state": "Run.Analyzing"
+     }
+    }
+   ]
+  },
+  {
+   "id": "prove-6-known-unsat",
+   "operations": [
+    {
+     "kind": "start",
+     "inputs": {}
+    },
+    {
+     "kind": "dispatch",
+     "event": "START",
+     "arguments": {
+      "unsat": true
+     },
+     "expect": {
+      "state": "Unsat"
+     }
+    }
+   ]
+  },
+  {
+   "id": "prove-6-budget-stops",
+   "operations": [
+    {
+     "kind": "start",
+     "inputs": {}
+    },
+    {
+     "kind": "dispatch",
+     "event": "START",
+     "arguments": {
+      "unsat": false
+     },
+     "expect": {
+      "state": "Run.Propagating"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "PROPAGATED",
+     "arguments": {
+      "conflict": false
+     },
+     "expect": {
+      "state": "Run.TheoryCheck"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "BUDGET",
+     "expect": {
+      "state": "OutOfBudget"
+     }
+    }
+   ]
+  },
+  {
+   "id": "prove-6-error-stops",
+   "operations": [
+    {
+     "kind": "start",
+     "inputs": {}
+    },
+    {
+     "kind": "dispatch",
+     "event": "START",
+     "arguments": {
+      "unsat": false
+     },
+     "expect": {
+      "state": "Run.Propagating"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "PROPAGATED",
+     "arguments": {
+      "conflict": false
+     },
+     "expect": {
+      "state": "Run.TheoryCheck"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "THEORY",
+     "arguments": {
+      "conflict": false
+     },
+     "expect": {
+      "state": "Run.Choosing"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "ERROR",
+     "expect": {
+      "state": "Failed"
+     }
+    }
+   ]
+  }
+ ]
+}

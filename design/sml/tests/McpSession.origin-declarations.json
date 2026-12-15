@@ -1,0 +1,48 @@
+{
+ "schema": "sml-test-origin-declarations/1",
+ "suiteId": "McpSession",
+ "cases": {
+  "ping-before-initialize": {
+   "kind": "REQUIREMENT",
+   "reference": "MCP-LIFECYCLE",
+   "sourcePath": "requirements/mcp.md",
+   "note": "Derived directly from requirements/mcp.md (MCP-LIFECYCLE)"
+  },
+  "initialize-then-serve-and-ready": {
+   "kind": "REQUIREMENT",
+   "reference": "MCP-LIFECYCLE",
+   "sourcePath": "requirements/mcp.md",
+   "note": "Derived directly from requirements/mcp.md (MCP-LIFECYCLE)"
+  },
+  "duplicate-initialize-while-initializing-and-close-early": {
+   "kind": "REQUIREMENT",
+   "reference": "MCP-LIFECYCLE",
+   "sourcePath": "requirements/mcp.md",
+   "note": "Derived directly from requirements/mcp.md (MCP-LIFECYCLE)"
+  },
+  "close-before-initialize": {
+   "kind": "REQUIREMENT",
+   "reference": "MCP-LIFECYCLE",
+   "sourcePath": "requirements/mcp.md",
+   "note": "Derived directly from requirements/mcp.md (MCP-LIFECYCLE)"
+  },
+  "reject-open-awaitinginit": {
+   "kind": "REQUIREMENT",
+   "reference": "MCP-LIFECYCLE",
+   "sourcePath": "requirements/mcp.md",
+   "note": "Checks reject-open-awaitinginit under MCP-LIFECYCLE"
+  },
+  "reject-open-started-ready": {
+   "kind": "REQUIREMENT",
+   "reference": "MCP-LIFECYCLE",
+   "sourcePath": "requirements/mcp.md",
+   "note": "Checks reject-open-started-ready under MCP-LIFECYCLE"
+  },
+  "reject-closed": {
+   "kind": "REQUIREMENT",
+   "reference": "MCP-LIFECYCLE",
+   "sourcePath": "requirements/mcp.md",
+   "note": "Checks reject-closed under MCP-LIFECYCLE"
+  }
+ }
+}

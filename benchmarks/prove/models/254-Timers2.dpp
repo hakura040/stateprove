@@ -1,0 +1,17 @@
+language dpp 1.0;
+
+model Timers2 {
+  const LIMIT: int = 3;
+  var late: bool = false;
+  var rounds: int = 0;
+  event GO;
+  initial Idle;
+  state Idle {}
+  state Run { timer a; timer b; entry { start Run.a for 100ms; start Run.b for 300ms; } }
+  state Done { invariant NOT late; }
+  transition Go from Idle on GO external to Run priority normal { action { late = false; rounds = rounds + 1; } }
+  transition A from Run on timeout(Run.a) internal priority normal { action { late = true; } }
+  transition B from Run on timeout(Run.b) external to Done priority normal {}
+  transition Back from Done on GO external to Idle priority normal {}
+  transition Many from Idle on GO internal priority high { guard rounds >= LIMIT AND late; action { late = false; } }
+}

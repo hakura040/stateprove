@@ -1,0 +1,55 @@
+{
+  "name": "stateprove",
+  "private": true,
+  "license": "MIT OR Apache-2.0",
+  "workspaces": [
+    "packages/smt",
+    "packages/core",
+    "packages/dpp",
+    "packages/xstate",
+    "packages/cli"
+  ],
+  "scripts": {
+    "check:docs": "node scripts/check-docs.cjs",
+    "fuzz:temporal": "node benchmarks/xstate/fuzz/temporal.cjs",
+    "check:checkout": "node examples/checkout/verify.cjs",
+    "fuzz:xstate": "node benchmarks/xstate/fuzz/run.cjs",
+    "bench:xstate": "node benchmarks/xstate/run.cjs",
+    "bench:parallel": "node benchmarks/parallel/run.cjs",
+    "demo:v6:temporal": "node examples/v6/temporal.cjs",
+    "check:ts": "tsc --target es2022 --module nodenext --strict --noEmit examples/ts/stock.ts examples/ts/stock-bug.ts && npm run demo:ts && node benchmarks/v6-typescript-differential.cjs",
+    "demo:ts": "node benchmarks/v6-typescript.cjs",
+    "bench:v6": "node benchmarks/v6-scale.cjs",
+    "demo:v6": "npm ci --prefix benchmarks/v6 --ignore-scripts --no-audit --no-fund && npm test --prefix benchmarks/v6",
+    "bench:compare": "node benchmarks/parallel/compare.cjs",
+    "check:parallel": "node benchmarks/parallel/regression.cjs",
+    "build:playground": "node scripts/build-playground.cjs",
+    "check:public": "node scripts/check-public.cjs",
+    "ci": "npm run build:playground && npm run check:docs && npm run check:models && npm run check:research && npm test && npm run check:ts",
+    "check:research": "tsc --noEmit --strict --target es2022 --module NodeNext tests/research-types.ts",
+    "check:packages": "node scripts/check-packages.cjs",
+    "test:smt": "node benchmarks/smt-unsat/replay.cjs",
+    "test:numeric": "node benchmarks/numeric/binary64-vs-reals.cjs",
+    "test:unit": "node --test tests/*.test.cjs",
+    "test": "npm run test:smt && npm run test:numeric && npm run test:unit",
+    "check:lean": "bash research/lean/check.sh",
+    "docs:models": "node scripts/design-docs.cjs",
+    "check:models": "node scripts/runtime-machines.cjs && node scripts/make-diagrams.cjs --check && node scripts/check-adapter.cjs && node scripts/design-docs.cjs --check"
+  },
+  "devDependencies": {
+    "xstate": "^5.33.5",
+    "xstate-reference": "npm:xstate@5.32.0",
+    "xstate-v6": "npm:xstate@6.0.0-beta.12"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hakura040/stateprove.git"
+  },
+  "homepage": "https://github.com/hakura040/stateprove#readme",
+  "bugs": {
+    "url": "https://github.com/hakura040/stateprove/issues"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

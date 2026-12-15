@@ -1,0 +1,11 @@
+language dpp 1.0;
+model Acc {
+  var x: real = 0.0;
+  var k: int = 0;
+  event TICK;
+  initial A;
+  state A {}
+  state Bad { invariant false; }
+  transition Tick from A on TICK internal priority normal { guard k < 10; action { x = x + 0.1; k = k + 1; } }
+  transition Done from A on TICK external to Bad priority low { guard k == 10 AND x != 1.0; }
+}

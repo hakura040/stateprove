@@ -1,0 +1,11 @@
+node_modules/
+_site/
+stateprove-out/
+*.tgz
+*.vsix
+*.log
+npm-debug.log*
+.env
+.env.*
+.DS_Store
+Thumbs.db

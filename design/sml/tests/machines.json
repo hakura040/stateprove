@@ -1,0 +1,61 @@
+{
+  "format": "sml-registry-1",
+  "models": [
+    {
+      "name": "ProveRun",
+      "model": null,
+      "tests": "design/sml/tests/ProveRun.tests.json",
+      "output": "packages/core/src/prove-run-machine.cjs",
+      "adapter": "packages/core/src/orchestrator.cjs"
+    },
+    {
+      "name": "McpSession",
+      "model": null,
+      "tests": "design/sml/tests/McpSession.tests.json",
+      "output": "packages/cli/src/mcp-session-machine.cjs",
+      "adapter": "packages/cli/src/mcp.cjs"
+    },
+    {
+      "name": "WorkerPortfolio",
+      "model": "design/sml/model/WorkerPortfolio.dpp",
+      "tests": "design/sml/tests/WorkerPortfolio.tests.json",
+      "output": "packages/core/src/worker-portfolio-machine.cjs",
+      "adapter": "packages/core/src/worker-portfolio.cjs"
+    },
+    {
+      "name": "VsCodeVerify",
+      "model": "design/sml/model/VsCodeVerify.dpp",
+      "tests": "design/sml/tests/VsCodeVerify.tests.json",
+      "output": "editors/vscode-stateprove/vscode-verify-machine.cjs",
+      "adapter": "editors/vscode-stateprove/extension.js"
+    },
+    {
+      "name": "CliBatchRun",
+      "model": "design/sml/model/CliBatchRun.dpp",
+      "tests": "design/sml/tests/CliBatchRun.tests.json",
+      "output": "packages/cli/src/cli-batch-machine.cjs",
+      "adapter": "packages/cli/src/cli-batch.cjs"
+    },
+    {
+      "name": "VsCodePreview",
+      "model": "design/sml/model/VsCodePreview.dpp",
+      "tests": "design/sml/tests/VsCodePreview.tests.json",
+      "output": "editors/vscode-stateprove/vscode-preview-machine.cjs",
+      "adapter": "editors/vscode-stateprove/vscode-preview.cjs"
+    },
+    {
+      "name": "VsCodeLiveCheck",
+      "model": "design/sml/model/VsCodeLiveCheck.dpp",
+      "tests": "design/sml/tests/VsCodeLiveCheck.tests.json",
+      "output": "editors/vscode-stateprove/vscode-live-check-machine.cjs",
+      "adapter": "editors/vscode-stateprove/vscode-live-check.cjs"
+    },
+    {
+      "name": "ReportReview",
+      "model": "design/sml/model/ReportReview.dpp",
+      "tests": "design/sml/tests/ReportReview.tests.json",
+      "output": "packages/cli/src/report-review-machine.cjs",
+      "adapter": "packages/cli/src/project.cjs"
+    }
+  ]
+}

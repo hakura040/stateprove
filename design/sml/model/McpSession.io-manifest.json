@@ -1,0 +1,19 @@
+{
+ "schema": "sml-io-manifest/2",
+ "model": "McpSession",
+ "completenessClaim": "NONE",
+ "entries": [
+  {
+   "ioId": "mcpsession.out.initialized",
+   "kind": "OUTPUT_SIGNAL",
+   "name": "initialized",
+   "bindings": [
+    {
+     "actionRef": "var:initialized"
+    }
+   ],
+   "provenance": "MODEL_DERIVED",
+   "notes": "packages/cli/src/mcp.cjs — Session readiness flag distinguishes handshake progress for protocol diagnostics."
+  }
+ ]
+}

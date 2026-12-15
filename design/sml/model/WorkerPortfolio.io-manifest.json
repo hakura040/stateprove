@@ -1,0 +1,43 @@
+{
+ "schema": "sml-io-manifest/2",
+ "model": "WorkerPortfolio",
+ "completenessClaim": "NONE",
+ "entries": [
+  {
+   "ioId": "workerportfolio.out.auxActive",
+   "kind": "OUTPUT_SIGNAL",
+   "name": "auxActive",
+   "bindings": [
+    {
+     "actionRef": "var:auxActive"
+    }
+   ],
+   "provenance": "MODEL_DERIVED",
+   "notes": "packages/core/src/worker-portfolio.cjs — Portfolio diagnostics for the concrete worker lifetime."
+  },
+  {
+   "ioId": "workerportfolio.out.bmcActive",
+   "kind": "OUTPUT_SIGNAL",
+   "name": "bmcActive",
+   "bindings": [
+    {
+     "actionRef": "var:bmcActive"
+    }
+   ],
+   "provenance": "MODEL_DERIVED",
+   "notes": "packages/core/src/worker-portfolio.cjs — Portfolio diagnostics for the delayed bounded worker lifetime."
+  },
+  {
+   "ioId": "workerportfolio.out.settled",
+   "kind": "OUTPUT_SIGNAL",
+   "name": "settled",
+   "bindings": [
+    {
+     "actionRef": "var:settled"
+    }
+   ],
+   "provenance": "MODEL_DERIVED",
+   "notes": "packages/core/src/worker-portfolio.cjs — Terminal settlement prevents duplicate completion callbacks."
+  }
+ ]
+}

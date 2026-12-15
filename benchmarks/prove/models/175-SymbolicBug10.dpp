@@ -1,0 +1,17 @@
+language dpp 1.0;
+model SymbolicBug10 {
+  var step: int = 0;
+  var unlocked: bool = false;
+  event NEXT;
+  event CODE(a: int, b: int);
+  initial S0;
+  state S0 { invariant NOT unlocked; }
+  transition T1 from S0 on NEXT external to S0 priority normal {
+    guard step < 9;
+    action { step = step + 1; }
+  }
+  transition Unlock from S0 on CODE external to S0 priority normal {
+    guard step == 9 AND a > 30000 AND b > 30000 AND a + b == 77777;
+    action { unlocked = true; }
+  }
+}

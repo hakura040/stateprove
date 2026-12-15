@@ -1,0 +1,19 @@
+language dpp 1.0;
+
+
+model BudgetStart {
+  input budget: duration = 12s;
+  var runs: int = 0;
+  event BEGIN;
+  event STOP;
+  initial Ready;
+  state Ready {}
+  state Active {
+    timer limit;
+    entry { start Active.limit for budget; }
+  }
+  state Done {}
+  transition Begin from Ready on BEGIN external to Active priority normal {}
+  transition Stop from Active on STOP external to Done priority normal {}
+  transition Over from Active on timeout(Active.limit) external to Done priority normal {}
+}

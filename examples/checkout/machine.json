@@ -1,0 +1,11 @@
+{
+  "events": [
+    { "type": "SUBMIT" }, { "type": "CANCEL" },
+    { "type": "GATEWAY_OK" }, { "type": "GATEWAY_FAIL" }, { "type": "REFUND" }
+  ],
+  "timeStepMs": 1000,
+  "target": "Refunded",
+  "checkTermination": true,
+  "checkDeadlock": true,
+  "replayOnActor": true
+}

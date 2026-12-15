@@ -1,0 +1,123 @@
+language dpp 1.0;
+
+model SmartLock {
+  const MAX_FAILS: int = 3;
+
+  input pinValid: bool = false;
+  input doorClosed: bool = true;
+
+  var failCount: int = 0;
+  var boltEngaged: bool = true;
+  var alarmActive: bool = false;
+
+  event SUBMIT_PIN;
+  event DOOR_OPENED;
+  event DOOR_CLOSED;
+  event LOCK_CMD;
+  event EMERGENCY_PRESS;
+  event EMERGENCY_CLEAR;
+
+  initial Locked;
+
+  state Locked {
+    initial Ready;
+    invariant failCount >= 0 AND failCount <= MAX_FAILS;
+
+    state Ready {
+      entry {
+        boltEngaged = true;
+      }
+    }
+
+    state Lockout {
+      timer lockoutTimer;
+      entry {
+        boltEngaged = true;
+        start Locked.Lockout.lockoutTimer for 30s;
+      }
+    }
+  }
+
+  state Unlocked {
+    initial DoorClosed;
+
+    state DoorClosed {
+      timer relockTimer;
+      entry {
+        boltEngaged = false;
+        start Unlocked.DoorClosed.relockTimer for 5s;
+      }
+    }
+
+    state DoorOpen {
+      timer ajarTimer;
+      entry {
+        boltEngaged = false;
+        start Unlocked.DoorOpen.ajarTimer for 10s;
+      }
+      exit {
+        alarmActive = false;
+      }
+    }
+  }
+
+  state EmergencyOpen {
+    entry {
+      boltEngaged = false;
+      alarmActive = true;
+    }
+    exit {
+      alarmActive = false;
+    }
+  }
+
+  transition UnlockByPin from Locked.Ready on SUBMIT_PIN external to Unlocked.DoorClosed priority normal {
+    guard pinValid == true AND doorClosed == true;
+    action {
+      failCount = 0;
+    }
+  }
+
+  transition PinFailRetry from Locked.Ready on SUBMIT_PIN internal priority normal {
+    guard pinValid == false AND failCount + 1 < MAX_FAILS;
+    action {
+      failCount = failCount + 1;
+    }
+  }
+
+  transition PinFailLockout from Locked.Ready on SUBMIT_PIN external to Locked.Lockout priority normal {
+    guard pinValid == false AND failCount + 1 >= MAX_FAILS;
+    action {
+      failCount = failCount + 1;
+    }
+  }
+
+  transition LockoutDone from Locked.Lockout on timeout(Locked.Lockout.lockoutTimer) external to Locked.Ready priority normal {
+    action {
+      failCount = 0;
+    }
+  }
+
+  transition OpenDoor from Unlocked.DoorClosed on DOOR_OPENED external to Unlocked.DoorOpen priority normal {}
+
+  transition AutoRelock from Unlocked.DoorClosed on timeout(Unlocked.DoorClosed.relockTimer) external to Locked.Ready priority normal {}
+
+  transition ManualRelock from Unlocked.DoorClosed on LOCK_CMD external to Locked.Ready priority normal {}
+
+  transition AjarAlarm from Unlocked.DoorOpen on timeout(Unlocked.DoorOpen.ajarTimer) internal priority normal {
+    action {
+      alarmActive = true;
+    }
+  }
+
+  transition CloseDoor from Unlocked.DoorOpen on DOOR_CLOSED external to Unlocked.DoorClosed priority normal {}
+
+  transition Emergency from * on EMERGENCY_PRESS external to EmergencyOpen priority interrupt {}
+
+  transition ClearEmergency from EmergencyOpen on EMERGENCY_CLEAR external to Locked.Ready priority normal {
+    guard doorClosed == true;
+    action {
+      failCount = 0;
+    }
+  }
+}

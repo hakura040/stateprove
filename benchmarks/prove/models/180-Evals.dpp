@@ -1,0 +1,10 @@
+language dpp 1.0;
+model Evals {
+  var n: int = 0;
+  event GO;
+  initial A;
+  state A {}
+  state B {}
+  transition Go from A on GO external to B priority normal { action { n = 0; } }
+  transition Loop from B on auto internal priority normal { guard n < 900 AND n >= 0 - 1000 AND n >= 1 - 1000 AND n >= 2 - 1000 AND n >= 3 - 1000 AND n >= 4 - 1000 AND n >= 5 - 1000 AND n >= 6 - 1000 AND n >= 7 - 1000 AND n >= 8 - 1000 AND n >= 9 - 1000 AND n >= 10 - 1000 AND n >= 11 - 1000 AND n >= 12 - 1000 AND n >= 13 - 1000 AND n >= 14 - 1000 AND n >= 15 - 1000 AND n >= 16 - 1000 AND n >= 17 - 1000 AND n >= 18 - 1000 AND n >= 19 - 1000 AND n >= 20 - 1000 AND n >= 21 - 1000 AND n >= 22 - 1000 AND n >= 23 - 1000 AND n >= 24 - 1000 AND n >= 25 - 1000 AND n >= 26 - 1000 AND n >= 27 - 1000 AND n >= 28 - 1000 AND n >= 29 - 1000 AND n >= 30 - 1000 AND n >= 31 - 1000 AND n >= 32 - 1000 AND n >= 33 - 1000 AND n >= 34 - 1000 AND n >= 35 - 1000 AND n >= 36 - 1000 AND n >= 37 - 1000 AND n >= 38 - 1000 AND n >= 39 - 1000 AND n >= 40 - 1000 AND n >= 41 - 1000 AND n >= 42 - 1000 AND n >= 43 - 1000 AND n >= 44 - 1000 AND n >= 45 - 1000 AND n >= 46 - 1000 AND n >= 47 - 1000 AND n >= 48 - 1000 AND n >= 49 - 1000 AND n >= 50 - 1000 AND n >= 51 - 1000 AND n >= 52 - 1000 AND n >= 53 - 1000 AND n >= 54 - 1000 AND n >= 55 - 1000 AND n >= 56 - 1000 AND n >= 57 - 1000 AND n >= 58 - 1000 AND n >= 59 - 1000; action { n = n + 1; } }
+}

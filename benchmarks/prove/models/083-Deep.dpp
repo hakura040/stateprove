@@ -1,0 +1,52 @@
+language dpp 1.0;
+
+
+model Deep {
+  var x: int = 0;
+  var y: int = 0;
+  var n: int = 0;
+  event GO;
+  event BACK;
+  event TICK;
+  initial A;
+  state A {
+    initial A1;
+    entry { x = x + 1; y = y + 2; }
+    exit { x = x - 1; y = y - 2; }
+    invariant x >= 0 AND y >= 0;
+    state A1 {
+      initial A11;
+      entry { x = x + 1; y = y + 2; }
+      exit { x = x - 1; y = y - 2; }
+      invariant x >= 0 AND y >= 0;
+      state A11 {
+        entry { x = x + 1; y = y + 2; }
+        exit { x = x - 1; y = y - 2; }
+        invariant x >= 0 AND y >= 0 AND n >= 0;
+      }
+      state A12 { }
+    }
+  }
+  state B {
+    initial B1;
+    entry { x = x + 3; y = y + 4; }
+    exit { x = x - 3; y = y - 4; }
+    invariant x >= 0 AND y >= 0;
+    state B1 {
+      initial B11;
+      entry { x = x + 3; y = y + 4; }
+      exit { x = x - 3; y = y - 4; }
+      state B11 {
+        entry { x = x + 3; y = y + 4; n = n + 1; }
+        exit { x = x - 3; y = y - 4; }
+        invariant x >= 0 AND y >= 0 AND n >= 0 AND n <= 3;
+      }
+      state B12 { invariant n >= 0; }
+    }
+  }
+  transition Go from A.A1.A11 on GO external to B priority normal { action { n = 0; } }
+  transition Next from B.B1.B11 on auto external to B.B1.B12 priority normal { guard n >= 1 AND n <= 3 AND x >= 0; action { n = n + 1; } }
+  transition Back from B on BACK external to A priority normal { action { n = 0; } }
+  transition Tick from A on TICK internal priority normal { action { y = y + 0; } }
+  transition Self from A.A1.A11 on TICK external to A.A1.A11 priority high { guard x > 100; }
+}

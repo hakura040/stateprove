@@ -1,0 +1,94 @@
+language dpp 1.0;
+model Charger10 {
+  input tempC: int = 25;
+  input gridOk: bool = true;
+  var soc: int = 20;
+  var faultCode: int = 0;
+  event PLUG;
+  event UNPLUG;
+  event START;
+  event STOP;
+  event STEP(delta: int);
+  event RESET;
+  initial Idle;
+
+  state Idle {
+    invariant faultCode == 0;
+    entry { faultCode = 0; }
+  }
+  state Connected {
+    initial Standby;
+    state Standby {}
+    state Precheck {
+      timer checkT;
+      entry { start Connected.Precheck.checkT for 5s; }
+      exit { cancel Connected.Precheck.checkT; }
+    }
+    state Charging {
+      invariant soc >= 0 AND soc <= 100;
+      initial Bulk;
+      state Bulk {}
+      state Absorption {}
+      state Balancing {}
+    }
+    state Complete {
+      invariant soc == 100;
+    }
+    state Paused {}
+  }
+  state Fault {
+    invariant faultCode > 0;
+    initial OverTemp;
+    state OverTemp {
+      entry { faultCode = 1; }
+    }
+    state GridLoss {
+      entry { faultCode = 2; }
+    }
+    state CommErr {
+      entry { faultCode = 3; }
+    }
+  }
+
+  transition DoPlug from Idle on PLUG external to Connected.Standby priority normal {}
+  transition DoUnplug from Connected on UNPLUG external to Idle priority normal {}
+  transition DoStart from Connected.Standby on START external to Connected.Precheck priority normal {
+    guard gridOk == true AND tempC < 50 AND soc >= 0 AND soc < 100;
+  }
+  transition PrecheckOk from Connected.Precheck on timeout(Connected.Precheck.checkT) external to Connected.Charging.Bulk priority normal {
+    guard gridOk == true AND tempC < 50;
+  }
+  transition PrecheckGridFail from Connected.Precheck on timeout(Connected.Precheck.checkT) external to Fault.GridLoss priority normal {
+    guard gridOk == false;
+  }
+  transition PrecheckTempFail from Connected.Precheck on timeout(Connected.Precheck.checkT) external to Fault.OverTemp priority low {}
+  transition BulkStep from Connected.Charging.Bulk on STEP internal priority normal {
+    guard delta > 0 AND soc + delta < 80 AND tempC < 50 AND gridOk == true;
+    action { soc = soc + delta; }
+  }
+  transition BulkToAbs from Connected.Charging.Bulk on STEP external to Connected.Charging.Absorption priority normal {
+    guard delta > 0 AND soc + delta >= 80 AND soc + delta < 95 AND tempC < 50 AND gridOk == true;
+    action { soc = soc + delta; }
+  }
+  transition AbsToBal from Connected.Charging.Absorption on STEP external to Connected.Charging.Balancing priority normal {
+    guard delta > 0 AND soc + delta >= 95 AND soc + delta < 100 AND tempC < 50 AND gridOk == true;
+    action { soc = soc + delta; }
+  }
+  transition BalToFull from Connected.Charging.Balancing on STEP external to Connected.Complete priority normal {
+    guard delta > 0 AND soc + delta >= 100 AND tempC < 50 AND gridOk == true;
+    action { soc = 100; }
+  }
+  transition ChargePause from Connected.Charging on STOP external to Connected.Paused priority normal {}
+  transition ChargeResume from Connected.Paused on START external to Connected.Charging.Bulk priority normal {
+    guard gridOk == true AND tempC < 50 AND soc < 100;
+  }
+  transition ChargeOverTemp from Connected.Charging on STEP external to Fault.OverTemp priority high {
+    guard tempC >= 50;
+  }
+  transition ChargeGridLoss from Connected.Charging on STEP external to Fault.GridLoss priority high {
+    guard gridOk == false AND tempC < 50;
+  }
+  transition FaultReset from Fault on RESET external to Idle priority normal {
+    guard gridOk == true AND tempC < 45;
+  }
+}

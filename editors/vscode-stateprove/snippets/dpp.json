@@ -1,0 +1,107 @@
+{
+  "DPP Model": {
+    "prefix": "model",
+    "body": [
+      "language dpp 1.0;",
+      "",
+      "model ${1:MyModel} {",
+      "  var ${2:count}: int = ${3:0};",
+      "  event ${4:NEXT};",
+      "",
+      "  initial ${5:Idle};",
+      "",
+      "  state ${5:Idle} {",
+      "    invariant ${2:count} >= 0;",
+      "  }",
+      "",
+      "  state ${6:Active} {",
+      "    invariant ${2:count} >= 0;",
+      "  }",
+      "",
+      "  transition ${7:GoActive} from ${5:Idle} on ${4:NEXT} external to ${6:Active} priority normal {",
+      "    action { ${2:count} = ${2:count} + 1; }",
+      "  }",
+      "}"
+    ],
+    "description": "Create a minimal .dpp 1.0 state machine model"
+  },
+  "DPP State": {
+    "prefix": "state",
+    "body": [
+      "state ${1:StateName} {",
+      "  invariant ${2:true};",
+      "  $0",
+      "}"
+    ],
+    "description": "Add a state block with an invariant"
+  },
+  "DPP External Transition": {
+    "prefix": "transition",
+    "body": [
+      "transition ${1:TransName} from ${2:FromState} on ${3:EVENT} external to ${4:ToState} priority ${5|normal,high,low,interrupt|} {",
+      "  guard ${6:true};",
+      "  action { ${7:x = x + 1}; }",
+      "}"
+    ],
+    "description": "Add an external state transition"
+  },
+  "DPP Internal Transition": {
+    "prefix": "transition-internal",
+    "body": [
+      "transition ${1:TransInternal} from ${2:StateName} on ${3:EVENT} internal priority ${4|normal,high,low|} {",
+      "  guard ${5:true};",
+      "  action { ${6:x = x + 1}; }",
+      "}"
+    ],
+    "description": "Add an internal transition within a state"
+  },
+  "DPP Invariant": {
+    "prefix": "invariant",
+    "body": [
+      "invariant ${1:x >= 0};"
+    ],
+    "description": "Add a safety invariant assertion"
+  },
+  "DPP Timer": {
+    "prefix": "timer",
+    "body": [
+      "timer ${1:timeoutName}: ${2:5s};"
+    ],
+    "description": "Add a state timer (e.g. 500ms, 5s)"
+  },
+  "DPP Enum": {
+    "prefix": "enum",
+    "body": [
+      "enum ${1:Status} { ${2:Idle}, ${3:Running}, ${4:Done} };"
+    ],
+    "description": "Declare an enum type"
+  },
+  "DPP Variable": {
+    "prefix": "var",
+    "body": [
+      "var ${1:name}: ${2|int,bool,real|} = ${3:0};"
+    ],
+    "description": "Declare a mutable state variable"
+  },
+  "DPP Input": {
+    "prefix": "input",
+    "body": [
+      "input ${1:name}: ${2|int,bool,real|} = ${3:0};"
+    ],
+    "description": "Declare an external input variable"
+  },
+  "DPP Constant": {
+    "prefix": "const",
+    "body": [
+      "const ${1:MAX_VAL}: ${2|int,bool,real,duration|} = ${3:100};"
+    ],
+    "description": "Declare a constant"
+  },
+  "DPP Event": {
+    "prefix": "event",
+    "body": [
+      "event ${1:EVENT_NAME};"
+    ],
+    "description": "Declare an event"
+  }
+}

@@ -1,0 +1,11 @@
+language dpp 1.0;
+model Linear2xHidden {
+  var x: int = 0;
+  var y: int = 0;
+  var z: int = 0;
+  event TICK;
+  event MOVE;
+  initial A;
+  state A { invariant x != 10 OR y == 20; }
+  transition T from A on TICK external to A priority normal { action { x = x + 1; y = y + 2; } }
+}

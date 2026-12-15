@@ -1,0 +1,16 @@
+language dpp 1.0;
+model Pow2Safe {
+  input x: real = 0.0;
+  var sq: real = 0.0;
+  event CALC;
+  initial Active;
+  state Active {
+    invariant sq >= 0.0;
+  }
+  transition T_Calc from Active on CALC internal priority normal {
+    guard x >= -100.0 AND x <= 100.0;
+    action {
+      sq = pow(x, 2.0);
+    }
+  }
+}

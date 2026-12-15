@@ -1,0 +1,11 @@
+language dpp 1.0;
+model NonUnitBug {
+  var x: int = 0;
+  event INC(k: int);
+  initial Run;
+  state Run { invariant x >= 0 AND x != 100; }
+  transition T1 from Run on INC internal priority normal {
+    guard k >= 1 AND k <= 10 AND x + 2 * k <= 200;
+    action { x = x + 2 * k; }
+  }
+}

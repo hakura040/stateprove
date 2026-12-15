@@ -1,0 +1,12 @@
+language dpp 1.0;
+model Window {
+  input k: int = 0;
+  var lo: int = 0;
+  var hi: int = 10;
+  event MOVE;
+  event SHRINK;
+  initial A;
+  state A { invariant hi - lo != 1000 AND lo <= hi; }
+  transition M from A on MOVE external to A priority normal { guard k >= 0 AND k <= 7 AND hi < 100000; action { lo = lo + k; hi = hi + k; } }
+  transition S from A on SHRINK external to A priority normal { guard hi - lo >= 2; action { lo = lo + 1; } }
+}

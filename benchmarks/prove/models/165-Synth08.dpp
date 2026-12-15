@@ -1,0 +1,29 @@
+language dpp 1.0;
+model Synth08 {
+  var armed: bool = false;
+  event E00;
+  event E01;
+  event E02;
+  event E03;
+  event E04;
+  event E05;
+  event E06;
+  event E07;
+  event E08;
+  initial S00;
+  state S00 {}
+  state S01 {}
+  state S02 {}
+  state S03 {}
+  state S04 {}
+  state S05 {}
+  state S06 {}
+  state S07 {}
+  transition T00 from S00 on E00 external to S01 priority normal { action { armed = true; } }
+  transition T01 from S01 on E01 external to S02 priority normal { guard armed; }
+  transition T02 from S02 on E02 external to S03 priority normal { guard armed; }
+  transition T03 from S03 on E03 external to S04 priority normal { guard armed; }
+  transition T04 from S04 on E04 external to S05 priority normal { guard armed; }
+  transition T05 from S05 on E05 external to S06 priority normal { guard armed; }
+  transition T06 from S06 on E06 external to S07 priority normal { guard armed; }
+}

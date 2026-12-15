@@ -1,0 +1,9 @@
+language dpp 1.0;
+model MinMax {
+  input k: int = 0;
+  var x: int = 0;
+  event GO;
+  initial A;
+  state A { }
+  transition T from A on GO external to A priority normal { guard k > 0 AND k < 5 AND x < 3; action { x = max(min(x, 1), k); } }
+}

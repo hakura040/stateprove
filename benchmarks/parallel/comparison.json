@@ -1,0 +1,789 @@
+{
+  "commands": {
+    "z3": [
+      "Model.smt2"
+    ],
+    "golem": [
+      "-l",
+      "QF_LIA",
+      "-e",
+      "spacer",
+      "--validate",
+      "Model.smt2"
+    ],
+    "pono": [
+      "-e",
+      "ic3ia",
+      "-k",
+      "250",
+      "Model.btor2"
+    ],
+    "ric3": [
+      "-e",
+      "ic3",
+      "Model.btor2"
+    ],
+    "apalache-mc": [
+      "check",
+      "--length=8",
+      "--inv=Inv",
+      "Model.tla"
+    ]
+  },
+  "timeoutMs": 30000,
+  "failures": 0,
+  "rows": [
+    {
+      "name": "crossing-1-safe",
+      "expected": "PROVED",
+      "tool": "stateprove",
+      "result": "PROVED",
+      "ms": 3.322
+    },
+    {
+      "name": "crossing-1-safe",
+      "expected": "PROVED",
+      "tool": "z3",
+      "result": "PROVED",
+      "status": 0,
+      "ms": 79
+    },
+    {
+      "name": "crossing-1-safe",
+      "expected": "PROVED",
+      "tool": "golem",
+      "result": "PROVED",
+      "status": 0,
+      "ms": 7
+    },
+    {
+      "name": "crossing-1-safe",
+      "expected": "PROVED",
+      "tool": "pono",
+      "result": "PROVED",
+      "status": 1,
+      "ms": 106
+    },
+    {
+      "name": "crossing-1-safe",
+      "expected": "PROVED",
+      "tool": "ric3",
+      "result": "PROVED",
+      "status": 20,
+      "ms": 9
+    },
+    {
+      "name": "crossing-1-safe",
+      "expected": "PROVED",
+      "tool": "apalache-mc",
+      "result": "BOUND",
+      "status": 0,
+      "ms": 7503
+    },
+    {
+      "name": "crossing-1-bug",
+      "expected": "FAILS",
+      "tool": "stateprove",
+      "result": "FAILS",
+      "ms": 0.634
+    },
+    {
+      "name": "crossing-1-bug",
+      "expected": "FAILS",
+      "tool": "z3",
+      "result": "FAILS",
+      "status": 0,
+      "ms": 58
+    },
+    {
+      "name": "crossing-1-bug",
+      "expected": "FAILS",
+      "tool": "golem",
+      "result": "FAILS",
+      "status": 0,
+      "ms": 11
+    },
+    {
+      "name": "crossing-1-bug",
+      "expected": "FAILS",
+      "tool": "pono",
+      "result": "FAILS",
+      "status": 0,
+      "ms": 26
+    },
+    {
+      "name": "crossing-1-bug",
+      "expected": "FAILS",
+      "tool": "ric3",
+      "result": "FAILS",
+      "status": 10,
+      "ms": 5
+    },
+    {
+      "name": "crossing-1-bug",
+      "expected": "FAILS",
+      "tool": "apalache-mc",
+      "result": "FAILS",
+      "status": 12,
+      "ms": 7255
+    },
+    {
+      "name": "exclusion-2-safe",
+      "expected": "PROVED",
+      "tool": "stateprove",
+      "result": "PROVED",
+      "ms": 1.002
+    },
+    {
+      "name": "exclusion-2-safe",
+      "expected": "PROVED",
+      "tool": "z3",
+      "result": "PROVED",
+      "status": 0,
+      "ms": 30
+    },
+    {
+      "name": "exclusion-2-safe",
+      "expected": "PROVED",
+      "tool": "golem",
+      "result": "PROVED",
+      "status": 0,
+      "ms": 7
+    },
+    {
+      "name": "exclusion-2-safe",
+      "expected": "PROVED",
+      "tool": "pono",
+      "result": "PROVED",
+      "status": 1,
+      "ms": 13
+    },
+    {
+      "name": "exclusion-2-safe",
+      "expected": "PROVED",
+      "tool": "ric3",
+      "result": "PROVED",
+      "status": 20,
+      "ms": 6
+    },
+    {
+      "name": "exclusion-2-safe",
+      "expected": "PROVED",
+      "tool": "apalache-mc",
+      "result": "BOUND",
+      "status": 0,
+      "ms": 7109
+    },
+    {
+      "name": "exclusion-2-bug",
+      "expected": "FAILS",
+      "tool": "stateprove",
+      "result": "FAILS",
+      "ms": 0.51
+    },
+    {
+      "name": "exclusion-2-bug",
+      "expected": "FAILS",
+      "tool": "z3",
+      "result": "FAILS",
+      "status": 0,
+      "ms": 35
+    },
+    {
+      "name": "exclusion-2-bug",
+      "expected": "FAILS",
+      "tool": "golem",
+      "result": "FAILS",
+      "status": 0,
+      "ms": 6
+    },
+    {
+      "name": "exclusion-2-bug",
+      "expected": "FAILS",
+      "tool": "pono",
+      "result": "FAILS",
+      "status": 0,
+      "ms": 12
+    },
+    {
+      "name": "exclusion-2-bug",
+      "expected": "FAILS",
+      "tool": "ric3",
+      "result": "FAILS",
+      "status": 10,
+      "ms": 5
+    },
+    {
+      "name": "exclusion-2-bug",
+      "expected": "FAILS",
+      "tool": "apalache-mc",
+      "result": "FAILS",
+      "status": 12,
+      "ms": 7503
+    },
+    {
+      "name": "exclusion-6-safe",
+      "expected": "PROVED",
+      "tool": "stateprove",
+      "result": "PROVED",
+      "ms": 1.432
+    },
+    {
+      "name": "exclusion-6-safe",
+      "expected": "PROVED",
+      "tool": "z3",
+      "result": "PROVED",
+      "status": 0,
+      "ms": 328
+    },
+    {
+      "name": "exclusion-6-safe",
+      "expected": "PROVED",
+      "tool": "golem",
+      "result": "PROVED",
+      "status": 0,
+      "ms": 34
+    },
+    {
+      "name": "exclusion-6-safe",
+      "expected": "PROVED",
+      "tool": "pono",
+      "result": "PROVED",
+      "status": 1,
+      "ms": 100
+    },
+    {
+      "name": "exclusion-6-safe",
+      "expected": "PROVED",
+      "tool": "ric3",
+      "result": "PROVED",
+      "status": 20,
+      "ms": 8
+    },
+    {
+      "name": "exclusion-6-safe",
+      "expected": "PROVED",
+      "tool": "apalache-mc",
+      "result": "BOUND",
+      "status": 0,
+      "ms": 10896
+    },
+    {
+      "name": "exclusion-6-bug",
+      "expected": "FAILS",
+      "tool": "stateprove",
+      "result": "FAILS",
+      "ms": 1.399
+    },
+    {
+      "name": "exclusion-6-bug",
+      "expected": "FAILS",
+      "tool": "z3",
+      "result": "FAILS",
+      "status": 0,
+      "ms": 132
+    },
+    {
+      "name": "exclusion-6-bug",
+      "expected": "FAILS",
+      "tool": "golem",
+      "result": "FAILS",
+      "status": 0,
+      "ms": 13
+    },
+    {
+      "name": "exclusion-6-bug",
+      "expected": "FAILS",
+      "tool": "pono",
+      "result": "FAILS",
+      "status": 0,
+      "ms": 23
+    },
+    {
+      "name": "exclusion-6-bug",
+      "expected": "FAILS",
+      "tool": "ric3",
+      "result": "FAILS",
+      "status": 10,
+      "ms": 7
+    },
+    {
+      "name": "exclusion-6-bug",
+      "expected": "FAILS",
+      "tool": "apalache-mc",
+      "result": "FAILS",
+      "status": 12,
+      "ms": 8291
+    },
+    {
+      "name": "commit-2-safe",
+      "expected": "PROVED",
+      "tool": "stateprove",
+      "result": "PROVED",
+      "ms": 0.373
+    },
+    {
+      "name": "commit-2-safe",
+      "expected": "PROVED",
+      "tool": "z3",
+      "result": "PROVED",
+      "status": 0,
+      "ms": 24
+    },
+    {
+      "name": "commit-2-safe",
+      "expected": "PROVED",
+      "tool": "golem",
+      "result": "PROVED",
+      "status": 0,
+      "ms": 5
+    },
+    {
+      "name": "commit-2-safe",
+      "expected": "PROVED",
+      "tool": "pono",
+      "result": "PROVED",
+      "status": 1,
+      "ms": 10
+    },
+    {
+      "name": "commit-2-safe",
+      "expected": "PROVED",
+      "tool": "ric3",
+      "result": "PROVED",
+      "status": 20,
+      "ms": 4
+    },
+    {
+      "name": "commit-2-safe",
+      "expected": "PROVED",
+      "tool": "apalache-mc",
+      "result": "BOUND",
+      "status": 0,
+      "ms": 7362
+    },
+    {
+      "name": "commit-2-bug",
+      "expected": "FAILS",
+      "tool": "stateprove",
+      "result": "FAILS",
+      "ms": 0.259
+    },
+    {
+      "name": "commit-2-bug",
+      "expected": "FAILS",
+      "tool": "z3",
+      "result": "FAILS",
+      "status": 0,
+      "ms": 31
+    },
+    {
+      "name": "commit-2-bug",
+      "expected": "FAILS",
+      "tool": "golem",
+      "result": "FAILS",
+      "status": 0,
+      "ms": 8
+    },
+    {
+      "name": "commit-2-bug",
+      "expected": "FAILS",
+      "tool": "pono",
+      "result": "FAILS",
+      "status": 0,
+      "ms": 21
+    },
+    {
+      "name": "commit-2-bug",
+      "expected": "FAILS",
+      "tool": "ric3",
+      "result": "FAILS",
+      "status": 10,
+      "ms": 6
+    },
+    {
+      "name": "commit-2-bug",
+      "expected": "FAILS",
+      "tool": "apalache-mc",
+      "result": "FAILS",
+      "status": 12,
+      "ms": 7361
+    },
+    {
+      "name": "commit-6-safe",
+      "expected": "PROVED",
+      "tool": "stateprove",
+      "result": "PROVED",
+      "ms": 0.679
+    },
+    {
+      "name": "commit-6-safe",
+      "expected": "PROVED",
+      "tool": "z3",
+      "result": "PROVED",
+      "status": 0,
+      "ms": 25
+    },
+    {
+      "name": "commit-6-safe",
+      "expected": "PROVED",
+      "tool": "golem",
+      "result": "PROVED",
+      "status": 0,
+      "ms": 27
+    },
+    {
+      "name": "commit-6-safe",
+      "expected": "PROVED",
+      "tool": "pono",
+      "result": "PROVED",
+      "status": 1,
+      "ms": 21
+    },
+    {
+      "name": "commit-6-safe",
+      "expected": "PROVED",
+      "tool": "ric3",
+      "result": "PROVED",
+      "status": 20,
+      "ms": 24
+    },
+    {
+      "name": "commit-6-safe",
+      "expected": "PROVED",
+      "tool": "apalache-mc",
+      "result": "TIMEOUT",
+      "status": null,
+      "ms": 30107
+    },
+    {
+      "name": "commit-6-bug",
+      "expected": "FAILS",
+      "tool": "stateprove",
+      "result": "FAILS",
+      "ms": 1.197
+    },
+    {
+      "name": "commit-6-bug",
+      "expected": "FAILS",
+      "tool": "z3",
+      "result": "FAILS",
+      "status": 0,
+      "ms": 36
+    },
+    {
+      "name": "commit-6-bug",
+      "expected": "FAILS",
+      "tool": "golem",
+      "result": "FAILS",
+      "status": 0,
+      "ms": 71
+    },
+    {
+      "name": "commit-6-bug",
+      "expected": "FAILS",
+      "tool": "pono",
+      "result": "FAILS",
+      "status": 0,
+      "ms": 187
+    },
+    {
+      "name": "commit-6-bug",
+      "expected": "FAILS",
+      "tool": "ric3",
+      "result": "FAILS",
+      "status": 10,
+      "ms": 56
+    },
+    {
+      "name": "commit-6-bug",
+      "expected": "FAILS",
+      "tool": "apalache-mc",
+      "result": "TIMEOUT",
+      "status": null,
+      "ms": 30081
+    },
+    {
+      "name": "commit-10-safe",
+      "expected": "PROVED",
+      "tool": "stateprove",
+      "result": "PROVED",
+      "ms": 4.707
+    },
+    {
+      "name": "commit-10-safe",
+      "expected": "PROVED",
+      "tool": "z3",
+      "result": "PROVED",
+      "status": 0,
+      "ms": 149
+    },
+    {
+      "name": "commit-10-safe",
+      "expected": "PROVED",
+      "tool": "golem",
+      "result": "PROVED",
+      "status": 0,
+      "ms": 6212
+    },
+    {
+      "name": "commit-10-safe",
+      "expected": "PROVED",
+      "tool": "pono",
+      "result": "PROVED",
+      "status": 1,
+      "ms": 377
+    },
+    {
+      "name": "commit-10-safe",
+      "expected": "PROVED",
+      "tool": "ric3",
+      "result": "PROVED",
+      "status": 20,
+      "ms": 3117
+    },
+    {
+      "name": "commit-10-safe",
+      "expected": "PROVED",
+      "tool": "apalache-mc",
+      "result": "TIMEOUT",
+      "status": null,
+      "ms": 30091
+    },
+    {
+      "name": "commit-10-bug",
+      "expected": "FAILS",
+      "tool": "stateprove",
+      "result": "FAILS",
+      "ms": 0.505
+    },
+    {
+      "name": "commit-10-bug",
+      "expected": "FAILS",
+      "tool": "z3",
+      "result": "FAILS",
+      "status": 0,
+      "ms": 139
+    },
+    {
+      "name": "commit-10-bug",
+      "expected": "FAILS",
+      "tool": "golem",
+      "result": "FAILS",
+      "status": 0,
+      "ms": 9397
+    },
+    {
+      "name": "commit-10-bug",
+      "expected": "FAILS",
+      "tool": "pono",
+      "result": "TIMEOUT",
+      "status": null,
+      "ms": 30024
+    },
+    {
+      "name": "commit-10-bug",
+      "expected": "FAILS",
+      "tool": "ric3",
+      "result": "FAILS",
+      "status": 10,
+      "ms": 2182
+    },
+    {
+      "name": "commit-10-bug",
+      "expected": "FAILS",
+      "tool": "apalache-mc",
+      "result": "TIMEOUT",
+      "status": null,
+      "ms": 30065
+    },
+    {
+      "name": "dining-3-safe",
+      "expected": "PROVED",
+      "tool": "stateprove",
+      "result": "PROVED",
+      "ms": 1.006
+    },
+    {
+      "name": "dining-3-safe",
+      "expected": "PROVED",
+      "tool": "z3",
+      "result": "PROVED",
+      "status": 0,
+      "ms": 543
+    },
+    {
+      "name": "dining-3-safe",
+      "expected": "PROVED",
+      "tool": "golem",
+      "result": "PROVED",
+      "status": 0,
+      "ms": 580
+    },
+    {
+      "name": "dining-3-safe",
+      "expected": "PROVED",
+      "tool": "pono",
+      "result": "PROVED",
+      "status": 1,
+      "ms": 153
+    },
+    {
+      "name": "dining-3-safe",
+      "expected": "PROVED",
+      "tool": "ric3",
+      "result": "PROVED",
+      "status": 20,
+      "ms": 7
+    },
+    {
+      "name": "dining-3-safe",
+      "expected": "PROVED",
+      "tool": "apalache-mc",
+      "result": "BOUND",
+      "status": 0,
+      "ms": 8083
+    },
+    {
+      "name": "dining-3-bug",
+      "expected": "FAILS",
+      "tool": "stateprove",
+      "result": "FAILS",
+      "ms": 1.002
+    },
+    {
+      "name": "dining-3-bug",
+      "expected": "FAILS",
+      "tool": "z3",
+      "result": "FAILS",
+      "status": 0,
+      "ms": 198
+    },
+    {
+      "name": "dining-3-bug",
+      "expected": "FAILS",
+      "tool": "golem",
+      "result": "FAILS",
+      "status": 0,
+      "ms": 48
+    },
+    {
+      "name": "dining-3-bug",
+      "expected": "FAILS",
+      "tool": "pono",
+      "result": "FAILS",
+      "status": 0,
+      "ms": 84
+    },
+    {
+      "name": "dining-3-bug",
+      "expected": "FAILS",
+      "tool": "ric3",
+      "result": "FAILS",
+      "status": 10,
+      "ms": 8
+    },
+    {
+      "name": "dining-3-bug",
+      "expected": "FAILS",
+      "tool": "apalache-mc",
+      "result": "FAILS",
+      "status": 12,
+      "ms": 7851
+    },
+    {
+      "name": "dining-5-safe",
+      "expected": "PROVED",
+      "tool": "stateprove",
+      "result": "PROVED",
+      "ms": 1.686
+    },
+    {
+      "name": "dining-5-safe",
+      "expected": "PROVED",
+      "tool": "z3",
+      "result": "PROVED",
+      "status": 0,
+      "ms": 960
+    },
+    {
+      "name": "dining-5-safe",
+      "expected": "PROVED",
+      "tool": "golem",
+      "result": "TIMEOUT",
+      "status": null,
+      "ms": 30036
+    },
+    {
+      "name": "dining-5-safe",
+      "expected": "PROVED",
+      "tool": "pono",
+      "result": "PROVED",
+      "status": 1,
+      "ms": 621
+    },
+    {
+      "name": "dining-5-safe",
+      "expected": "PROVED",
+      "tool": "ric3",
+      "result": "PROVED",
+      "status": 20,
+      "ms": 11
+    },
+    {
+      "name": "dining-5-safe",
+      "expected": "PROVED",
+      "tool": "apalache-mc",
+      "result": "BOUND",
+      "status": 0,
+      "ms": 13662
+    },
+    {
+      "name": "dining-5-bug",
+      "expected": "FAILS",
+      "tool": "stateprove",
+      "result": "FAILS",
+      "ms": 1.383
+    },
+    {
+      "name": "dining-5-bug",
+      "expected": "FAILS",
+      "tool": "z3",
+      "result": "FAILS",
+      "status": 0,
+      "ms": 449
+    },
+    {
+      "name": "dining-5-bug",
+      "expected": "FAILS",
+      "tool": "golem",
+      "result": "FAILS",
+      "status": 0,
+      "ms": 222
+    },
+    {
+      "name": "dining-5-bug",
+      "expected": "FAILS",
+      "tool": "pono",
+      "result": "FAILS",
+      "status": 0,
+      "ms": 509
+    },
+    {
+      "name": "dining-5-bug",
+      "expected": "FAILS",
+      "tool": "ric3",
+      "result": "FAILS",
+      "status": 10,
+      "ms": 14
+    },
+    {
+      "name": "dining-5-bug",
+      "expected": "FAILS",
+      "tool": "apalache-mc",
+      "result": "FAILS",
+      "status": 12,
+      "ms": 11010
+    }
+  ]
+}

@@ -1,0 +1,109 @@
+{
+ "format": "dpp-test-1",
+ "cases": [
+  {
+   "id": "check-now-drops-stale-and-applies-current",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Active.Idle", "variables": {"checking": {"type": "bool", "value": false}}}},
+    {"kind": "dispatch", "event": "CHECK_NOW", "expect": {"code": "OK", "state": "Active.Checking", "variables": {"checking": {"type": "bool", "value": true}}}},
+    {"kind": "dispatch", "event": "CHECK_DONE", "arguments": {"isCurrent": false}, "expect": {"code": "OK", "state": "Active.Checking", "variables": {"checking": {"type": "bool", "value": true}}}},
+    {"kind": "dispatch", "event": "CHECK_DONE", "arguments": {"isCurrent": true}, "expect": {"code": "OK", "state": "Active.Idle", "variables": {"checking": {"type": "bool", "value": false}}}}
+   ]
+  },
+  {
+   "id": "edit-debounce-check-and-dispose",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Active.Idle"}},
+    {"kind": "dispatch", "event": "EDIT", "expect": {"code": "OK", "state": "Active.Debouncing", "variables": {"checking": {"type": "bool", "value": false}}}},
+    {"kind": "dispatch", "event": "DEBOUNCE_FIRE", "expect": {"code": "OK", "state": "Active.Checking", "variables": {"checking": {"type": "bool", "value": true}}}},
+    {"kind": "dispatch", "event": "DISPOSE", "expect": {"code": "OK", "state": "Disposed", "variables": {"checking": {"type": "bool", "value": false}}}},
+    {"kind": "dispatch", "event": "CHECK_NOW", "expect": {"code": "EVENT_UNHANDLED", "state": "Disposed"}}
+   ]
+  },
+  {
+   "id": "reject-active-idle",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Active.Idle", "variables": {"checking": {"type": "bool", "value": false}}}},
+    {"kind": "dispatch", "event": "CHECK_DONE", "expect": {"code": "EVENT_UNHANDLED", "state": "Active.Idle"}, "arguments": {"isCurrent": true}},
+    {"kind": "dispatch", "event": "DEBOUNCE_FIRE", "expect": {"code": "EVENT_UNHANDLED", "state": "Active.Idle"}}
+   ]
+  },
+  {
+   "id": "reject-active-debouncing",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Active.Idle"}},
+    {"kind": "dispatch", "event": "EDIT", "expect": {"code": "OK", "state": "Active.Debouncing", "variables": {"checking": {"type": "bool", "value": false}}}},
+    {"kind": "dispatch", "event": "CHECK_DONE", "expect": {"code": "EVENT_UNHANDLED", "state": "Active.Debouncing"}, "arguments": {"isCurrent": true}}
+   ]
+  },
+  {
+   "id": "reject-active-checking",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Active.Idle", "variables": {"checking": {"type": "bool", "value": false}}}},
+    {"kind": "dispatch", "event": "CHECK_NOW", "expect": {"code": "OK", "state": "Active.Checking", "variables": {"checking": {"type": "bool", "value": true}}}},
+    {"kind": "dispatch", "event": "DEBOUNCE_FIRE", "expect": {"code": "EVENT_UNHANDLED", "state": "Active.Checking"}}
+   ]
+  },
+  {
+   "id": "reject-disposed",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Active.Idle"}},
+    {"kind": "dispatch", "event": "EDIT", "expect": {"code": "OK", "state": "Active.Debouncing", "variables": {"checking": {"type": "bool", "value": false}}}},
+    {"kind": "dispatch", "event": "DEBOUNCE_FIRE", "expect": {"code": "OK", "state": "Active.Checking", "variables": {"checking": {"type": "bool", "value": true}}}},
+    {"kind": "dispatch", "event": "DISPOSE", "expect": {"code": "OK", "state": "Disposed", "variables": {"checking": {"type": "bool", "value": false}}}},
+    {"kind": "dispatch", "event": "CHECK_DONE", "expect": {"code": "EVENT_UNHANDLED", "state": "Disposed"}, "arguments": {"isCurrent": true}},
+    {"kind": "dispatch", "event": "CHECK_NOW", "expect": {"code": "EVENT_UNHANDLED", "state": "Disposed"}},
+    {"kind": "dispatch", "event": "DEBOUNCE_FIRE", "expect": {"code": "EVENT_UNHANDLED", "state": "Disposed"}},
+    {"kind": "dispatch", "event": "DISPOSE", "expect": {"code": "EVENT_UNHANDLED", "state": "Disposed"}},
+    {"kind": "dispatch", "event": "EDIT", "expect": {"code": "EVENT_UNHANDLED", "state": "Disposed"}}
+   ]
+  },
+  {
+   "id": "handle-active-checking-check_now",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Active.Idle", "variables": {"checking": {"type": "bool", "value": false}}}},
+    {"kind": "dispatch", "event": "CHECK_NOW", "expect": {"code": "OK", "state": "Active.Checking", "variables": {"checking": {"type": "bool", "value": true}}}},
+    {"kind": "dispatch", "event": "CHECK_NOW", "expect": {"code": "OK", "state": "Active.Checking"}}
+   ]
+  },
+  {
+   "id": "handle-active-checking-edit",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Active.Idle", "variables": {"checking": {"type": "bool", "value": false}}}},
+    {"kind": "dispatch", "event": "CHECK_NOW", "expect": {"code": "OK", "state": "Active.Checking", "variables": {"checking": {"type": "bool", "value": true}}}},
+    {"kind": "dispatch", "event": "EDIT", "expect": {"code": "OK", "state": "Active.Debouncing"}}
+   ]
+  },
+  {
+   "id": "handle-active-debouncing-check_now",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Active.Idle"}},
+    {"kind": "dispatch", "event": "EDIT", "expect": {"code": "OK", "state": "Active.Debouncing", "variables": {"checking": {"type": "bool", "value": false}}}},
+    {"kind": "dispatch", "event": "CHECK_NOW", "expect": {"code": "OK", "state": "Active.Checking"}}
+   ]
+  },
+  {
+   "id": "handle-active-debouncing-dispose",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Active.Idle"}},
+    {"kind": "dispatch", "event": "EDIT", "expect": {"code": "OK", "state": "Active.Debouncing", "variables": {"checking": {"type": "bool", "value": false}}}},
+    {"kind": "dispatch", "event": "DISPOSE", "expect": {"code": "OK", "state": "Disposed"}}
+   ]
+  },
+  {
+   "id": "handle-active-debouncing-edit",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Active.Idle"}},
+    {"kind": "dispatch", "event": "EDIT", "expect": {"code": "OK", "state": "Active.Debouncing", "variables": {"checking": {"type": "bool", "value": false}}}},
+    {"kind": "dispatch", "event": "EDIT", "expect": {"code": "OK", "state": "Active.Debouncing"}}
+   ]
+  },
+  {
+   "id": "handle-active-idle-dispose",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Active.Idle", "variables": {"checking": {"type": "bool", "value": false}}}},
+    {"kind": "dispatch", "event": "DISPOSE", "expect": {"code": "OK", "state": "Disposed"}}
+   ]
+  }
+ ]
+}

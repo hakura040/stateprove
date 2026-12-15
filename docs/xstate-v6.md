@@ -1,0 +1,76 @@
+# XState v6 実験版　テスト後の有限探索
+
+[ガイド一覧](index.md)
+
+CLI では探索が遷移0件で完了すると UNKNOWN（終了2）です。初期状態のみを意図した検査には `--initial-only` を指定します。外部イベントが空でもタイマーで遷移する場合があります。ライブラリの判定とは区別してください。 [CLI](cli.md)
+
+[English](xstate-v6.en.md) · **日本語**
+
+検証済みの版は XState 6.0.0-beta.12。API は実験段階。v5 の依存とコマンドを維持し、開発用に別名 xstate-v6 を固定した。外部プロジェクトでは [導入手順](../README.md#初めての導入) に加えて `npm install --save-exact xstate-v6@npm:xstate@6.0.0-beta.12` を実行する。v6 の機械定義とランタイムは同じパッケージから取得する。
+
+## まず動かす
+
+リポジトリ直下で npm ci 後に実行する。v6 コマンドは指定した CommonJS ファイルと依存を現在の権限で実行する。信頼できるコードを使い、外部への書き込みや実課金をテスト用処理に置き換える。
+
+~~~sh
+node packages/cli/bin/stateprove.cjs v6 examples/v6/payment.cjs --junit
+node packages/cli/bin/stateprove.cjs v6 examples/v6/retry.cjs
+node packages/cli/bin/stateprove.cjs v6 examples/v6/pending.cjs
+npm run demo:v6
+~~~
+
+|例|期待する判定と読み方|
+|---|---|
+|[決済](../examples/v6/payment.cjs)|CONFIRM だけの有限グラフが閉じる。EXHAUSTED、終了値0|
+|[リトライ](../examples/v6/retry.cjs)|RETRY 12連続で上限違反。実 Actor のスナップショットを照合し ACTOR、終了値1|
+|[外部応答](../examples/v6/pending.cjs)|30 ms まで応答が届かない分岐で期限違反。モデルのみで再生し MODEL、終了値1|
+|[公式テスト比較](../benchmarks/v6/README.md)|固定シードのランダムテストと両方の有限探索を比較。最後のコマンドは比較が期待通りなら0|
+
+既定は JSON。--junit と --sarif も指定できる。CI では終了値1を再現済みの反例、2を未確定として扱う。時間上限まで違反がない BOUNDED も2。未対応、実行エラー、再生不一致、探索上限に達して未探索の状態がある場合は UNKNOWN。**EXHAUSTED は指定した入力での到達集合に限る。** 無界の算術証明、独立証明書、53-bit 検査はこのコマンドの保証に含まれない。
+
+## API と前提
+
+~~~js
+const v6 = require('@stateprove/xstate/v6.cjs');
+const { runtime, model, options, actorInvariant } = require('./examples/v6/retry.cjs');
+const result = v6.explore(runtime, model, options);
+if (result.result === 'FAILS') {
+  console.log(v6.replay(runtime, model, options, result.trace, { actorInvariant }));
+}
+~~~
+
+- 単一機械は explore が initialTransition と transition を使う。システムは exploreSystem に {root, actors, effects, mappers} を渡す。root 以外は必要に応じて指定する。CLI では後者に system: true を指定する。アダプタの機能検査は版番号の完全一致を保証しない。
+- options.events は毎回送れる有限の外部イベント配列。[] なら外部送信なし。type は予約済みの xstate. 以外。input は初期入力。invariant は安定した各スナップショットを受け取り同期的に真偽値を返す。システムでは s.actors[s.root].snapshot がルートの状態。関数は純粋・決定的とし、時刻・乱数・外部可変値・オブジェクト参照の同一性に頼らない。イベントと応答は安全整数・文字列・真偽・null のプレーンなデータ木を使う。
+- maxStates は既定1000、maxDepth は100。幅優先で操作数の短いものから検査する。各遷移内の無限ループには機械の options.maxIterations を設定し、CI ジョブにも時間制限を設ける。外部 JS 自体の停止は探索予算で保証できない。
+- 単一機械で子 Actor、タイマー、履歴、外部効果等を扱えない場合はシステム経路を検討する。システムのキーは同じ部分木を共有するが、Actor 世代、配送番号、時刻、順序を区別する。無視される送信でも配送番号が増え続ける場合は閉包に到達せず UNKNOWN になる。
+- システムの untilMs と tickMs（既定1）は絶対期限と観測刻み。全タイマーを刻みに合わせる。各時刻で時計を進める分岐と入力の分岐を探索する。期限の処理順は v6 の規則に従う。同時刻のタイマーは登録順、内部通信は FIFO。処理途中の全割り込みや連続時間は扱わない。
+- responses(effect, state) は @xstate.effect に対して {kind:'resolve' または 'reject', data} の候補配列を返す。非同期処理の応答候補として使い、外部 I/O は実行しない。時計を進める分岐により無応答も表現する。期限までの無応答と永久待機は別の性質。
+- deliveries は初期スナップショットから得た {address, incarnation, event} の配列。それぞれ最大1回送れる。世代が変わった後の誤配送は行わない。内部送信の並べ替え、任意の途中生成先は対象外。[2台の子への例](../tests/v6.test.cjs) を参照。
+- API の FAILS は候補。replay の confirmed を確認する。システムなら {system:true} を渡す。CLI は JSON 往復後に自動照合する。実機照合には actorInvariant を指定する。実 Actor を起動し、各手の値・context・status と指定した述語を確認する。単一のルートとタイマーが対象。外部応答や複数 Actor の反例にはモデル再生を使う。MODEL の成功は実サービスでの発生を保証しない。
+
+## 時間論理・永久待機・配送縮約
+
+`npm run demo:v6:temporal` で [出荷・決済・倉庫の検査](../examples/v6/temporal.cjs) を実行できる。以下は Node の `require('@stateprove/xstate/v6.cjs')` が返す API。v6 CLI は従来の不変条件用。時間論理の CI ではサンプルのように期待する判定を assert し、UNKNOWN でも失敗させる。
+
+### 出荷できることと、必ず出荷されること
+
+```js
+const reachable = v.ctl(x, order, input, ['AG', ['EF', shipped]]);
+const progress = v.ltl(x, order, input, ['F', shipped]);
+```
+
+どの状態からも出荷できるため前者は HOLDS。POLL を繰り返せるため後者は FAILS。入力は有限の events 配列。通常は単一マシン、system:true なら {root} を渡し、述語はシステム全体を受け取る。入力を受け流す遷移も辺に含め、辺のない終端には stutter 自己ループを補う。時間上限、状態数や深さによる打ち切り、非対応のデータは UNKNOWN。HOLDS はこの閉じたモデルについての判定。外部変数、オブジェクト同一性、実時間に依存する関数は使わない。
+
+- CTL は真偽値を返す関数を原子命題とし、配列の先頭に演算子を置く。単項は not・AX・EX・AF・EF・AG・EG、二項は and・or・AU・EU。U は強い until。CTL は判定のみ。
+- LTL は全経路の G p、F p、GF p、FG p、['response', p, q] の5パターン。最後は G(p → F q) で同時成立も含む。p と q は状態述語。任意の入れ子には未対応。違反時は trace の後に loop を無限反復するモデル上の反例。実 Actor での無限再生は行わない。
+- LTL と stall は options.fairness に {kind:'weak' または 'strong', action:({state,op,next})=>boolean} の配列を受け取る。該当する出辺があれば実行可能とみなす。弱公平性ではいつか以降常に、強公平性では無限回実行可能なら、その動作が無限回実行される経路だけを調べる。無視される入力を除きたい場合は遷移前後の状態も判定する。公平性は環境への仮定であり、実サービスが保証するかを別途確認する。公平な経路がなければ全称判定は空虚に成立する。
+
+### 決済の応答待ち
+
+`v.stall(x, {root}, {events:[], responses})` は時間を持たないモデルで、保留中の外部 Effect がある状態に silence 自己ループを追加する。各 Effect ID についていつか消えるかを調べる。キャンセルで消滅する場合も待機終了に含む。現実の Promise は呼ばない。タイマーや時間上限があれば UNKNOWN。30ms 以内などの期限は既存の exploreSystem を使う。
+
+### 在庫の二重引き当て
+
+- `v.dependencies(x, {root}, options)` は初期状態での配送ペアの可換性を返す。別の状態には流用しない。
+- `v.reduceDeliveries(x, {root}, options)` は events:[] と一回限りの deliveries を指定し、各接頭辞で invariant を検査する。局所的な可換性を再計算する sleep set 方式。競合の逆追跡を伴う DPOR、内部 FIFO の並べ替え、時間論理への縮約は対象外。symmetry:true は同じ宛先・世代・イベントの配送番号だけを交換可能とする。異なる Actor の同一視はしない。通常探索より遅い例は [計測結果](../benchmarks/v6-scale.md) を参照。
+- `v.minimize(x, model, options, trace, {system:true, maxChecks:1000})` は同じ不変条件の違反を再生できる限り1手を削除する。minimal:true はこれ以上1手を削れない意味で、大域的な最短性ではない。予算切れは minimal:false。単一マシンは system を省き、信頼できる実 Actor で確認する場合だけ actorInvariant を渡す。循環反例は対象外。

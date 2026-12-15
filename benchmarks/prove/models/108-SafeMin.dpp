@@ -1,0 +1,10 @@
+language dpp 1.0;
+model SafeMin {
+  var d: duration = 0s;
+  event GO;
+  initial Idle;
+  state Idle { }
+  state Wait { timer t; entry { start Wait.t for 5min; } }
+  transition Go from Idle on GO external to Wait priority normal { guard d < 1000min; action { d = d + 1min; } }
+  transition Done from Wait on timeout(Wait.t) external to Idle priority normal { }
+}

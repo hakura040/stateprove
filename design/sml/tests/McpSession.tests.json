@@ -1,0 +1,72 @@
+{
+ "format": "dpp-test-1",
+ "cases": [
+  {
+   "id": "ping-before-initialize",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Open.AwaitingInit", "variables": {"initialized": {"type": "bool", "value": false}}}},
+    {"kind": "dispatch", "event": "REQUEST", "arguments": {"isPing": true}, "expect": {"code": "OK", "state": "Open.AwaitingInit"}},
+    {"kind": "dispatch", "event": "REQUEST", "arguments": {"isPing": false}, "expect": {"code": "OK", "state": "Open.AwaitingInit", "variables": {"initialized": {"type": "bool", "value": false}}}}
+   ]
+  },
+  {
+   "id": "initialize-then-serve-and-ready",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Open.AwaitingInit"}},
+    {"kind": "dispatch", "event": "INITIALIZE", "expect": {"code": "OK", "state": "Open.Started.Initializing", "variables": {"initialized": {"type": "bool", "value": true}}}},
+    {"kind": "dispatch", "event": "REQUEST", "arguments": {"isPing": false}, "expect": {"code": "OK", "state": "Open.Started.Initializing"}},
+    {"kind": "dispatch", "event": "INITIALIZED", "expect": {"code": "OK", "state": "Open.Started.Ready"}},
+    {"kind": "dispatch", "event": "REQUEST", "arguments": {"isPing": true}, "expect": {"code": "OK", "state": "Open.Started.Ready"}},
+    {"kind": "dispatch", "event": "INITIALIZE", "expect": {"code": "OK", "state": "Open.Started.Ready"}},
+    {"kind": "dispatch", "event": "CLOSED", "expect": {"code": "OK", "state": "Closed"}},
+    {"kind": "dispatch", "event": "REQUEST", "arguments": {"isPing": false}, "expect": {"code": "EVENT_UNHANDLED", "state": "Closed"}}
+   ]
+  },
+  {
+   "id": "duplicate-initialize-while-initializing-and-close-early",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Open.AwaitingInit"}},
+    {"kind": "dispatch", "event": "INITIALIZE", "expect": {"code": "OK", "state": "Open.Started.Initializing"}},
+    {"kind": "dispatch", "event": "INITIALIZE", "expect": {"code": "OK", "state": "Open.Started.Initializing"}},
+    {"kind": "dispatch", "event": "CLOSED", "expect": {"code": "OK", "state": "Closed"}}
+   ]
+  },
+  {
+   "id": "close-before-initialize",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Open.AwaitingInit"}},
+    {"kind": "dispatch", "event": "INITIALIZED", "expect": {"code": "EVENT_UNHANDLED", "state": "Open.AwaitingInit"}},
+    {"kind": "dispatch", "event": "CLOSED", "expect": {"code": "OK", "state": "Closed"}}
+   ]
+  },
+  {
+   "id": "reject-open-awaitinginit",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Open.AwaitingInit", "variables": {"initialized": {"type": "bool", "value": false}}}},
+    {"kind": "dispatch", "event": "INITIALIZED", "expect": {"code": "EVENT_UNHANDLED", "state": "Open.AwaitingInit"}}
+   ]
+  },
+  {
+   "id": "reject-open-started-ready",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Open.AwaitingInit"}},
+    {"kind": "dispatch", "event": "INITIALIZE", "expect": {"code": "OK", "state": "Open.Started.Initializing", "variables": {"initialized": {"type": "bool", "value": true}}}},
+    {"kind": "dispatch", "event": "REQUEST", "arguments": {"isPing": false}, "expect": {"code": "OK", "state": "Open.Started.Initializing"}},
+    {"kind": "dispatch", "event": "INITIALIZED", "expect": {"code": "OK", "state": "Open.Started.Ready"}},
+    {"kind": "dispatch", "event": "INITIALIZED", "expect": {"code": "EVENT_UNHANDLED", "state": "Open.Started.Ready"}}
+   ]
+  },
+  {
+   "id": "reject-closed",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Open.AwaitingInit"}},
+    {"kind": "dispatch", "event": "INITIALIZED", "expect": {"code": "EVENT_UNHANDLED", "state": "Open.AwaitingInit"}},
+    {"kind": "dispatch", "event": "CLOSED", "expect": {"code": "OK", "state": "Closed"}},
+    {"kind": "dispatch", "event": "CLOSED", "expect": {"code": "EVENT_UNHANDLED", "state": "Closed"}},
+    {"kind": "dispatch", "event": "INITIALIZE", "expect": {"code": "EVENT_UNHANDLED", "state": "Closed"}},
+    {"kind": "dispatch", "event": "INITIALIZED", "expect": {"code": "EVENT_UNHANDLED", "state": "Closed"}},
+    {"kind": "dispatch", "event": "REQUEST", "expect": {"code": "EVENT_UNHANDLED", "state": "Closed"}, "arguments": {"isPing": true}}
+   ]
+  }
+ ]
+}

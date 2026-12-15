@@ -1,0 +1,14 @@
+language dpp 1.0;
+model Payment {
+  var charges: int = 0;
+  event CONFIRM;
+  initial Waiting;
+  state Waiting { invariant charges == 0; }
+  state Paid { invariant charges == 1; }
+  transition Pay from Waiting on CONFIRM external to Paid priority normal {
+    action { charges = charges + 1; }
+  }
+  transition Duplicate from Paid on CONFIRM internal priority normal {
+    action { charges = charges + 1; }
+  }
+}

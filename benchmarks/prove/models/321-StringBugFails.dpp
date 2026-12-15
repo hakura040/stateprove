@@ -1,0 +1,16 @@
+language dpp 1.0;
+model StringBugFails {
+  input cmd: string = "IDLE";
+  var mode: string = "OFF";
+  event APPLY;
+  initial Ready;
+  state Ready {
+    invariant mode != "ERR";
+  }
+  transition T_Err from Ready on APPLY internal priority normal {
+    guard cmd == "FAIL";
+    action {
+      mode = "ERR";
+    }
+  }
+}

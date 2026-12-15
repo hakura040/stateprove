@@ -1,0 +1,34 @@
+language dpp 1.0;
+
+model ConcolicWideDeepBug {
+  var steps: int = 0;
+  var m1: int = 0;
+  var m2: int = 0;
+  var m3: int = 0;
+  var tripped: bool = false;
+
+  event STEP;
+  event N1;
+  event N2;
+  event N3;
+  event UNLOCK(code: int);
+
+  initial Run;
+
+  state Run {
+    invariant NOT tripped AND steps >= 0 AND steps <= 30;
+  }
+
+  transition DoStep from Run on STEP internal priority normal {
+    guard steps < 30;
+    action { steps = steps + 1; }
+  }
+  transition Noise1 from Run on N1 internal priority normal { action { m1 = (m1 + 1) % 8; } }
+  transition Noise2 from Run on N2 internal priority normal { action { m2 = (m2 + 1) % 8; } }
+  transition Noise3 from Run on N3 internal priority normal { action { m3 = (m3 + 1) % 8; } }
+
+  transition TriggerBug from Run on UNLOCK internal priority normal {
+    guard steps >= 25 AND code * 3 + 7 == 418;
+    action { tripped = true; }
+  }
+}

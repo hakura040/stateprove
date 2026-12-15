@@ -1,0 +1,43 @@
+{
+ "schema": "sml-io-manifest/2",
+ "model": "ProveRun",
+ "completenessClaim": "NONE",
+ "entries": [
+  {
+   "ioId": "proverun.out.certified",
+   "kind": "OUTPUT_SIGNAL",
+   "name": "certified",
+   "bindings": [
+    {
+     "actionRef": "var:certified"
+    }
+   ],
+   "provenance": "MODEL_DERIVED",
+   "notes": "packages/core/src/orchestrator.cjs — Proof may proceed to bounding only after all certificate obligations pass."
+  },
+  {
+   "ioId": "proverun.out.overflowNone",
+   "kind": "OUTPUT_SIGNAL",
+   "name": "overflowNone",
+   "bindings": [
+    {
+     "actionRef": "var:overflowNone"
+    }
+   ],
+   "provenance": "MODEL_DERIVED",
+   "notes": "packages/core/src/orchestrator.cjs — Reports whether the integer bound check discharged all obligations."
+  },
+  {
+   "ioId": "proverun.out.replayed",
+   "kind": "OUTPUT_SIGNAL",
+   "name": "replayed",
+   "bindings": [
+    {
+     "actionRef": "var:replayed"
+    }
+   ],
+   "provenance": "MODEL_DERIVED",
+   "notes": "packages/core/src/orchestrator.cjs — Only a confirmed replay permits a FAILS verdict."
+  }
+ ]
+}

@@ -1,0 +1,40 @@
+language dpp 1.0;
+// VS Code live .dpp diagnostics debounce & stale-result guard (requirements/vscode-live-check.md VSCODE-LIVE-CHECK-1).
+model VsCodeLiveCheck {
+  var checking: bool = false;
+
+  event CHECK_NOW;
+  event EDIT;
+  event DEBOUNCE_FIRE;
+  event CHECK_DONE(isCurrent: bool);
+  event DISPOSE;
+
+  initial Active;
+  state Active {
+    initial Idle;
+    state Idle { invariant NOT checking; }
+    state Debouncing { invariant NOT checking; }
+    state Checking { invariant checking; }
+  }
+  state Disposed { invariant NOT checking; }
+
+  transition CheckNow from Active on CHECK_NOW external to Active.Checking priority normal {
+    action { checking = true; }
+  }
+  transition Edit from Active on EDIT external to Active.Debouncing priority normal {
+    action { checking = false; }
+  }
+  transition DebounceFire from Active.Debouncing on DEBOUNCE_FIRE external to Active.Checking priority normal {
+    action { checking = true; }
+  }
+  transition ApplyResult from Active.Checking on CHECK_DONE external to Active.Idle priority normal {
+    guard isCurrent;
+    action { checking = false; }
+  }
+  transition DropStale from Active.Checking on CHECK_DONE internal priority normal {
+    guard NOT isCurrent;
+  }
+  transition Dispose from Active on DISPOSE external to Disposed priority normal {
+    action { checking = false; }
+  }
+}

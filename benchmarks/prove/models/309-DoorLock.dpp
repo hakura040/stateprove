@@ -1,0 +1,31 @@
+language dpp 1.0;
+
+model DoorLock {
+  const MAX_ATTEMPTS: int = 3;
+  var lockActuator: bool = true;
+  var alarmActive: bool = false;
+  var failCount: int = 0;
+  event UNLOCK_REQ(pinOk: bool);
+  event LOCK_REQ;
+  event DOOR_OPEN;
+  event DOOR_CLOSE;
+  event ADMIN_RESET;
+  initial Locked;
+  state Locked { entry { lockActuator = true; alarmActive = false; } invariant lockActuator == true AND alarmActive == false; }
+  state Unlocked {
+    initial Closed;
+    entry { lockActuator = false; }
+    invariant lockActuator == false;
+    state Closed { timer relockTimer; entry { start Unlocked.Closed.relockTimer for 5s; } exit { cancel Unlocked.Closed.relockTimer; } }
+    state Open {}
+  }
+  state Alarm { entry { lockActuator = true; alarmActive = true; } exit { alarmActive = false; } invariant lockActuator == true AND alarmActive == true; }
+  transition UnlockSuccess from Locked on UNLOCK_REQ external to Unlocked priority normal { guard pinOk == true; action { failCount = 0; } }
+  transition UnlockFailStay from Locked on UNLOCK_REQ internal priority normal { guard pinOk == false AND failCount + 1 < MAX_ATTEMPTS; action { failCount = failCount + 1; } }
+  transition UnlockFailAlarm from Locked on UNLOCK_REQ external to Alarm priority normal { guard pinOk == false AND failCount + 1 >= 2; action { failCount = failCount + 1; } }
+  transition DoorOpened from Unlocked.Closed on DOOR_OPEN external to Unlocked.Open priority normal {}
+  transition AutoRelock from Unlocked.Closed on timeout(Unlocked.Closed.relockTimer) external to Locked priority normal {}
+  transition DoorClosed from Unlocked.Open on DOOR_CLOSE external to Unlocked.Closed priority normal {}
+  transition ManualLock from Unlocked.Closed on LOCK_REQ external to Locked priority normal {}
+  transition AdminReset from Alarm on ADMIN_RESET external to Locked priority high { action { failCount = 0; } }
+}

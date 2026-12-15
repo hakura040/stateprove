@@ -1,0 +1,13 @@
+language dpp 1.0;
+model TickBig {
+  const Gap: duration = 1s;
+  var x: int = 0;
+  event GO;
+  initial P;
+  state P { }
+  state A { timer t; entry { start A.t for Gap; } }
+  state B { }
+  transition Go from P on GO external to B priority normal { action { x = x + 9007199254740000; } }
+  transition Back from B on auto external to A priority normal { action { x = x - 9007199254739999; } }
+  transition Tick from A on timeout(A.t) external to P priority normal { }
+}

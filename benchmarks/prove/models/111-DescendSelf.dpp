@@ -1,0 +1,19 @@
+language dpp 1.0;
+model DescendSelf {
+  var n: int = 0;
+  event GO; event HIT; event BACK;
+  initial X;
+  state X {
+    entry { n = n + 1; }
+    initial A;
+    state A {}
+    state B {}
+  }
+  state Y {}
+  state Bad { invariant false; }
+  transition Inside from X on GO external to X.B priority normal {}
+  transition Exact from X on HIT external to Y priority normal {}
+  transition Wild from X.* on HIT external to Bad priority normal {}
+  transition Back from Y on BACK external to X priority normal { action { n = 0; } }
+  transition Check from X.B on GO external to Bad priority high { guard n != 1; }
+}

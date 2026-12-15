@@ -1,0 +1,10 @@
+language dpp 1.0;
+model Tenth {
+  var x: real = 0.0;
+  event GO; event CHECK;
+  initial Run;
+  state Run {}
+  state Bad { invariant false; }
+  transition Go from Run on GO internal priority normal { action { x = 0.1 * 3.0; } }
+  transition Check from Run on CHECK external to Bad priority normal { guard x > 0.3; }
+}

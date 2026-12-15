@@ -1,0 +1,108 @@
+{
+ "format": "dpp-test-1",
+ "cases": [
+  {
+   "id": "pass-and-relaxed-incomplete-stays-clean",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Idle"}},
+    {"kind": "dispatch", "event": "START", "expect": {"code": "OK", "state": "Collecting"}},
+    {"kind": "dispatch", "event": "RECORD_PASS", "expect": {"code": "OK", "state": "Collecting"}},
+    {"kind": "dispatch", "event": "RECORD_INCOMPLETE", "arguments": {"strictCi": false}, "expect": {"code": "OK", "state": "Collecting", "variables": {"hasIncomplete": {"type": "bool", "value": false}}}},
+    {"kind": "dispatch", "event": "FINISH", "expect": {"code": "OK", "state": "Done", "variables": {"hasError": {"type": "bool", "value": false}, "hasFail": {"type": "bool", "value": false}, "hasIncomplete": {"type": "bool", "value": false}, "exitCode": {"type": "int", "value": 0}}}}
+   ]
+  },
+  {
+   "id": "strict-incomplete-fail-and-error",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Idle"}},
+    {"kind": "dispatch", "event": "START", "expect": {"code": "OK", "state": "Collecting"}},
+    {"kind": "dispatch", "event": "RECORD_INCOMPLETE", "arguments": {"strictCi": true}, "expect": {"code": "OK", "state": "Collecting", "variables": {"hasIncomplete": {"type": "bool", "value": true}}}},
+    {"kind": "dispatch", "event": "RECORD_FAIL", "expect": {"code": "OK", "state": "Collecting", "variables": {"hasFail": {"type": "bool", "value": true}}}},
+    {"kind": "dispatch", "event": "RECORD_ERROR", "expect": {"code": "OK", "state": "Collecting", "variables": {"hasError": {"type": "bool", "value": true}}}},
+    {"kind": "dispatch", "event": "FINISH", "expect": {"code": "OK", "state": "Done", "variables": {"hasError": {"type": "bool", "value": true}, "hasFail": {"type": "bool", "value": true}, "hasIncomplete": {"type": "bool", "value": true}, "exitCode": {"type": "int", "value": 2}}}},
+    {"kind": "dispatch", "event": "RECORD_PASS", "expect": {"code": "EVENT_UNHANDLED", "state": "Done"}}
+   ]
+  },
+  {
+   "id": "batch-fail",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Idle"}},
+    {"kind": "dispatch", "event": "START", "expect": {"code": "OK", "state": "Collecting"}},
+    {"kind": "dispatch", "event": "RECORD_FAIL", "expect": {"code": "OK", "state": "Collecting"}},
+    {"kind": "dispatch", "event": "FINISH", "expect": {"code": "OK", "state": "Done", "variables": {"exitCode": {"type": "int", "value": 1}}}}
+   ]
+  },
+  {
+   "id": "batch-error",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Idle"}},
+    {"kind": "dispatch", "event": "START", "expect": {"code": "OK", "state": "Collecting"}},
+    {"kind": "dispatch", "event": "RECORD_ERROR", "expect": {"code": "OK", "state": "Collecting"}},
+    {"kind": "dispatch", "event": "FINISH", "expect": {"code": "OK", "state": "Done", "variables": {"exitCode": {"type": "int", "value": 2}}}}
+   ]
+  },
+  {
+   "id": "batch-error-fail",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Idle"}},
+    {"kind": "dispatch", "event": "START", "expect": {"code": "OK", "state": "Collecting"}},
+    {"kind": "dispatch", "event": "RECORD_ERROR", "expect": {"code": "OK", "state": "Collecting"}},
+    {"kind": "dispatch", "event": "RECORD_FAIL", "expect": {"code": "OK", "state": "Collecting"}},
+    {"kind": "dispatch", "event": "FINISH", "expect": {"code": "OK", "state": "Done", "variables": {"exitCode": {"type": "int", "value": 2}}}}
+   ]
+  },
+  {
+   "id": "batch-fail-error",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Idle"}},
+    {"kind": "dispatch", "event": "START", "expect": {"code": "OK", "state": "Collecting"}},
+    {"kind": "dispatch", "event": "RECORD_FAIL", "expect": {"code": "OK", "state": "Collecting"}},
+    {"kind": "dispatch", "event": "RECORD_ERROR", "expect": {"code": "OK", "state": "Collecting"}},
+    {"kind": "dispatch", "event": "FINISH", "expect": {"code": "OK", "state": "Done", "variables": {"exitCode": {"type": "int", "value": 2}}}}
+   ]
+  },
+  {
+   "id": "batch-incomplete",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Idle"}},
+    {"kind": "dispatch", "event": "START", "expect": {"code": "OK", "state": "Collecting"}},
+    {"kind": "dispatch", "event": "RECORD_INCOMPLETE", "expect": {"code": "OK", "state": "Collecting"}, "arguments": {"strictCi": true}},
+    {"kind": "dispatch", "event": "FINISH", "expect": {"code": "OK", "state": "Done", "variables": {"exitCode": {"type": "int", "value": 1}}}}
+   ]
+  },
+  {
+   "id": "reject-idle",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Idle"}},
+    {"kind": "dispatch", "event": "FINISH", "expect": {"code": "EVENT_UNHANDLED", "state": "Idle"}},
+    {"kind": "dispatch", "event": "RECORD_ERROR", "expect": {"code": "EVENT_UNHANDLED", "state": "Idle"}},
+    {"kind": "dispatch", "event": "RECORD_FAIL", "expect": {"code": "EVENT_UNHANDLED", "state": "Idle"}},
+    {"kind": "dispatch", "event": "RECORD_INCOMPLETE", "expect": {"code": "EVENT_UNHANDLED", "state": "Idle"}, "arguments": {"strictCi": true}},
+    {"kind": "dispatch", "event": "RECORD_PASS", "expect": {"code": "EVENT_UNHANDLED", "state": "Idle"}}
+   ]
+  },
+  {
+   "id": "reject-collecting",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Idle"}},
+    {"kind": "dispatch", "event": "START", "expect": {"code": "OK", "state": "Collecting"}},
+    {"kind": "dispatch", "event": "START", "expect": {"code": "EVENT_UNHANDLED", "state": "Collecting"}}
+   ]
+  },
+  {
+   "id": "reject-done",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Idle"}},
+    {"kind": "dispatch", "event": "START", "expect": {"code": "OK", "state": "Collecting"}},
+    {"kind": "dispatch", "event": "RECORD_FAIL", "expect": {"code": "OK", "state": "Collecting"}},
+    {"kind": "dispatch", "event": "FINISH", "expect": {"code": "OK", "state": "Done", "variables": {"exitCode": {"type": "int", "value": 1}}}},
+    {"kind": "dispatch", "event": "FINISH", "expect": {"code": "EVENT_UNHANDLED", "state": "Done"}},
+    {"kind": "dispatch", "event": "RECORD_ERROR", "expect": {"code": "EVENT_UNHANDLED", "state": "Done"}},
+    {"kind": "dispatch", "event": "RECORD_FAIL", "expect": {"code": "EVENT_UNHANDLED", "state": "Done"}},
+    {"kind": "dispatch", "event": "RECORD_INCOMPLETE", "expect": {"code": "EVENT_UNHANDLED", "state": "Done"}, "arguments": {"strictCi": true}},
+    {"kind": "dispatch", "event": "RECORD_PASS", "expect": {"code": "EVENT_UNHANDLED", "state": "Done"}},
+    {"kind": "dispatch", "event": "START", "expect": {"code": "EVENT_UNHANDLED", "state": "Done"}}
+   ]
+  }
+ ]
+}

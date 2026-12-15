@@ -1,0 +1,12 @@
+language dpp 1.0;
+model UnboundedQuadratic {
+  input x: int = 1;
+  var q: int = 0;
+  event CALC;
+  initial Active;
+  state Active { invariant q >= 0; }
+  transition T_Calc from Active on CALC internal priority normal {
+    guard x >= -1000 AND x <= 1000;
+    action { q = x * x - 2 * x + 1; }
+  }
+}

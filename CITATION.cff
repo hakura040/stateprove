@@ -1,0 +1,7 @@
+cff-version: 1.2.0
+message: "If you use Stateprove in your research, please cite this repository."
+title: "Stateprove"
+type: software
+authors:
+  - name: "Stateprove contributors"
+repository-code: "https://github.com/hakura040/stateprove"

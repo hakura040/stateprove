@@ -1,0 +1,995 @@
+{
+ "schema": "sml-logic-contract/0.1",
+ "model": "ProveRun",
+ "glossary": {
+  "events": {
+   "BOUNDED": {
+    "meaning": "Integer overflow bound check completed",
+    "words": [
+     "bounded",
+     "overflow"
+    ]
+   },
+   "BUDGET": {
+    "meaning": "Time or step budget exhausted",
+    "words": [
+     "budget",
+     "timeout"
+    ]
+   },
+   "CERTIFIED": {
+    "meaning": "Independent certificate check returned (init, step, safe)",
+    "words": [
+     "certified",
+     "certificate"
+    ]
+   },
+   "ERROR": {
+    "meaning": "Unexpected runtime error during proof execution",
+    "words": [
+     "error"
+    ]
+   },
+   "INVARIANT": {
+    "meaning": "Solver produced a candidate inductive invariant",
+    "words": [
+     "invariant"
+    ]
+   },
+   "REPLAYED": {
+    "meaning": "V53 operational engine replayed the witness trace",
+    "words": [
+     "replayed",
+     "replay"
+    ]
+   },
+   "START": {
+    "meaning": "Begin proof run with support-gate flag",
+    "words": [
+     "start",
+     "supported"
+    ]
+   },
+   "TRACE": {
+    "meaning": "Counterexample search completed (found or beyond depth)",
+    "words": [
+     "trace",
+     "counterexample"
+    ]
+   }
+  },
+  "states": {
+   "BeyondDepth": {
+    "meaning": "Failure suspected but no witness within depth bound",
+    "words": [
+     "beyond depth"
+    ]
+   },
+   "Failed": {
+    "meaning": "Proof aborted due to unexpected runtime error",
+    "words": [
+     "failed"
+    ]
+   },
+   "Fails": {
+    "meaning": "Counterexample confirmed by V53 replay",
+    "words": [
+     "fails"
+    ]
+   },
+   "Idle": {
+    "meaning": "No proof started yet",
+    "words": [
+     "idle"
+    ]
+   },
+   "NotCertified": {
+    "meaning": "Candidate invariant failed independent certification",
+    "words": [
+     "not certified"
+    ]
+   },
+   "NotConfirmed": {
+    "meaning": "Solver witness did not fail on V53 replay",
+    "words": [
+     "not confirmed"
+    ]
+   },
+   "NotSupported": {
+    "meaning": "Model uses constructs outside SMT encoding",
+    "words": [
+     "not supported"
+    ]
+   },
+   "Proved": {
+    "meaning": "Inductive invariant certified; overflowNone records bound check",
+    "words": [
+     "proved"
+    ]
+   },
+   "Running": {
+    "meaning": "Proof pipeline active",
+    "words": [
+     "running"
+    ]
+   },
+   "Running.Bounding": {
+    "meaning": "Checking 53-bit safe-integer overflow bounds",
+    "words": [
+     "bounding"
+    ]
+   },
+   "Running.Certifying": {
+    "meaning": "Checking init, step, and safe obligations of candidate invariant",
+    "words": [
+     "certifying"
+    ]
+   },
+   "Running.Replaying": {
+    "meaning": "Replaying candidate witness on V53 engine",
+    "words": [
+     "replaying"
+    ]
+   },
+   "Running.Searching": {
+    "meaning": "Solver searching for invariant or counterexample",
+    "words": [
+     "searching"
+    ]
+   },
+   "Unknown": {
+    "meaning": "Budget exhausted before proof or disproof",
+    "words": [
+     "unknown"
+    ]
+   }
+  },
+  "values": {
+   "certified": {
+    "meaning": "Candidate invariant passed init, step, and safe checks",
+    "words": [
+     "certified"
+    ]
+   },
+   "overflowNone": {
+    "meaning": "All integers proved within safe 53-bit range",
+    "words": [
+     "overflow none"
+    ]
+   },
+   "replayed": {
+    "meaning": "Counterexample trace confirmed on V53 engine",
+    "words": [
+     "replayed"
+    ]
+   }
+  }
+ },
+ "basis": {
+  "path": "requirements/prove.md",
+  "reference": "PROVE-1..4"
+ },
+ "contracts": [
+  {
+   "id": "proverun.bounded",
+   "binding": {
+    "kind": "transition",
+    "transition": "Bounded"
+   },
+   "summary": "Record overflow bound outcome and finish as Proved",
+   "preconditions": [
+    "Running.Bounding"
+   ],
+   "postconditions": [
+    "Proved",
+    "overflowNone updated"
+   ],
+   "onFailure": "Safety proof stays PROVED",
+   "basis": {
+    "path": "requirements/prove.md",
+    "reference": "PROVE-1..4"
+   },
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "202495d22c5344a14f005ab79a9e096c06515843804ea24a953e06493ea7b9a5",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Running",
+       "Bounding"
+      ]
+     },
+     "target": [
+      "Proved"
+     ],
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "BOUNDED"
+     },
+     "transitionKind": "external",
+     "priority": "normal",
+     "guardDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "actionDigest": "de1e57eee14dd47e586c20d37cfe75563a37f486037750bb41e01473fbd3295b",
+     "behaviorDigest": "02ba9c460e987206540f2fbf8f014d7794159f686c3f8711493b9d67d90eadf5"
+    }
+   }
+  },
+  {
+   "id": "proverun.budget",
+   "binding": {
+    "kind": "transition",
+    "transition": "Budget"
+   },
+   "summary": "Stop search as Unknown on budget limit",
+   "preconditions": [
+    "Running.Searching"
+   ],
+   "postconditions": [
+    "Unknown"
+   ],
+   "onFailure": "Returns UNKNOWN without claiming safety",
+   "basis": {
+    "path": "requirements/prove.md",
+    "reference": "PROVE-1..4"
+   },
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "202495d22c5344a14f005ab79a9e096c06515843804ea24a953e06493ea7b9a5",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Running",
+       "Searching"
+      ]
+     },
+     "target": [
+      "Unknown"
+     ],
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "BUDGET"
+     },
+     "transitionKind": "external",
+     "priority": "normal",
+     "guardDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "actionDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "behaviorDigest": "55432044412aee38e4d902d44e24156c77e18716686aeee746883b79e310eaa1"
+    }
+   }
+  },
+  {
+   "id": "proverun.certified",
+   "binding": {
+    "kind": "transition",
+    "transition": "Certified"
+   },
+   "summary": "Accept certified invariant and enter overflow bounding",
+   "preconditions": [
+    "Running.Certifying",
+    "init, step, safe all true"
+   ],
+   "postconditions": [
+    "Running.Bounding",
+    "certified is true"
+   ],
+   "onFailure": "Never sets certified unless all three pass",
+   "basis": {
+    "path": "requirements/prove.md",
+    "reference": "PROVE-1..4"
+   },
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "202495d22c5344a14f005ab79a9e096c06515843804ea24a953e06493ea7b9a5",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Running",
+       "Certifying"
+      ]
+     },
+     "target": [
+      "Running",
+      "Bounding"
+     ],
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "CERTIFIED"
+     },
+     "transitionKind": "external",
+     "priority": "normal",
+     "guardDigest": "e7e4b4cc5c61d37700c534d9787047fe9ee1a439a83b94afe1c1950859e4b5e4",
+     "actionDigest": "ff8275b2c9c2d9233961f64007e548128cf62d5b45befab46aa8b229311cad55",
+     "behaviorDigest": "2acb7f3fddd578571c2cd1b725e54acb7295b1bd5bfe28ed5574a8a0484eba9d"
+    }
+   }
+  },
+  {
+   "id": "proverun.certifybudget",
+   "binding": {
+    "kind": "transition",
+    "transition": "CertifyBudget"
+   },
+   "summary": "Stop certification as Unknown on budget limit",
+   "preconditions": [
+    "Running.Certifying"
+   ],
+   "postconditions": [
+    "Unknown"
+   ],
+   "onFailure": "Returns UNKNOWN",
+   "basis": {
+    "path": "requirements/prove.md",
+    "reference": "PROVE-1..4"
+   },
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "202495d22c5344a14f005ab79a9e096c06515843804ea24a953e06493ea7b9a5",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Running",
+       "Certifying"
+      ]
+     },
+     "target": [
+      "Unknown"
+     ],
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "BUDGET"
+     },
+     "transitionKind": "external",
+     "priority": "normal",
+     "guardDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "actionDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "behaviorDigest": "c6797886ea7f61a10c39a73b65274b80032c2212a01d94d14de157621c1751cf"
+    }
+   }
+  },
+  {
+   "id": "proverun.error",
+   "binding": {
+    "kind": "transition",
+    "transition": "Error"
+   },
+   "summary": "Abort active run on unexpected exception",
+   "preconditions": [
+    "Running"
+   ],
+   "postconditions": [
+    "Failed"
+   ],
+   "onFailure": "Propagates error after transitioning",
+   "basis": {
+    "path": "requirements/prove.md",
+    "reference": "PROVE-1..4"
+   },
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "202495d22c5344a14f005ab79a9e096c06515843804ea24a953e06493ea7b9a5",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Running"
+      ]
+     },
+     "target": [
+      "Failed"
+     ],
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "ERROR"
+     },
+     "transitionKind": "external",
+     "priority": "normal",
+     "guardDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "actionDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "behaviorDigest": "a1f1db50ffed7cd018ecfddcf45f3ac5543ca7ff23c1723f8efe3bca08ccc03b"
+    }
+   }
+  },
+  {
+   "id": "proverun.found",
+   "binding": {
+    "kind": "transition",
+    "transition": "Found"
+   },
+   "summary": "Move from search to independent certification",
+   "preconditions": [
+    "Running.Searching"
+   ],
+   "postconditions": [
+    "Running.Certifying"
+   ],
+   "onFailure": "Certification checks all three obligations",
+   "basis": {
+    "path": "requirements/prove.md",
+    "reference": "PROVE-1..4"
+   },
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "202495d22c5344a14f005ab79a9e096c06515843804ea24a953e06493ea7b9a5",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Running",
+       "Searching"
+      ]
+     },
+     "target": [
+      "Running",
+      "Certifying"
+     ],
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "INVARIANT"
+     },
+     "transitionKind": "external",
+     "priority": "normal",
+     "guardDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "actionDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "behaviorDigest": "9ff95e2b9e59c7c4bb65513b18dc8d5c83deb6305de293febccace7fff9abde0"
+    }
+   }
+  },
+  {
+   "id": "proverun.notrace",
+   "binding": {
+    "kind": "transition",
+    "transition": "NoTrace"
+   },
+   "summary": "Record failure beyond search depth",
+   "preconditions": [
+    "Running.Searching",
+    "found is false"
+   ],
+   "postconditions": [
+    "BeyondDepth"
+   ],
+   "onFailure": "No counterexample witness available",
+   "basis": {
+    "path": "requirements/prove.md",
+    "reference": "PROVE-1..4"
+   },
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "202495d22c5344a14f005ab79a9e096c06515843804ea24a953e06493ea7b9a5",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Running",
+       "Searching"
+      ]
+     },
+     "target": [
+      "BeyondDepth"
+     ],
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "TRACE"
+     },
+     "transitionKind": "external",
+     "priority": "normal",
+     "guardDigest": "fef3b4ed2fd873e718196648774f9bef219693b495abc5dcdcbd52a7617ffd7a",
+     "actionDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "behaviorDigest": "5ca5c9d8b591ee489ff8947a0edac34def9e1e759022c029df84dd15a8087fe6"
+    }
+   }
+  },
+  {
+   "id": "proverun.notcertified",
+   "binding": {
+    "kind": "transition",
+    "transition": "NotCertified"
+   },
+   "summary": "Reject uncertified invariant",
+   "preconditions": [
+    "Running.Certifying",
+    "any check false"
+   ],
+   "postconditions": [
+    "NotCertified"
+   ],
+   "onFailure": "Prevents false PROVED verdicts",
+   "basis": {
+    "path": "requirements/prove.md",
+    "reference": "PROVE-1..4"
+   },
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "202495d22c5344a14f005ab79a9e096c06515843804ea24a953e06493ea7b9a5",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Running",
+       "Certifying"
+      ]
+     },
+     "target": [
+      "NotCertified"
+     ],
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "CERTIFIED"
+     },
+     "transitionKind": "external",
+     "priority": "normal",
+     "guardDigest": "6cb58ee64561dea74f50def52448d596b5e9f7845ffc97305ab59937e1d3972f",
+     "actionDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "behaviorDigest": "ed0ad26414a4709fba8c8338ed1bdfe7e4a6334c5691ca9fe01198da6052751e"
+    }
+   }
+  },
+  {
+   "id": "proverun.notreplayed",
+   "binding": {
+    "kind": "transition",
+    "transition": "NotReplayed"
+   },
+   "summary": "Reject unconfirmed witness when V53 succeeds",
+   "preconditions": [
+    "Running.Replaying",
+    "failed is false"
+   ],
+   "postconditions": [
+    "NotConfirmed"
+   ],
+   "onFailure": "Prevents false FAILS verdicts",
+   "basis": {
+    "path": "requirements/prove.md",
+    "reference": "PROVE-1..4"
+   },
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "202495d22c5344a14f005ab79a9e096c06515843804ea24a953e06493ea7b9a5",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Running",
+       "Replaying"
+      ]
+     },
+     "target": [
+      "NotConfirmed"
+     ],
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "REPLAYED"
+     },
+     "transitionKind": "external",
+     "priority": "normal",
+     "guardDigest": "fc58e5310a5b3ecee3cd6544110b4548fe08634aeac24d57707326797f5b533b",
+     "actionDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "behaviorDigest": "3bbf5023f23de20e058c576fc58b3ed90608337ee31c69dd9be0f3357ca5bd4d"
+    }
+   }
+  },
+  {
+   "id": "proverun.notsupported",
+   "binding": {
+    "kind": "transition",
+    "transition": "NotSupported"
+   },
+   "summary": "Stop immediately when model cannot be encoded",
+   "preconditions": [
+    "Idle",
+    "supported is false"
+   ],
+   "postconditions": [
+    "NotSupported"
+   ],
+   "onFailure": "No solver invoked",
+   "basis": {
+    "path": "requirements/prove.md",
+    "reference": "PROVE-1..4"
+   },
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "202495d22c5344a14f005ab79a9e096c06515843804ea24a953e06493ea7b9a5",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Idle"
+      ]
+     },
+     "target": [
+      "NotSupported"
+     ],
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "START"
+     },
+     "transitionKind": "external",
+     "priority": "normal",
+     "guardDigest": "d3ec03001d8ab5d01c3829e6f7a77fe323be7c5b4535d1a024d028415f841a8b",
+     "actionDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "behaviorDigest": "992b69354e11e7579136fa82bd906b9eaca4b97185d90fdb60281e6542d530f5"
+    }
+   }
+  },
+  {
+   "id": "proverun.replayed",
+   "binding": {
+    "kind": "transition",
+    "transition": "Replayed"
+   },
+   "summary": "Confirm failure after V53 reproduces error",
+   "preconditions": [
+    "Running.Replaying",
+    "failed is true"
+   ],
+   "postconditions": [
+    "Fails",
+    "replayed is true"
+   ],
+   "onFailure": "Confirmed counterexample",
+   "basis": {
+    "path": "requirements/prove.md",
+    "reference": "PROVE-1..4"
+   },
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "202495d22c5344a14f005ab79a9e096c06515843804ea24a953e06493ea7b9a5",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Running",
+       "Replaying"
+      ]
+     },
+     "target": [
+      "Fails"
+     ],
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "REPLAYED"
+     },
+     "transitionKind": "external",
+     "priority": "normal",
+     "guardDigest": "38d28de57ecacc3b17b15087ddb43dd9d86568d688f94a40821649c9340b8722",
+     "actionDigest": "622a5009d0ead7aafe79edbe9db40842ac2b1edb211eed395dd71ebefea1bace",
+     "behaviorDigest": "a9ef25c7851003b38d9678423f6e130e187b21387577840f2f5f5b7719824023"
+    }
+   }
+  },
+  {
+   "id": "proverun.start",
+   "binding": {
+    "kind": "transition",
+    "transition": "Start"
+   },
+   "summary": "Enter search when model is supported",
+   "preconditions": [
+    "Idle",
+    "supported is true"
+   ],
+   "postconditions": [
+    "Running.Searching"
+   ],
+   "onFailure": "Transitions only when supported is true",
+   "basis": {
+    "path": "requirements/prove.md",
+    "reference": "PROVE-1..4"
+   },
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "202495d22c5344a14f005ab79a9e096c06515843804ea24a953e06493ea7b9a5",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Idle"
+      ]
+     },
+     "target": [
+      "Running",
+      "Searching"
+     ],
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "START"
+     },
+     "transitionKind": "external",
+     "priority": "normal",
+     "guardDigest": "7825449275426c08fa4fe691b1d22160337c0647fa01c2b179992b107cb1c1b4",
+     "actionDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "behaviorDigest": "de5d5ec9480b2a7106e583a6a6b9668cd29d465badffb9e65a1e04dc9c7f27fe"
+    }
+   }
+  },
+  {
+   "id": "proverun.trace",
+   "binding": {
+    "kind": "transition",
+    "transition": "Trace"
+   },
+   "summary": "Move from search to V53 witness replay",
+   "preconditions": [
+    "Running.Searching",
+    "found is true"
+   ],
+   "postconditions": [
+    "Running.Replaying"
+   ],
+   "onFailure": "Only confirmed failures become FAILS",
+   "basis": {
+    "path": "requirements/prove.md",
+    "reference": "PROVE-1..4"
+   },
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "202495d22c5344a14f005ab79a9e096c06515843804ea24a953e06493ea7b9a5",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Running",
+       "Searching"
+      ]
+     },
+     "target": [
+      "Running",
+      "Replaying"
+     ],
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "TRACE"
+     },
+     "transitionKind": "external",
+     "priority": "normal",
+     "guardDigest": "513beb826fa6ba0e83ff3aedd6bc67bfe75a4dadf7b17eea4a72c914bb131d8f",
+     "actionDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "behaviorDigest": "d5264d0d50a241098bcc09f6515a8e974e0c2867c9e96f17581f865d1698c37e"
+    }
+   }
+  }
+ ],
+ "rejects": [
+  {
+   "id": "reject.idle",
+   "state": "Idle",
+   "triggers": [
+    "BOUNDED",
+    "BUDGET",
+    "CERTIFIED",
+    "ERROR",
+    "INVARIANT",
+    "REPLAYED",
+    "TRACE"
+   ],
+   "reason": "No solver run exists before START. Reject unsolicited solver evidence.",
+   "basis": {
+    "path": "requirements/prove.md",
+    "reference": "PROVE-1..4"
+   }
+  },
+  {
+   "id": "reject.running.searching",
+   "state": "Running.Searching",
+   "triggers": [
+    "BOUNDED",
+    "CERTIFIED",
+    "REPLAYED",
+    "START"
+   ],
+   "reason": "No certificate or replay request is pending. Only search results, budget or errors can advance this phase.",
+   "basis": {
+    "path": "requirements/prove.md",
+    "reference": "PROVE-1..4"
+   }
+  },
+  {
+   "id": "reject.running.certifying",
+   "state": "Running.Certifying",
+   "triggers": [
+    "BOUNDED",
+    "INVARIANT",
+    "REPLAYED",
+    "START",
+    "TRACE"
+   ],
+   "reason": "A candidate is under independent checks. Replay evidence cannot certify it.",
+   "basis": {
+    "path": "requirements/prove.md",
+    "reference": "PROVE-1..4"
+   }
+  },
+  {
+   "id": "reject.running.bounding",
+   "state": "Running.Bounding",
+   "triggers": [
+    "BUDGET",
+    "CERTIFIED",
+    "INVARIANT",
+    "REPLAYED",
+    "START",
+    "TRACE"
+   ],
+   "reason": "Certification is complete. Only bounds or an error may finish this proof.",
+   "basis": {
+    "path": "requirements/prove.md",
+    "reference": "PROVE-1..4"
+   }
+  },
+  {
+   "id": "reject.running.replaying",
+   "state": "Running.Replaying",
+   "triggers": [
+    "BOUNDED",
+    "BUDGET",
+    "CERTIFIED",
+    "INVARIANT",
+    "START",
+    "TRACE"
+   ],
+   "reason": "The trace must be confirmed by replay. Certificate evidence cannot replace it.",
+   "basis": {
+    "path": "requirements/prove.md",
+    "reference": "PROVE-1..4"
+   }
+  },
+  {
+   "id": "reject.proved",
+   "state": "Proved",
+   "triggers": [
+    "BOUNDED",
+    "BUDGET",
+    "CERTIFIED",
+    "ERROR",
+    "INVARIANT",
+    "REPLAYED",
+    "START",
+    "TRACE"
+   ],
+   "reason": "A terminal proof verdict is immutable. Late certificate or replay callbacks must not change it.",
+   "basis": {
+    "path": "requirements/prove.md",
+    "reference": "PROVE-1..4"
+   }
+  },
+  {
+   "id": "reject.fails",
+   "state": "Fails",
+   "triggers": [
+    "BOUNDED",
+    "BUDGET",
+    "CERTIFIED",
+    "ERROR",
+    "INVARIANT",
+    "REPLAYED",
+    "START",
+    "TRACE"
+   ],
+   "reason": "A terminal proof verdict is immutable. Late certificate or replay callbacks must not change it.",
+   "basis": {
+    "path": "requirements/prove.md",
+    "reference": "PROVE-1..4"
+   }
+  },
+  {
+   "id": "reject.notconfirmed",
+   "state": "NotConfirmed",
+   "triggers": [
+    "BOUNDED",
+    "BUDGET",
+    "CERTIFIED",
+    "ERROR",
+    "INVARIANT",
+    "REPLAYED",
+    "START",
+    "TRACE"
+   ],
+   "reason": "A terminal proof verdict is immutable. Late certificate or replay callbacks must not change it.",
+   "basis": {
+    "path": "requirements/prove.md",
+    "reference": "PROVE-1..4"
+   }
+  },
+  {
+   "id": "reject.beyonddepth",
+   "state": "BeyondDepth",
+   "triggers": [
+    "BOUNDED",
+    "BUDGET",
+    "CERTIFIED",
+    "ERROR",
+    "INVARIANT",
+    "REPLAYED",
+    "START",
+    "TRACE"
+   ],
+   "reason": "A terminal proof verdict is immutable. Late certificate or replay callbacks must not change it.",
+   "basis": {
+    "path": "requirements/prove.md",
+    "reference": "PROVE-1..4"
+   }
+  },
+  {
+   "id": "reject.notcertified",
+   "state": "NotCertified",
+   "triggers": [
+    "BOUNDED",
+    "BUDGET",
+    "CERTIFIED",
+    "ERROR",
+    "INVARIANT",
+    "REPLAYED",
+    "START",
+    "TRACE"
+   ],
+   "reason": "A terminal proof verdict is immutable. Late certificate or replay callbacks must not change it.",
+   "basis": {
+    "path": "requirements/prove.md",
+    "reference": "PROVE-1..4"
+   }
+  },
+  {
+   "id": "reject.unknown",
+   "state": "Unknown",
+   "triggers": [
+    "BOUNDED",
+    "BUDGET",
+    "CERTIFIED",
+    "ERROR",
+    "INVARIANT",
+    "REPLAYED",
+    "START",
+    "TRACE"
+   ],
+   "reason": "A terminal proof verdict is immutable. Late certificate or replay callbacks must not change it.",
+   "basis": {
+    "path": "requirements/prove.md",
+    "reference": "PROVE-1..4"
+   }
+  },
+  {
+   "id": "reject.notsupported",
+   "state": "NotSupported",
+   "triggers": [
+    "BOUNDED",
+    "BUDGET",
+    "CERTIFIED",
+    "ERROR",
+    "INVARIANT",
+    "REPLAYED",
+    "START",
+    "TRACE"
+   ],
+   "reason": "A terminal proof verdict is immutable. Late certificate or replay callbacks must not change it.",
+   "basis": {
+    "path": "requirements/prove.md",
+    "reference": "PROVE-1..4"
+   }
+  },
+  {
+   "id": "reject.failed",
+   "state": "Failed",
+   "triggers": [
+    "BOUNDED",
+    "BUDGET",
+    "CERTIFIED",
+    "ERROR",
+    "INVARIANT",
+    "REPLAYED",
+    "START",
+    "TRACE"
+   ],
+   "reason": "A terminal proof verdict is immutable. Late certificate or replay callbacks must not change it.",
+   "basis": {
+    "path": "requirements/prove.md",
+    "reference": "PROVE-1..4"
+   }
+  }
+ ]
+}

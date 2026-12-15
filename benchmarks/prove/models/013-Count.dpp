@@ -1,0 +1,10 @@
+language dpp 1.0;
+
+
+model Count {
+  var n: int = 0;
+  event TICK;
+  initial A;
+  state A { invariant n <= 11998; }
+  transition T from A on TICK internal priority normal { guard n < 20000; action { n = n + 3; } }
+}

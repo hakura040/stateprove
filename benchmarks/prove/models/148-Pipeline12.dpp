@@ -1,0 +1,46 @@
+language dpp 1.0;
+
+model Pipeline12 {
+  const LIMIT: int = 10;
+  input ok: bool = true;
+  input stepVal: int = 1;
+  var acc: int = 0;
+  var retries: int = 0;
+
+  event NEXT;
+  event FAIL;
+  event RECOVER;
+
+  initial S1;
+  state S1 { entry { acc = 0; } invariant acc >= 0; }
+  state S2 { invariant acc >= 0; }
+  state S3 { invariant acc >= 0; }
+  state S4 { invariant acc >= 0; }
+  state S5 { invariant acc >= 0; }
+  state S6 { invariant acc >= 0; }
+  state S7 { invariant acc >= 0; }
+  state S8 { invariant acc >= 0; }
+  state S9 { invariant acc >= 0; }
+  state S10 { invariant acc >= 0; }
+  state Done { invariant acc >= 0; }
+  state Err {
+    timer wait;
+    entry { start Err.wait for 5s; }
+    invariant acc >= 0;
+  }
+
+  transition T1 from S1 on NEXT external to S2 priority normal { guard ok == true AND stepVal >= 0 AND stepVal <= LIMIT; action { acc = acc + stepVal; } }
+  transition T2 from S2 on NEXT external to S3 priority normal { guard ok == true AND stepVal >= 0 AND stepVal <= LIMIT; action { acc = acc + stepVal; } }
+  transition T3 from S3 on NEXT external to S4 priority normal { guard ok == true AND stepVal >= 0 AND stepVal <= LIMIT; action { acc = acc + stepVal; } }
+  transition T4 from S4 on NEXT external to S5 priority normal { guard ok == true AND stepVal >= 0 AND stepVal <= LIMIT; action { acc = acc + stepVal; } }
+  transition T5 from S5 on NEXT external to S6 priority normal { guard ok == true AND stepVal >= 0 AND stepVal <= LIMIT; action { acc = acc + stepVal; } }
+  transition T6 from S6 on NEXT external to S7 priority normal { guard ok == true AND stepVal >= 0 AND stepVal <= LIMIT; action { acc = acc + stepVal; } }
+  transition T7 from S7 on NEXT external to S8 priority normal { guard ok == true AND stepVal >= 0 AND stepVal <= LIMIT; action { acc = acc + stepVal; } }
+  transition T8 from S8 on NEXT external to S9 priority normal { guard ok == true AND stepVal >= 0 AND stepVal <= LIMIT; action { acc = acc + stepVal; } }
+  transition T9 from S9 on NEXT external to S10 priority normal { guard ok == true AND stepVal >= 0 AND stepVal <= LIMIT; action { acc = acc + stepVal; } }
+  transition T10 from S10 on NEXT external to Done priority normal { guard ok == true; }
+  transition Restart from Done on NEXT external to S1 priority normal { action { retries = 0; } }
+  transition AnyFail from * on FAIL external to Err priority high { guard retries < 5; action { retries = retries + 1; } }
+  transition TimeoutRec from Err on timeout(Err.wait) external to S1 priority normal {}
+  transition ManualRec from Err on RECOVER external to S1 priority normal {}
+}

@@ -1,0 +1,8 @@
+{
+  "events": [],
+  "timeStepMs": 10,
+  "invokeDelayMs": { "request": 190 },
+  "invokeOutcomes": { "request": [{ "output": 42 }, { "error": "offline" }] },
+  "target": "success",
+  "replayOnActor": true
+}

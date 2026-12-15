@@ -1,0 +1,12 @@
+language dpp 1.0;
+model GapAboveB {
+  var best: int = 0;
+  var prev: int = 0;
+  var hit: int = 0;
+  event BID(v: int);
+  event BETWEEN(v: int);
+  initial Open;
+  state Open { invariant hit == 0; }
+  transition Raise from Open on BID internal priority normal { guard v >= 0 AND v > best; action { prev = best; best = v; } }
+  transition Mid from Open on BETWEEN internal priority normal { guard v >= 0 AND prev >= 2 AND v > prev AND v < best; action { hit = 1; } }
+}

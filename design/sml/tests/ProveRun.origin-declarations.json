@@ -1,0 +1,186 @@
+{
+ "schema": "sml-test-origin-declarations/1",
+ "suiteId": "ProveRun",
+ "cases": {
+  "prove-1-not-supported-not-searched": {
+   "kind": "REQUIREMENT",
+   "reference": "PROVE-1",
+   "sourcePath": "requirements/prove.md",
+   "note": "Checks prove-1-not-supported-not-searched under PROVE-1"
+  },
+  "prove-1-supported-searches": {
+   "kind": "REQUIREMENT",
+   "reference": "PROVE-1",
+   "sourcePath": "requirements/prove.md",
+   "note": "Checks prove-1-supported-searches under PROVE-1"
+  },
+  "prove-2-certified-then-proved": {
+   "kind": "REQUIREMENT",
+   "reference": "PROVE-2",
+   "sourcePath": "requirements/prove.md",
+   "note": "Checks prove-2-certified-then-proved under PROVE-2"
+  },
+  "prove-2-unbounded-integer-still-proved": {
+   "kind": "REQUIREMENT",
+   "reference": "PROVE-2",
+   "sourcePath": "requirements/prove.md",
+   "note": "Checks prove-2-unbounded-integer-still-proved under PROVE-2"
+  },
+  "prove-2-init-check-fails-not-proved": {
+   "kind": "REQUIREMENT",
+   "reference": "PROVE-2",
+   "sourcePath": "requirements/prove.md",
+   "note": "Checks prove-2-init-check-fails-not-proved under PROVE-2"
+  },
+  "prove-2-step-check-fails-not-proved": {
+   "kind": "REQUIREMENT",
+   "reference": "PROVE-2",
+   "sourcePath": "requirements/prove.md",
+   "note": "Checks prove-2-step-check-fails-not-proved under PROVE-2"
+  },
+  "prove-2-safety-check-fails-not-proved": {
+   "kind": "REQUIREMENT",
+   "reference": "PROVE-2",
+   "sourcePath": "requirements/prove.md",
+   "note": "Checks prove-2-safety-check-fails-not-proved under PROVE-2"
+  },
+  "prove-2-no-bounds-before-certificate": {
+   "kind": "REQUIREMENT",
+   "reference": "PROVE-2",
+   "sourcePath": "requirements/prove.md",
+   "note": "Checks prove-2-no-bounds-before-certificate under PROVE-2"
+  },
+  "prove-3-replayed-fails": {
+   "kind": "REQUIREMENT",
+   "reference": "PROVE-3",
+   "sourcePath": "requirements/prove.md",
+   "note": "Checks prove-3-replayed-fails under PROVE-3"
+  },
+  "prove-3-engine-did-not-fail-not-confirmed": {
+   "kind": "REQUIREMENT",
+   "reference": "PROVE-3",
+   "sourcePath": "requirements/prove.md",
+   "note": "Checks prove-3-engine-did-not-fail-not-confirmed under PROVE-3"
+  },
+  "prove-3-no-run-within-depth": {
+   "kind": "REQUIREMENT",
+   "reference": "PROVE-3",
+   "sourcePath": "requirements/prove.md",
+   "note": "Checks prove-3-no-run-within-depth under PROVE-3"
+  },
+  "prove-4-budget-unknown": {
+   "kind": "REQUIREMENT",
+   "reference": "PROVE-4",
+   "sourcePath": "requirements/prove.md",
+   "note": "Checks prove-4-budget-unknown under PROVE-4"
+  },
+  "prove-4-budget-while-certifying-unknown": {
+   "kind": "REQUIREMENT",
+   "reference": "PROVE-4",
+   "sourcePath": "requirements/prove.md",
+   "note": "Checks prove-4-budget-while-certifying-unknown under PROVE-4"
+  },
+  "prove-4-error-stops": {
+   "kind": "REQUIREMENT",
+   "reference": "PROVE-4",
+   "sourcePath": "requirements/prove.md",
+   "note": "Checks prove-4-error-stops under PROVE-4"
+  },
+  "prove-4-error-while-replaying-stops": {
+   "kind": "REQUIREMENT",
+   "reference": "PROVE-4",
+   "sourcePath": "requirements/prove.md",
+   "note": "Checks prove-4-error-while-replaying-stops under PROVE-4"
+  },
+  "reject-idle": {
+   "kind": "REQUIREMENT",
+   "reference": "PROVE-1",
+   "sourcePath": "requirements/prove.md",
+   "note": "Checks reject-idle under PROVE-1"
+  },
+  "reject-running-searching": {
+   "kind": "REQUIREMENT",
+   "reference": "PROVE-4",
+   "sourcePath": "requirements/prove.md",
+   "note": "Checks reject-running-searching under PROVE-4"
+  },
+  "reject-running-certifying": {
+   "kind": "REQUIREMENT",
+   "reference": "PROVE-2",
+   "sourcePath": "requirements/prove.md",
+   "note": "Checks reject-running-certifying under PROVE-2"
+  },
+  "reject-running-bounding": {
+   "kind": "REQUIREMENT",
+   "reference": "PROVE-2",
+   "sourcePath": "requirements/prove.md",
+   "note": "Checks reject-running-bounding under PROVE-2"
+  },
+  "reject-running-replaying": {
+   "kind": "REQUIREMENT",
+   "reference": "PROVE-3",
+   "sourcePath": "requirements/prove.md",
+   "note": "Checks reject-running-replaying under PROVE-3"
+  },
+  "reject-proved": {
+   "kind": "REQUIREMENT",
+   "reference": "PROVE-2",
+   "sourcePath": "requirements/prove.md",
+   "note": "Checks reject-proved under PROVE-2"
+  },
+  "reject-fails": {
+   "kind": "REQUIREMENT",
+   "reference": "PROVE-3",
+   "sourcePath": "requirements/prove.md",
+   "note": "Checks reject-fails under PROVE-3"
+  },
+  "reject-notconfirmed": {
+   "kind": "REQUIREMENT",
+   "reference": "PROVE-3",
+   "sourcePath": "requirements/prove.md",
+   "note": "Checks reject-notconfirmed under PROVE-3"
+  },
+  "reject-beyonddepth": {
+   "kind": "REQUIREMENT",
+   "reference": "PROVE-3",
+   "sourcePath": "requirements/prove.md",
+   "note": "Checks reject-beyonddepth under PROVE-3"
+  },
+  "reject-notcertified": {
+   "kind": "REQUIREMENT",
+   "reference": "PROVE-2",
+   "sourcePath": "requirements/prove.md",
+   "note": "Checks reject-notcertified under PROVE-2"
+  },
+  "reject-unknown": {
+   "kind": "REQUIREMENT",
+   "reference": "PROVE-4",
+   "sourcePath": "requirements/prove.md",
+   "note": "Checks reject-unknown under PROVE-4"
+  },
+  "reject-notsupported": {
+   "kind": "REQUIREMENT",
+   "reference": "PROVE-1",
+   "sourcePath": "requirements/prove.md",
+   "note": "Checks reject-notsupported under PROVE-1"
+  },
+  "reject-failed": {
+   "kind": "REQUIREMENT",
+   "reference": "PROVE-4",
+   "sourcePath": "requirements/prove.md",
+   "note": "Checks reject-failed under PROVE-4"
+  },
+  "handle-running-bounding-error": {
+   "kind": "REQUIREMENT",
+   "reference": "PROVE-4",
+   "sourcePath": "requirements/prove.md",
+   "note": "Checks handle-running-bounding-error under PROVE-4"
+  },
+  "handle-running-searching-error": {
+   "kind": "REQUIREMENT",
+   "reference": "PROVE-4",
+   "sourcePath": "requirements/prove.md",
+   "note": "Checks handle-running-searching-error under PROVE-4"
+  }
+ }
+}

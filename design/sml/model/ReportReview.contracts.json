@@ -1,0 +1,398 @@
+{
+ "schema": "sml-logic-contract/0.1",
+ "model": "ReportReview",
+ "contracts": [
+  {
+   "id": "reportreview.accept",
+   "binding": {
+    "kind": "transition",
+    "transition": "Accept"
+   },
+   "summary": "Complete baseline leads to Ready",
+   "preconditions": [
+    "Complete baseline"
+   ],
+   "postconditions": [
+    "Baseline complete"
+   ],
+   "onFailure": "Stop comparison and report an error",
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "a16e443b6c531fe30c40ef9d080e33b65228a02d23d8a56474984c6467c44595",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Waiting"
+      ]
+     },
+     "target": [
+      "Ready"
+     ],
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "BASELINE"
+     },
+     "transitionKind": "external",
+     "priority": "normal",
+     "guardDigest": "d84594ee41383a77a6dc7a198ca70a95c11cc4e4f7c3c9e87e6f1387a74b05a9",
+     "actionDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "behaviorDigest": "9edcec0774c4de50222fff3b5715758ca8d3544e868e75bc5086642c58061d57"
+    }
+   }
+  },
+  {
+   "id": "reportreview.match",
+   "binding": {
+    "kind": "transition",
+    "transition": "Match"
+   },
+   "summary": "Ready and complete identical success leads to Passed",
+   "preconditions": [
+    "Ready and complete identical success"
+   ],
+   "postconditions": [
+    "Complete unchanged success"
+   ],
+   "onFailure": "Stop comparison and report an error",
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "a16e443b6c531fe30c40ef9d080e33b65228a02d23d8a56474984c6467c44595",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Ready"
+      ]
+     },
+     "target": [
+      "Passed"
+     ],
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "CURRENT"
+     },
+     "transitionKind": "external",
+     "priority": "normal",
+     "guardDigest": "e29783b65312909b3c38975d05ccdd167c4d2b0ede993342ab81d2c9713ca606",
+     "actionDigest": "7ffed41f58b9dc6ffa1b6cb4cf5271d43e802ee11ac7ae510a3ed971cc8651ea",
+     "behaviorDigest": "33132af4b579742d6eb1fc287f37312b66354872b6bedc45df89f7c7c0bdc699"
+    }
+   }
+  },
+  {
+   "id": "reportreview.newviolation",
+   "binding": {
+    "kind": "transition",
+    "transition": "NewViolation"
+   },
+   "summary": "Invalid and violation leads to Failed",
+   "preconditions": [
+    "Invalid and violation"
+   ],
+   "postconditions": [
+    "Current violation"
+   ],
+   "onFailure": "Stop comparison and report an error",
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "a16e443b6c531fe30c40ef9d080e33b65228a02d23d8a56474984c6467c44595",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Invalid"
+      ]
+     },
+     "target": [
+      "Failed"
+     ],
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "CURRENT"
+     },
+     "transitionKind": "external",
+     "priority": "normal",
+     "guardDigest": "72572fa2ffadd9b913d583b4932081e5d2dfcddf3047f5359cc2306c797f93a1",
+     "actionDigest": "6dd156574d2ec2e6a3220ee343025cf3bdea165b34b0ec8a8b3c8a783a669285",
+     "behaviorDigest": "67a83e4eaac56b6a8349032ff352608aec63da442b82e4a12bbda5366da9b52c"
+    }
+   }
+  },
+  {
+   "id": "reportreview.nobaseline",
+   "binding": {
+    "kind": "transition",
+    "transition": "NoBaseline"
+   },
+   "summary": "Invalid without current violation leads to Blocked",
+   "preconditions": [
+    "Invalid without current violation"
+   ],
+   "postconditions": [
+    "Review required"
+   ],
+   "onFailure": "Stop comparison and report an error",
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "a16e443b6c531fe30c40ef9d080e33b65228a02d23d8a56474984c6467c44595",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Invalid"
+      ]
+     },
+     "target": [
+      "Blocked"
+     ],
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "CURRENT"
+     },
+     "transitionKind": "external",
+     "priority": "normal",
+     "guardDigest": "a3b6406a890afd5e7002cc94c63157928c0e515fa3e0b3544b5dbb782000d50e",
+     "actionDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "behaviorDigest": "9df2bc0a3a512d081c8d0081801c1ba8ebc57b74ce5135a1ad5753a30e063875"
+    }
+   }
+  },
+  {
+   "id": "reportreview.reject",
+   "binding": {
+    "kind": "transition",
+    "transition": "Reject"
+   },
+   "summary": "Incomplete baseline leads to Invalid",
+   "preconditions": [
+    "Incomplete baseline"
+   ],
+   "postconditions": [
+    "Baseline incomplete"
+   ],
+   "onFailure": "Stop comparison and report an error",
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "a16e443b6c531fe30c40ef9d080e33b65228a02d23d8a56474984c6467c44595",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Waiting"
+      ]
+     },
+     "target": [
+      "Invalid"
+     ],
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "BASELINE"
+     },
+     "transitionKind": "external",
+     "priority": "normal",
+     "guardDigest": "43410a775526afae3aef5eb18bb8ad16c994739d502f53bd7527f322738b9347",
+     "actionDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "behaviorDigest": "825e9f4a22796d4534efb5c6d35d6a452c2afecf7a760c57efff68bf7d055718"
+    }
+   }
+  },
+  {
+   "id": "reportreview.review",
+   "binding": {
+    "kind": "transition",
+    "transition": "Review"
+   },
+   "summary": "Ready without violation but changed or incomplete leads to Blocked",
+   "preconditions": [
+    "Ready without violation but changed or incomplete"
+   ],
+   "postconditions": [
+    "Review required"
+   ],
+   "onFailure": "Stop comparison and report an error",
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "a16e443b6c531fe30c40ef9d080e33b65228a02d23d8a56474984c6467c44595",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Ready"
+      ]
+     },
+     "target": [
+      "Blocked"
+     ],
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "CURRENT"
+     },
+     "transitionKind": "external",
+     "priority": "normal",
+     "guardDigest": "7467d878007f11862ccb847cabfd872f50afda1a20824fe786dba949f282f882",
+     "actionDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "behaviorDigest": "f4f83d403ba7bbff5bd93c88418fb61197ff29e19e9b2f55d031df4ede08e694"
+    }
+   }
+  },
+  {
+   "id": "reportreview.violation",
+   "binding": {
+    "kind": "transition",
+    "transition": "Violation"
+   },
+   "summary": "Ready and violation leads to Failed",
+   "preconditions": [
+    "Ready and violation"
+   ],
+   "postconditions": [
+    "Current violation"
+   ],
+   "onFailure": "Stop comparison and report an error",
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "a16e443b6c531fe30c40ef9d080e33b65228a02d23d8a56474984c6467c44595",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Ready"
+      ]
+     },
+     "target": [
+      "Failed"
+     ],
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "CURRENT"
+     },
+     "transitionKind": "external",
+     "priority": "normal",
+     "guardDigest": "72572fa2ffadd9b913d583b4932081e5d2dfcddf3047f5359cc2306c797f93a1",
+     "actionDigest": "6dd156574d2ec2e6a3220ee343025cf3bdea165b34b0ec8a8b3c8a783a669285",
+     "behaviorDigest": "609d8811c47553a92c3b23b489b8b247f7ffbd4d6753c80e9743a92588fb63e4"
+    }
+   }
+  }
+ ],
+ "rejects": [
+  {
+   "id": "reject.waiting",
+   "state": "Waiting",
+   "triggers": [
+    "CURRENT"
+   ],
+   "reason": "Baseline required first"
+  },
+  {
+   "id": "reject.ready",
+   "state": "Ready",
+   "triggers": [
+    "BASELINE"
+   ],
+   "reason": "Baseline already accepted"
+  },
+  {
+   "id": "reject.invalid",
+   "state": "Invalid",
+   "triggers": [
+    "BASELINE"
+   ],
+   "reason": "Baseline already assessed"
+  },
+  {
+   "id": "reject.passed",
+   "state": "Passed",
+   "triggers": [
+    "BASELINE",
+    "CURRENT"
+   ],
+   "reason": "Review is final"
+  },
+  {
+   "id": "reject.failed",
+   "state": "Failed",
+   "triggers": [
+    "BASELINE",
+    "CURRENT"
+   ],
+   "reason": "Review is final"
+  },
+  {
+   "id": "reject.blocked",
+   "state": "Blocked",
+   "triggers": [
+    "BASELINE",
+    "CURRENT"
+   ],
+   "reason": "Review is final"
+  }
+ ],
+ "basis": {
+  "path": "requirements/report-review.md",
+  "reference": "REVIEW-1"
+ },
+ "glossary": {
+  "states": {
+   "Waiting": {
+    "meaning": "Expect the baseline",
+    "words": [
+     "waiting"
+    ]
+   },
+   "Ready": {
+    "meaning": "Baseline complete",
+    "words": [
+     "ready"
+    ]
+   },
+   "Invalid": {
+    "meaning": "Baseline incomplete",
+    "words": [
+     "invalid"
+    ]
+   },
+   "Passed": {
+    "meaning": "Complete unchanged success",
+    "words": [
+     "passed"
+    ]
+   },
+   "Failed": {
+    "meaning": "Current violation",
+    "words": [
+     "failed"
+    ]
+   },
+   "Blocked": {
+    "meaning": "Review required",
+    "words": [
+     "blocked"
+    ]
+   }
+  },
+  "events": {
+   "BASELINE": {
+    "meaning": "Load reference verdict",
+    "words": [
+     "baseline"
+    ]
+   },
+   "CURRENT": {
+    "meaning": "Compare current verdict",
+    "words": [
+     "current"
+    ]
+   }
+  },
+  "values": {
+   "exitCode": {
+    "meaning": "CLI process status",
+    "words": [
+     "exitcode"
+    ]
+   }
+  }
+ }
+}

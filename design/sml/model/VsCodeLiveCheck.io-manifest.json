@@ -1,0 +1,19 @@
+{
+ "schema": "sml-io-manifest/2",
+ "model": "VsCodeLiveCheck",
+ "completenessClaim": "NONE",
+ "entries": [
+  {
+   "ioId": "vscodelivecheck.out.checking",
+   "kind": "OUTPUT_SIGNAL",
+   "name": "checking",
+   "bindings": [
+    {
+     "actionRef": "var:checking"
+    }
+   ],
+   "provenance": "MODEL_DERIVED",
+   "notes": "editors/vscode-stateprove/vscode-live-check.cjs — Tracks outstanding diagnostics until current result or cancellation."
+  }
+ ]
+}

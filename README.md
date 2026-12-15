@@ -1,0 +1,51 @@
+# Stateprove
+
+**日本語** · [English](README.en.md)　｜　[使い方](docs/index.md) · [CLI](docs/cli.md) · [CI](docs/ci.md)
+
+Stateprove は、XState や独自のDSL（DPP）で書いた状態遷移を検証する JavaScript ツールです。条件を破るイベント列を見つけ、対応するモデルでは、何回操作しても条件が保たれることを証明できます。
+
+**在庫が3個のとき、4回目の注文を受け付けてしまわないか？** 同梱の例では、在庫が 0 のときも注文を受け付けるため、次の反例が見つかります。
+
+```text
+在庫 3 ── TAKE → 2 ── TAKE → 1 ── TAKE → 0 ── TAKE → −1  ✗
+```
+
+[ブラウザで試す](docs/index.md#ブラウザで試す) · [既存プロジェクトに導入する](docs/install.md) · [XState の対応範囲](docs/compatibility.md)
+
+**実行前の注意**　TypeScript の静的解析には `ts` を使います。`verify`、`v6`、実機再生はプロジェクトのコードを実行するため、信頼できる入力に限定してください。
+
+## 初めての導入
+
+Node.js 22 と npm を使います。[配布ファイルをお持ちの方はこちら](packages/cli/README.md#日本語)。
+
+```sh
+git clone https://github.com/hakura040/stateprove.git
+cd stateprove
+npm ci
+```
+
+## 反例を見つけて直す
+
+まず[バグのある在庫モデル](examples/ts/stock-bug.ts)を検証します。
+
+```sh
+node packages/cli/bin/stateprove.cjs ts examples/ts/stock-bug.ts
+```
+
+結果は **FAILS**（終了1）です。`replay` に4回の `TAKE` が並びます。注文を受け付ける条件を `units >= 0` から `units > 0` に変えた[修正版](examples/ts/stock.ts)を検証します。
+
+```sh
+node packages/cli/bin/stateprove.cjs ts examples/ts/stock.ts
+```
+
+**PROVED**（終了0）なら、このモデルでは在庫が負にならないことが証明できました。**UNKNOWN** は未解決です。[結果の読み方](docs/compatibility.md)
+
+## 自分のモデルで使う
+
+| やりたいこと | 次に読むページ |
+|---|---|
+| XState のマシンを検証する | [v5 の実機再生](docs/xstate-v5.md) · [v6 ベータ版の探索](docs/xstate-v6.md) · [TypeScript の静的証明](docs/typescript-v6.md) |
+| 条件を書いて二重課金を防ぐ | [DPP のチュートリアル](docs/first-proof.md) |
+| 検証漏れや仕様変更を検出する | [CI の設定と結果比較](docs/ci.md) |
+
+[すべてのガイド](docs/index.md) · [開発者向け資料](CONTRIBUTING.md) · [MIT](LICENSE-MIT) / [Apache-2.0](LICENSE-APACHE)

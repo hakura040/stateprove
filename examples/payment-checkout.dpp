@@ -1,0 +1,75 @@
+// Practical Web Example: Idempotent Payment Checkout State Machine
+// Proves that a customer is charged at most once and retries never exceed 3.
+language dpp 1.0;
+
+model PaymentCheckout {
+  input cardValid: bool = true;
+  var attempts: int = 0;
+  var charged: bool = false;
+  var chargeCount: int = 0;
+  const MaxRetries: int = 3;
+  const GatewayTimeout: duration = 5s;
+
+  event SUBMIT;
+  event GATEWAY_OK;
+  event GATEWAY_FAIL;
+  event CANCEL;
+  event REFUND;
+
+  initial Checkout;
+  state Checkout {
+    initial Cart;
+    invariant attempts >= 0 AND attempts <= MaxRetries AND chargeCount >= 0 AND chargeCount <= 1;
+
+    state Cart {
+      invariant NOT charged AND chargeCount == 0;
+    }
+
+    state Authorizing {
+      timer gatewayDeadline;
+      entry { start Checkout.Authorizing.gatewayDeadline for GatewayTimeout; }
+      exit { cancel Checkout.Authorizing.gatewayDeadline; }
+      invariant NOT charged AND chargeCount == 0;
+    }
+
+    state Paid {
+      invariant charged AND chargeCount == 1;
+    }
+
+    state Failed {
+      invariant NOT charged AND chargeCount == 0;
+    }
+
+    state Refunded {
+      invariant NOT charged AND chargeCount == 1;
+    }
+  }
+
+  transition SubmitOrder from Checkout.Cart on SUBMIT external to Checkout.Authorizing priority normal {
+    guard cardValid AND attempts < MaxRetries;
+    action { attempts = attempts + 1; }
+  }
+
+  transition ChargeSucceeded from Checkout.Authorizing on GATEWAY_OK external to Checkout.Paid priority high {
+    action {
+      charged = true;
+      chargeCount = chargeCount + 1;
+    }
+  }
+
+  transition ChargeRetry from Checkout.Authorizing on GATEWAY_FAIL external to Checkout.Cart priority normal {
+    guard attempts < MaxRetries;
+  }
+
+  transition ChargeExhausted from Checkout.Authorizing on GATEWAY_FAIL external to Checkout.Failed priority normal {
+    guard attempts >= MaxRetries;
+  }
+
+  transition GatewayTimedOut from Checkout.Authorizing on timeout(Checkout.Authorizing.gatewayDeadline) external to Checkout.Failed priority interrupt { }
+
+  transition CancelCart from Checkout.Cart on CANCEL external to Checkout.Failed priority high { }
+
+  transition RefundPaid from Checkout.Paid on REFUND external to Checkout.Refunded priority normal {
+    action { charged = false; }
+  }
+}

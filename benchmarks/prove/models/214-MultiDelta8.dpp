@@ -1,0 +1,322 @@
+language dpp 1.0;
+model MultiDelta8 {
+  var retries: int = 0;
+  const MaxRetries: int = 3;
+  const TxDur: duration = 500ms;
+  const AckDur: duration = 1s;
+  event SEND; event SENT; event ACK; event NEXT; event RESET;
+  initial Alpha;
+  state Alpha {
+    initial Idle;
+    invariant retries >= 0 AND retries <= MaxRetries;
+    state Idle {}
+    state Sending {
+      timer txTimer;
+      entry { start Alpha.Sending.txTimer for TxDur; }
+      exit { cancel Alpha.Sending.txTimer; }
+    }
+    state Waiting {
+      timer ackTimer;
+      entry { start Alpha.Waiting.ackTimer for AckDur; }
+      exit { cancel Alpha.Waiting.ackTimer; }
+    }
+    state Done {}
+  }
+  state Beta {
+    initial Idle;
+    invariant retries >= 0 AND retries <= MaxRetries;
+    state Idle {}
+    state Sending {
+      timer txTimer;
+      entry { start Beta.Sending.txTimer for TxDur; }
+      exit { cancel Beta.Sending.txTimer; }
+    }
+    state Waiting {
+      timer ackTimer;
+      entry { start Beta.Waiting.ackTimer for AckDur; }
+      exit { cancel Beta.Waiting.ackTimer; }
+    }
+    state Done {}
+  }
+  state Gamma {
+    initial Idle;
+    invariant retries >= 0 AND retries <= MaxRetries;
+    state Idle {}
+    state Sending {
+      timer txTimer;
+      entry { start Gamma.Sending.txTimer for TxDur; }
+      exit { cancel Gamma.Sending.txTimer; }
+    }
+    state Waiting {
+      timer ackTimer;
+      entry { start Gamma.Waiting.ackTimer for AckDur; }
+      exit { cancel Gamma.Waiting.ackTimer; }
+    }
+    state Done {}
+  }
+  state Delta {
+    initial Idle;
+    invariant retries >= 0 AND retries <= MaxRetries;
+    state Idle {}
+    state Sending {
+      timer txTimer;
+      entry { start Delta.Sending.txTimer for TxDur; }
+      exit { cancel Delta.Sending.txTimer; }
+    }
+    state Waiting {
+      timer ackTimer;
+      entry { start Delta.Waiting.ackTimer for AckDur; }
+      exit { cancel Delta.Waiting.ackTimer; }
+    }
+    state Done {}
+  }
+  state Epsilon {
+    initial Idle;
+    invariant retries >= 0 AND retries <= MaxRetries;
+    state Idle {}
+    state Sending {
+      timer txTimer;
+      entry { start Epsilon.Sending.txTimer for TxDur; }
+      exit { cancel Epsilon.Sending.txTimer; }
+    }
+    state Waiting {
+      timer ackTimer;
+      entry { start Epsilon.Waiting.ackTimer for AckDur; }
+      exit { cancel Epsilon.Waiting.ackTimer; }
+    }
+    state Done {}
+  }
+  state Zeta {
+    initial Idle;
+    invariant retries >= 0 AND retries <= MaxRetries;
+    state Idle {}
+    state Sending {
+      timer txTimer;
+      entry { start Zeta.Sending.txTimer for TxDur; }
+      exit { cancel Zeta.Sending.txTimer; }
+    }
+    state Waiting {
+      timer ackTimer;
+      entry { start Zeta.Waiting.ackTimer for AckDur; }
+      exit { cancel Zeta.Waiting.ackTimer; }
+    }
+    state Done {}
+  }
+  state Eta {
+    initial Idle;
+    invariant retries >= 0 AND retries <= MaxRetries;
+    state Idle {}
+    state Sending {
+      timer txTimer;
+      entry { start Eta.Sending.txTimer for TxDur; }
+      exit { cancel Eta.Sending.txTimer; }
+    }
+    state Waiting {
+      timer ackTimer;
+      entry { start Eta.Waiting.ackTimer for AckDur; }
+      exit { cancel Eta.Waiting.ackTimer; }
+    }
+    state Done {}
+  }
+  state Theta {
+    initial Idle;
+    invariant retries >= 0 AND retries <= MaxRetries;
+    state Idle {}
+    state Sending {
+      timer txTimer;
+      entry { start Theta.Sending.txTimer for TxDur; }
+      exit { cancel Theta.Sending.txTimer; }
+    }
+    state Waiting {
+      timer ackTimer;
+      entry { start Theta.Waiting.ackTimer for AckDur; }
+      exit { cancel Theta.Waiting.ackTimer; }
+    }
+    state Done {}
+  }
+  state Iota {
+    initial Idle;
+    invariant retries >= 0 AND retries <= MaxRetries;
+    state Idle {}
+    state Sending {
+      timer txTimer;
+      entry { start Iota.Sending.txTimer for TxDur; }
+      exit { cancel Iota.Sending.txTimer; }
+    }
+    state Waiting {
+      timer ackTimer;
+      entry { start Iota.Waiting.ackTimer for AckDur; }
+      exit { cancel Iota.Waiting.ackTimer; }
+    }
+    state Done {}
+  }
+  state Kappa {
+    initial Idle;
+    invariant retries >= 0 AND retries <= MaxRetries;
+    state Idle {}
+    state Sending {
+      timer txTimer;
+      entry { start Kappa.Sending.txTimer for TxDur; }
+      exit { cancel Kappa.Sending.txTimer; }
+    }
+    state Waiting {
+      timer ackTimer;
+      entry { start Kappa.Waiting.ackTimer for AckDur; }
+      exit { cancel Kappa.Waiting.ackTimer; }
+    }
+    state Done {}
+  }
+  state Lambda {
+    initial Idle;
+    invariant retries >= 0 AND retries <= MaxRetries;
+    state Idle {}
+    state Sending {
+      timer txTimer;
+      entry { start Lambda.Sending.txTimer for TxDur; }
+      exit { cancel Lambda.Sending.txTimer; }
+    }
+    state Waiting {
+      timer ackTimer;
+      entry { start Lambda.Waiting.ackTimer for AckDur; }
+      exit { cancel Lambda.Waiting.ackTimer; }
+    }
+    state Done {}
+  }
+  state Mu {
+    initial Idle;
+    invariant retries >= 0 AND retries <= MaxRetries;
+    state Idle {}
+    state Sending {
+      timer txTimer;
+      entry { start Mu.Sending.txTimer for TxDur; }
+      exit { cancel Mu.Sending.txTimer; }
+    }
+    state Waiting {
+      timer ackTimer;
+      entry { start Mu.Waiting.ackTimer for AckDur; }
+      exit { cancel Mu.Waiting.ackTimer; }
+    }
+    state Done {}
+  }
+  transition Alpha_Start from Alpha.Idle on SEND external to Alpha.Sending priority normal { action { retries = 0; } }
+  transition Alpha_Sent from Alpha.Sending on SENT external to Alpha.Waiting priority normal {}
+  transition Alpha_TxTo from Alpha.Sending on timeout(Alpha.Sending.txTimer) external to Alpha.Idle priority normal { action { retries = 0; } }
+  transition Alpha_Ack from Alpha.Waiting on ACK external to Alpha.Done priority normal { action { retries = 0; } }
+  transition Alpha_Retry from Alpha.Waiting on timeout(Alpha.Waiting.ackTimer) external to Alpha.Waiting priority normal {
+    guard retries < MaxRetries;
+    action { retries = retries + 1; }
+  }
+  transition Alpha_GiveUp from Alpha.Waiting on timeout(Alpha.Waiting.ackTimer) external to Alpha.Idle priority low { action { retries = 0; } }
+  transition Alpha_Next from Alpha.Done on NEXT external to Beta.Idle priority normal { action { retries = 0; } }
+  transition Beta_Start from Beta.Idle on SEND external to Beta.Sending priority normal { action { retries = 0; } }
+  transition Beta_Sent from Beta.Sending on SENT external to Beta.Waiting priority normal {}
+  transition Beta_TxTo from Beta.Sending on timeout(Beta.Sending.txTimer) external to Beta.Idle priority normal { action { retries = 0; } }
+  transition Beta_Ack from Beta.Waiting on ACK external to Beta.Done priority normal { action { retries = 0; } }
+  transition Beta_Retry from Beta.Waiting on timeout(Beta.Waiting.ackTimer) external to Beta.Waiting priority normal {
+    guard retries < MaxRetries;
+    action { retries = retries + 1; }
+  }
+  transition Beta_GiveUp from Beta.Waiting on timeout(Beta.Waiting.ackTimer) external to Beta.Idle priority low { action { retries = 0; } }
+  transition Beta_Next from Beta.Done on NEXT external to Gamma.Idle priority normal { action { retries = 0; } }
+  transition Gamma_Start from Gamma.Idle on SEND external to Gamma.Sending priority normal { action { retries = 0; } }
+  transition Gamma_Sent from Gamma.Sending on SENT external to Gamma.Waiting priority normal {}
+  transition Gamma_TxTo from Gamma.Sending on timeout(Gamma.Sending.txTimer) external to Gamma.Idle priority normal { action { retries = 0; } }
+  transition Gamma_Ack from Gamma.Waiting on ACK external to Gamma.Done priority normal { action { retries = 0; } }
+  transition Gamma_Retry from Gamma.Waiting on timeout(Gamma.Waiting.ackTimer) external to Gamma.Waiting priority normal {
+    guard retries < MaxRetries;
+    action { retries = retries + 1; }
+  }
+  transition Gamma_GiveUp from Gamma.Waiting on timeout(Gamma.Waiting.ackTimer) external to Gamma.Idle priority low { action { retries = 0; } }
+  transition Gamma_Next from Gamma.Done on NEXT external to Delta.Idle priority normal { action { retries = 0; } }
+  transition Delta_Start from Delta.Idle on SEND external to Delta.Sending priority normal { action { retries = 0; } }
+  transition Delta_Sent from Delta.Sending on SENT external to Delta.Waiting priority normal {}
+  transition Delta_TxTo from Delta.Sending on timeout(Delta.Sending.txTimer) external to Delta.Idle priority normal { action { retries = 0; } }
+  transition Delta_Ack from Delta.Waiting on ACK external to Delta.Done priority normal { action { retries = 0; } }
+  transition Delta_Retry from Delta.Waiting on timeout(Delta.Waiting.ackTimer) external to Delta.Waiting priority normal {
+    guard retries < MaxRetries;
+    action { retries = retries + 1; }
+  }
+  transition Delta_GiveUp from Delta.Waiting on timeout(Delta.Waiting.ackTimer) external to Delta.Idle priority low { action { retries = 0; } }
+  transition Delta_Next from Delta.Done on NEXT external to Epsilon.Idle priority normal { action { retries = 0; } }
+  transition Epsilon_Start from Epsilon.Idle on SEND external to Epsilon.Sending priority normal { action { retries = 0; } }
+  transition Epsilon_Sent from Epsilon.Sending on SENT external to Epsilon.Waiting priority normal {}
+  transition Epsilon_TxTo from Epsilon.Sending on timeout(Epsilon.Sending.txTimer) external to Epsilon.Idle priority normal { action { retries = 0; } }
+  transition Epsilon_Ack from Epsilon.Waiting on ACK external to Epsilon.Done priority normal { action { retries = 0; } }
+  transition Epsilon_Retry from Epsilon.Waiting on timeout(Epsilon.Waiting.ackTimer) external to Epsilon.Waiting priority normal {
+    guard retries < MaxRetries;
+    action { retries = retries + 1; }
+  }
+  transition Epsilon_GiveUp from Epsilon.Waiting on timeout(Epsilon.Waiting.ackTimer) external to Epsilon.Idle priority low { action { retries = 0; } }
+  transition Epsilon_Next from Epsilon.Done on NEXT external to Zeta.Idle priority normal { action { retries = 0; } }
+  transition Zeta_Start from Zeta.Idle on SEND external to Zeta.Sending priority normal { action { retries = 0; } }
+  transition Zeta_Sent from Zeta.Sending on SENT external to Zeta.Waiting priority normal {}
+  transition Zeta_TxTo from Zeta.Sending on timeout(Zeta.Sending.txTimer) external to Zeta.Idle priority normal { action { retries = 0; } }
+  transition Zeta_Ack from Zeta.Waiting on ACK external to Zeta.Done priority normal { action { retries = 0; } }
+  transition Zeta_Retry from Zeta.Waiting on timeout(Zeta.Waiting.ackTimer) external to Zeta.Waiting priority normal {
+    guard retries < MaxRetries;
+    action { retries = retries + 1; }
+  }
+  transition Zeta_GiveUp from Zeta.Waiting on timeout(Zeta.Waiting.ackTimer) external to Zeta.Idle priority low { action { retries = 0; } }
+  transition Zeta_Next from Zeta.Done on NEXT external to Eta.Idle priority normal { action { retries = 0; } }
+  transition Eta_Start from Eta.Idle on SEND external to Eta.Sending priority normal { action { retries = 0; } }
+  transition Eta_Sent from Eta.Sending on SENT external to Eta.Waiting priority normal {}
+  transition Eta_TxTo from Eta.Sending on timeout(Eta.Sending.txTimer) external to Eta.Idle priority normal { action { retries = 0; } }
+  transition Eta_Ack from Eta.Waiting on ACK external to Eta.Done priority normal { action { retries = 0; } }
+  transition Eta_Retry from Eta.Waiting on timeout(Eta.Waiting.ackTimer) external to Eta.Waiting priority normal {
+    guard retries < MaxRetries;
+    action { retries = retries + 1; }
+  }
+  transition Eta_GiveUp from Eta.Waiting on timeout(Eta.Waiting.ackTimer) external to Eta.Idle priority low { action { retries = 0; } }
+  transition Eta_Next from Eta.Done on NEXT external to Theta.Idle priority normal { action { retries = 0; } }
+  transition Theta_Start from Theta.Idle on SEND external to Theta.Sending priority normal { action { retries = 0; } }
+  transition Theta_Sent from Theta.Sending on SENT external to Theta.Waiting priority normal {}
+  transition Theta_TxTo from Theta.Sending on timeout(Theta.Sending.txTimer) external to Theta.Idle priority normal { action { retries = 0; } }
+  transition Theta_Ack from Theta.Waiting on ACK external to Theta.Done priority normal { action { retries = 0; } }
+  transition Theta_Retry from Theta.Waiting on timeout(Theta.Waiting.ackTimer) external to Theta.Waiting priority normal {
+    guard retries < MaxRetries;
+    action { retries = retries + 1; }
+  }
+  transition Theta_GiveUp from Theta.Waiting on timeout(Theta.Waiting.ackTimer) external to Theta.Idle priority low { action { retries = 0; } }
+  transition Theta_Next from Theta.Done on NEXT external to Iota.Idle priority normal { action { retries = 0; } }
+  transition Iota_Start from Iota.Idle on SEND external to Iota.Sending priority normal { action { retries = 0; } }
+  transition Iota_Sent from Iota.Sending on SENT external to Iota.Waiting priority normal {}
+  transition Iota_TxTo from Iota.Sending on timeout(Iota.Sending.txTimer) external to Iota.Idle priority normal { action { retries = 0; } }
+  transition Iota_Ack from Iota.Waiting on ACK external to Iota.Done priority normal { action { retries = 0; } }
+  transition Iota_Retry from Iota.Waiting on timeout(Iota.Waiting.ackTimer) external to Iota.Waiting priority normal {
+    guard retries < MaxRetries;
+    action { retries = retries + 1; }
+  }
+  transition Iota_GiveUp from Iota.Waiting on timeout(Iota.Waiting.ackTimer) external to Iota.Idle priority low { action { retries = 0; } }
+  transition Iota_Next from Iota.Done on NEXT external to Kappa.Idle priority normal { action { retries = 0; } }
+  transition Kappa_Start from Kappa.Idle on SEND external to Kappa.Sending priority normal { action { retries = 0; } }
+  transition Kappa_Sent from Kappa.Sending on SENT external to Kappa.Waiting priority normal {}
+  transition Kappa_TxTo from Kappa.Sending on timeout(Kappa.Sending.txTimer) external to Kappa.Idle priority normal { action { retries = 0; } }
+  transition Kappa_Ack from Kappa.Waiting on ACK external to Kappa.Done priority normal { action { retries = 0; } }
+  transition Kappa_Retry from Kappa.Waiting on timeout(Kappa.Waiting.ackTimer) external to Kappa.Waiting priority normal {
+    guard retries < MaxRetries;
+    action { retries = retries + 1; }
+  }
+  transition Kappa_GiveUp from Kappa.Waiting on timeout(Kappa.Waiting.ackTimer) external to Kappa.Idle priority low { action { retries = 0; } }
+  transition Kappa_Next from Kappa.Done on NEXT external to Lambda.Idle priority normal { action { retries = 0; } }
+  transition Lambda_Start from Lambda.Idle on SEND external to Lambda.Sending priority normal { action { retries = 0; } }
+  transition Lambda_Sent from Lambda.Sending on SENT external to Lambda.Waiting priority normal {}
+  transition Lambda_TxTo from Lambda.Sending on timeout(Lambda.Sending.txTimer) external to Lambda.Idle priority normal { action { retries = 0; } }
+  transition Lambda_Ack from Lambda.Waiting on ACK external to Lambda.Done priority normal { action { retries = 0; } }
+  transition Lambda_Retry from Lambda.Waiting on timeout(Lambda.Waiting.ackTimer) external to Lambda.Waiting priority normal {
+    guard retries < MaxRetries;
+    action { retries = retries + 1; }
+  }
+  transition Lambda_GiveUp from Lambda.Waiting on timeout(Lambda.Waiting.ackTimer) external to Lambda.Idle priority low { action { retries = 0; } }
+  transition Lambda_Next from Lambda.Done on NEXT external to Mu.Idle priority normal { action { retries = 0; } }
+  transition Mu_Start from Mu.Idle on SEND external to Mu.Sending priority normal { action { retries = 0; } }
+  transition Mu_Sent from Mu.Sending on SENT external to Mu.Waiting priority normal {}
+  transition Mu_TxTo from Mu.Sending on timeout(Mu.Sending.txTimer) external to Mu.Idle priority normal { action { retries = 0; } }
+  transition Mu_Ack from Mu.Waiting on ACK external to Mu.Done priority normal { action { retries = 0; } }
+  transition Mu_Retry from Mu.Waiting on timeout(Mu.Waiting.ackTimer) external to Mu.Waiting priority normal {
+    guard retries < MaxRetries;
+    action { retries = retries + 1; }
+  }
+  transition Mu_GiveUp from Mu.Waiting on timeout(Mu.Waiting.ackTimer) external to Mu.Idle priority low { action { retries = 0; } }
+  transition Mu_Next from Mu.Done on NEXT external to Alpha.Idle priority normal { action { retries = 0; } }
+  transition AbortAll from * on RESET external to Alpha.Idle priority interrupt { action { retries = 0; } }
+}

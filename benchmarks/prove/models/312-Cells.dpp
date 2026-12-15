@@ -1,0 +1,15 @@
+language dpp 1.0;
+
+
+model Cells {
+  input level: int = 0;
+  event GO;
+  initial A;
+  state A {}
+  state B {}
+  state C {}
+  transition ALow from A on GO external to B priority normal { guard level < 3; }
+  transition AHigh from A on GO external to C priority normal { guard level >= 3; }
+  transition BOne from B on GO external to A priority normal { guard level > 1; }
+  transition BTwo from B on GO external to C priority normal { guard level > 4; }
+}

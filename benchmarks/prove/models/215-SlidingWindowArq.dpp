@@ -1,0 +1,121 @@
+language dpp 1.0;
+
+model SlidingWindowArq {
+  var sendBase: int = 0;
+  var nextSeq: int = 0;
+  var retransCount: int = 0;
+  var totalAcked: int = 0;
+
+  const WindowSize: int = 8;
+  const MaxRetrans: int = 5;
+  const RtoDur: duration = 200ms;
+  const IdleDur: duration = 5s;
+
+  event OPEN;
+  event SEND;
+  event ACK(ackNum: int);
+  event CLOSE;
+
+  initial Idle;
+
+  state Idle {
+    invariant sendBase == 0 AND nextSeq == 0 AND retransCount == 0;
+    entry { sendBase = 0; nextSeq = 0; retransCount = 0; }
+  }
+
+  state Active {
+    initial Ready;
+    invariant sendBase >= 0 AND nextSeq >= sendBase AND nextSeq - sendBase <= WindowSize AND retransCount >= 0 AND retransCount <= MaxRetrans;
+
+    state Ready {
+      timer idleTimer;
+      invariant nextSeq - sendBase < WindowSize;
+      entry { start Active.Ready.idleTimer for IdleDur; }
+      exit { cancel Active.Ready.idleTimer; }
+    }
+
+    state InFlight {
+      timer rtoTimer;
+      invariant nextSeq > sendBase AND nextSeq - sendBase < WindowSize;
+      entry { start Active.InFlight.rtoTimer for RtoDur; }
+      exit { cancel Active.InFlight.rtoTimer; }
+    }
+
+    state WindowFull {
+      timer fullRtoTimer;
+      invariant nextSeq - sendBase == WindowSize;
+      entry { start Active.WindowFull.fullRtoTimer for RtoDur; }
+      exit { cancel Active.WindowFull.fullRtoTimer; }
+    }
+  }
+
+  state LinkFailed {
+    entry { retransCount = 0; }
+  }
+
+  transition OpenLink from Idle on OPEN external to Active.Ready priority normal {}
+
+  transition SendFirst from Active.Ready on SEND external to Active.InFlight priority normal {
+    guard nextSeq == sendBase;
+    action { nextSeq = nextSeq + 1; }
+  }
+
+  transition SendMore from Active.InFlight on SEND internal priority normal {
+    guard nextSeq - sendBase + 1 < WindowSize;
+    action { nextSeq = nextSeq + 1; }
+  }
+  transition SendFill from Active.InFlight on SEND external to Active.WindowFull priority normal {
+    guard nextSeq - sendBase + 1 == WindowSize;
+    action { nextSeq = nextSeq + 1; }
+  }
+
+  transition AckAllInFlight from Active.InFlight on ACK external to Active.Ready priority normal {
+    guard ackNum == nextSeq;
+    action {
+      totalAcked = totalAcked + (ackNum - sendBase);
+      sendBase = ackNum;
+      retransCount = 0;
+    }
+  }
+  transition AckPartialInFlight from Active.InFlight on ACK external to Active.InFlight priority normal {
+    guard ackNum > sendBase AND ackNum < nextSeq;
+    action {
+      totalAcked = totalAcked + (ackNum - sendBase);
+      sendBase = ackNum;
+      retransCount = 0;
+    }
+  }
+
+  transition AckAllFull from Active.WindowFull on ACK external to Active.Ready priority normal {
+    guard ackNum == nextSeq;
+    action {
+      totalAcked = totalAcked + (ackNum - sendBase);
+      sendBase = ackNum;
+      retransCount = 0;
+    }
+  }
+  transition AckPartialFull from Active.WindowFull on ACK external to Active.InFlight priority normal {
+    guard ackNum > sendBase AND ackNum < nextSeq;
+    action {
+      totalAcked = totalAcked + (ackNum - sendBase);
+      sendBase = ackNum;
+      retransCount = 0;
+    }
+  }
+
+  transition RtoRetryInFlight from Active.InFlight on timeout(Active.InFlight.rtoTimer) external to Active.InFlight priority normal {
+    guard retransCount < MaxRetrans;
+    action { retransCount = retransCount + 1; }
+  }
+  transition RtoFailInFlight from Active.InFlight on timeout(Active.InFlight.rtoTimer) external to LinkFailed priority low {}
+
+  transition RtoRetryFull from Active.WindowFull on timeout(Active.WindowFull.fullRtoTimer) external to Active.WindowFull priority normal {
+    guard retransCount < MaxRetrans;
+    action { retransCount = retransCount + 1; }
+  }
+  transition RtoFailFull from Active.WindowFull on timeout(Active.WindowFull.fullRtoTimer) external to LinkFailed priority low {}
+
+  transition IdleClose from Active.Ready on timeout(Active.Ready.idleTimer) external to Idle priority normal {}
+  transition AppClose from Active on CLOSE external to Idle priority high {}
+  transition ResetFromFail from LinkFailed on CLOSE external to Idle priority normal {}
+}

@@ -1,0 +1,13 @@
+language dpp 1.0;
+model ModCycle {
+  const N: int = 3;
+  var i: int = 0;
+  var total: int = 0;
+  event TICK; event ADD(k: int);
+  initial Run;
+  state Run {}
+  state Bad { invariant false; }
+  transition Tick from Run on TICK internal priority normal { action { i = (i + 1) % N; } }
+  transition Add from Run on ADD internal priority normal { guard k >= 0 AND k <= 10; action { total = (total + 2 * k) % 7; } }
+  transition Oops from Run on TICK external to Bad priority high { guard i >= N OR i < 0 OR total < 0 OR total >= 7; }
+}

@@ -1,0 +1,30 @@
+language dpp 1.0;
+model Window {
+  enum Err { None; Lost; Late; }
+  const Max: int = 6;
+  var inFlight: int = 0;
+  var window: int = 4;
+  var lastError: Err = Err.None;
+  event SEND;
+  event ACK;
+  event GROW;
+  event FAULT;
+  event RESET;
+  initial Open;
+  state Open {
+    invariant inFlight >= 0 AND inFlight <= window;
+  }
+  state Busy {
+    invariant inFlight >= 1 AND inFlight <= window AND window <= Max;
+  }
+  state Fault {
+    invariant lastError != Err.None;
+  }
+  transition Send from Open on SEND external to Busy priority normal { guard inFlight < window; action { inFlight = inFlight + 1; } }
+  transition More from Busy on SEND internal priority normal { guard inFlight < window; action { inFlight = inFlight + 1; } }
+  transition Ack from Busy on ACK external to Open priority normal { guard inFlight == 1; action { inFlight = 0; } }
+  transition AckSome from Busy on ACK internal priority normal { guard inFlight > 1; action { inFlight = inFlight - 1; } }
+  transition Grow from Open on GROW internal priority normal { guard window < Max; action { window = window + 1; } }
+  transition Lose from Busy on FAULT external to Fault priority normal { action { lastError = Err.Lost; inFlight = 0; } }
+  transition Reset from Fault on RESET external to Open priority normal { action { lastError = Err.None; } }
+}

@@ -1,0 +1,530 @@
+{
+ "schema": "sml-logic-contract/0.1",
+ "model": "VsCodePreview",
+ "glossary": {
+  "events": {
+   "DEBOUNCE_FIRE": {
+    "meaning": "400ms edit debounce timer elapsed",
+    "words": [
+     "debounce"
+    ]
+   },
+   "DISPOSE": {
+    "meaning": "Preview Webview panel or extension disposed",
+    "words": [
+     "dispose"
+    ]
+   },
+   "EDIT": {
+    "meaning": "Active .dpp document edited while preview is open",
+    "words": [
+     "edit"
+    ]
+   },
+   "OPEN": {
+    "meaning": "User invoked diagram preview command",
+    "words": [
+     "open",
+     "preview"
+    ]
+   },
+   "REFRESH": {
+    "meaning": "Active .dpp document saved or editor switched",
+    "words": [
+     "refresh"
+    ]
+   },
+   "RENDER_DONE": {
+    "meaning": "Asynchronous SVG render completed (isCurrent)",
+    "words": [
+     "render done"
+    ]
+   }
+  },
+  "states": {
+   "Closed": {
+    "meaning": "Preview Webview panel is closed",
+    "words": [
+     "closed"
+    ]
+   },
+   "Open": {
+    "meaning": "Preview Webview panel is open",
+    "words": [
+     "open"
+    ]
+   },
+   "Open.Debouncing": {
+    "meaning": "Waiting 400ms after edit before rendering",
+    "words": [
+     "debouncing"
+    ]
+   },
+   "Open.Idle": {
+    "meaning": "Panel open and showing latest render",
+    "words": [
+     "idle"
+    ]
+   },
+   "Open.Rendering": {
+    "meaning": "Waiting for SVG CLI render response",
+    "words": [
+     "rendering"
+    ]
+   }
+  },
+  "values": {
+   "panelOpen": {
+    "meaning": "True while Webview panel is open",
+    "words": [
+     "panel open"
+    ]
+   }
+  }
+ },
+ "basis": {
+  "path": "requirements/vscode-preview.md",
+  "reference": "VSCODE-PREVIEW-1"
+ },
+ "contracts": [
+  {
+   "id": "vscodepreview.debouncefire",
+   "binding": {
+    "kind": "transition",
+    "transition": "DebounceFire"
+   },
+   "summary": "Start SVG render after 400ms edit pause",
+   "preconditions": [
+    "Open.Debouncing"
+   ],
+   "postconditions": [
+    "Open.Rendering"
+   ],
+   "onFailure": "Starts fresh SVG render",
+   "basis": {
+    "path": "requirements/vscode-preview.md",
+    "reference": "VSCODE-PREVIEW-1"
+   },
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "009ac069e44304c004e760d5eea8734b562348ed983c4a1b5833cbdfcc0b4e3a",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Open",
+       "Debouncing"
+      ]
+     },
+     "target": [
+      "Open",
+      "Rendering"
+     ],
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "DEBOUNCE_FIRE"
+     },
+     "transitionKind": "external",
+     "priority": "normal",
+     "guardDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "actionDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "behaviorDigest": "8602c5be2d9db71378abb189c48b57d1529f1c316da2bc06eaec711fd8db68db"
+    }
+   }
+  },
+  {
+   "id": "vscodepreview.dispose",
+   "binding": {
+    "kind": "transition",
+    "transition": "Dispose"
+   },
+   "summary": "Clear timers and mark panel closed",
+   "preconditions": [
+    "Open"
+   ],
+   "postconditions": [
+    "Closed",
+    "panelOpen is false"
+   ],
+   "onFailure": "Ignores any subsequent late renders",
+   "basis": {
+    "path": "requirements/vscode-preview.md",
+    "reference": "VSCODE-PREVIEW-1"
+   },
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "009ac069e44304c004e760d5eea8734b562348ed983c4a1b5833cbdfcc0b4e3a",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Open"
+      ]
+     },
+     "target": [
+      "Closed"
+     ],
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "DISPOSE"
+     },
+     "transitionKind": "external",
+     "priority": "normal",
+     "guardDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "actionDigest": "0bc5c86df691ac4761b5e75c7ac043c4f3698cef023c1459157d93524fba05fe",
+     "behaviorDigest": "ea91a107d09f50d613a361c2553b13b1394319e93976db60ba64dee6617b66f5"
+    }
+   }
+  },
+  {
+   "id": "vscodepreview.edit",
+   "binding": {
+    "kind": "transition",
+    "transition": "Edit"
+   },
+   "summary": "Reset 400ms debounce timer on document edit",
+   "preconditions": [
+    "Open"
+   ],
+   "postconditions": [
+    "Open.Debouncing"
+   ],
+   "onFailure": "Cancels previous pending timer",
+   "basis": {
+    "path": "requirements/vscode-preview.md",
+    "reference": "VSCODE-PREVIEW-1"
+   },
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "009ac069e44304c004e760d5eea8734b562348ed983c4a1b5833cbdfcc0b4e3a",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Open"
+      ]
+     },
+     "target": [
+      "Open",
+      "Debouncing"
+     ],
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "EDIT"
+     },
+     "transitionKind": "external",
+     "priority": "normal",
+     "guardDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "actionDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "behaviorDigest": "716cddb31dd6826e3cd9220226fb0dade27e985368cd85a68d878e0f7eda0bf6"
+    }
+   }
+  },
+  {
+   "id": "vscodepreview.open",
+   "binding": {
+    "kind": "transition",
+    "transition": "Open"
+   },
+   "summary": "Create Webview panel and render active document",
+   "preconditions": [
+    "Closed"
+   ],
+   "postconditions": [
+    "Open.Rendering",
+    "panelOpen is true"
+   ],
+   "onFailure": "Creates panel then runs SVG render",
+   "basis": {
+    "path": "requirements/vscode-preview.md",
+    "reference": "VSCODE-PREVIEW-1"
+   },
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "009ac069e44304c004e760d5eea8734b562348ed983c4a1b5833cbdfcc0b4e3a",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Closed"
+      ]
+     },
+     "target": [
+      "Open",
+      "Rendering"
+     ],
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "OPEN"
+     },
+     "transitionKind": "external",
+     "priority": "normal",
+     "guardDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "actionDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "behaviorDigest": "2be36da11183d223baf1d225d3469a7022ee0aeaf5ffd51d37b084d741216267"
+    }
+   }
+  },
+  {
+   "id": "vscodepreview.refresh",
+   "binding": {
+    "kind": "transition",
+    "transition": "Refresh"
+   },
+   "summary": "Cancel debounce timer and immediately render",
+   "preconditions": [
+    "Open"
+   ],
+   "postconditions": [
+    "Open.Rendering"
+   ],
+   "onFailure": "Starts fresh SVG render",
+   "basis": {
+    "path": "requirements/vscode-preview.md",
+    "reference": "VSCODE-PREVIEW-1"
+   },
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "009ac069e44304c004e760d5eea8734b562348ed983c4a1b5833cbdfcc0b4e3a",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Open"
+      ]
+     },
+     "target": [
+      "Open",
+      "Rendering"
+     ],
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "REFRESH"
+     },
+     "transitionKind": "external",
+     "priority": "normal",
+     "guardDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "actionDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "behaviorDigest": "a506785b15c3269b02e551fd81ff3f7bf667745f30fdfe804f0876aa4dea3019"
+    }
+   }
+  },
+  {
+   "id": "vscodepreview.rendercurrent",
+   "binding": {
+    "kind": "transition",
+    "transition": "RenderCurrent"
+   },
+   "summary": "Post current SVG or error to Webview",
+   "preconditions": [
+    "Open.Rendering",
+    "isCurrent is true"
+   ],
+   "postconditions": [
+    "Open.Idle"
+   ],
+   "onFailure": "Updates Webview content",
+   "basis": {
+    "path": "requirements/vscode-preview.md",
+    "reference": "VSCODE-PREVIEW-1"
+   },
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "009ac069e44304c004e760d5eea8734b562348ed983c4a1b5833cbdfcc0b4e3a",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Open",
+       "Rendering"
+      ]
+     },
+     "target": [
+      "Open",
+      "Idle"
+     ],
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "RENDER_DONE"
+     },
+     "transitionKind": "external",
+     "priority": "normal",
+     "guardDigest": "0ac9aa0fcd022a340bb12afc62855af4f6c9c008504327ed58df70c50cc22df4",
+     "actionDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "behaviorDigest": "34c6b677d9b4a4632d7e5eb167c1b5ed5dd03a5a15f224edd01a68af9846b1b6"
+    }
+   }
+  },
+  {
+   "id": "vscodepreview.renderstale",
+   "binding": {
+    "kind": "transition",
+    "transition": "RenderStale"
+   },
+   "summary": "Drop outdated render response",
+   "preconditions": [
+    "Open.Rendering",
+    "isCurrent is false"
+   ],
+   "postconditions": [
+    "Open.Rendering"
+   ],
+   "onFailure": "Never overwrites newer render",
+   "basis": {
+    "path": "requirements/vscode-preview.md",
+    "reference": "VSCODE-PREVIEW-1"
+   },
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "009ac069e44304c004e760d5eea8734b562348ed983c4a1b5833cbdfcc0b4e3a",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Open",
+       "Rendering"
+      ]
+     },
+     "target": null,
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "RENDER_DONE"
+     },
+     "transitionKind": "internal",
+     "priority": "normal",
+     "guardDigest": "7a9d8aa33e91761f5a4592338d4c55409fc8989045265e4e1d9d96e785cce5c7",
+     "actionDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "behaviorDigest": "9a962652091151491f47e6ec16ffea4f98075a9719715c1644265417952631b6"
+    }
+   }
+  },
+  {
+   "id": "vscodepreview.reveal",
+   "binding": {
+    "kind": "transition",
+    "transition": "Reveal"
+   },
+   "summary": "Reveal existing panel and refresh render",
+   "preconditions": [
+    "Open"
+   ],
+   "postconditions": [
+    "Open.Rendering"
+   ],
+   "onFailure": "Reveals panel without duplicating it",
+   "basis": {
+    "path": "requirements/vscode-preview.md",
+    "reference": "VSCODE-PREVIEW-1"
+   },
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "009ac069e44304c004e760d5eea8734b562348ed983c4a1b5833cbdfcc0b4e3a",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Open"
+      ]
+     },
+     "target": [
+      "Open",
+      "Rendering"
+     ],
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "OPEN"
+     },
+     "transitionKind": "external",
+     "priority": "normal",
+     "guardDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "actionDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "behaviorDigest": "0c2a2b92f26ef19f10aa93b6e4492473b64c697754f0f78cdc6445b430c46c83"
+    }
+   }
+  },
+  {
+   "id": "vscodepreview.open.entry",
+   "binding": {
+    "kind": "stateEntry",
+    "state": "Open"
+   },
+   "summary": "State entry action for Open",
+   "basis": {
+    "path": "requirements/vscode-preview.md",
+    "reference": "VSCODE-PREVIEW-1"
+   },
+   "preconditions": [
+    "Entering Open"
+   ],
+   "postconditions": [
+    "State invariants of Open hold"
+   ],
+   "onFailure": "Pure variable assignment; cannot fail",
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "009ac069e44304c004e760d5eea8734b562348ed983c4a1b5833cbdfcc0b4e3a",
+    "model": {
+     "schema": "r26-state-behavior/1",
+     "behavior": {
+      "stateEntry": "4bf71f064353b4621cc15374a3d2b3bc712bb4db717e2998761c9543f15aa306"
+     }
+    }
+   }
+  }
+ ],
+ "rejects": [
+  {
+   "id": "reject.closed",
+   "state": "Closed",
+   "triggers": [
+    "DEBOUNCE_FIRE",
+    "DISPOSE",
+    "EDIT",
+    "REFRESH",
+    "RENDER_DONE"
+   ],
+   "reason": "Event(s) DEBOUNCE_FIRE, DISPOSE, EDIT, REFRESH, RENDER_DONE are not valid in state Closed per VSCODE-PREVIEW-1",
+   "basis": {
+    "path": "requirements/vscode-preview.md",
+    "reference": "VSCODE-PREVIEW-1"
+   }
+  },
+  {
+   "id": "reject.open.idle",
+   "state": "Open.Idle",
+   "triggers": [
+    "DEBOUNCE_FIRE",
+    "RENDER_DONE"
+   ],
+   "reason": "Event(s) DEBOUNCE_FIRE, RENDER_DONE are not valid in state Open.Idle per VSCODE-PREVIEW-1",
+   "basis": {
+    "path": "requirements/vscode-preview.md",
+    "reference": "VSCODE-PREVIEW-1"
+   }
+  },
+  {
+   "id": "reject.open.debouncing",
+   "state": "Open.Debouncing",
+   "triggers": [
+    "RENDER_DONE"
+   ],
+   "reason": "Event(s) RENDER_DONE are not valid in state Open.Debouncing per VSCODE-PREVIEW-1",
+   "basis": {
+    "path": "requirements/vscode-preview.md",
+    "reference": "VSCODE-PREVIEW-1"
+   }
+  },
+  {
+   "id": "reject.open.rendering",
+   "state": "Open.Rendering",
+   "triggers": [
+    "DEBOUNCE_FIRE"
+   ],
+   "reason": "Event(s) DEBOUNCE_FIRE are not valid in state Open.Rendering per VSCODE-PREVIEW-1",
+   "basis": {
+    "path": "requirements/vscode-preview.md",
+    "reference": "VSCODE-PREVIEW-1"
+   }
+  }
+ ]
+}

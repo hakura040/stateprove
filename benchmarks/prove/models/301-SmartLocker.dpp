@@ -1,0 +1,147 @@
+language dpp 1.0;
+
+model SmartLocker {
+  const MaxWeight: int = 20000;
+  const MaxRetries: int = 3;
+  const DoorTimeout: duration = 30s;
+  const LockoutTime: duration = 5min;
+
+  input sensorFault: bool = false;
+  input storedPin: int = 1234;
+
+  var doorUnlocked: bool = false;
+  var alarmOn: bool = false;
+  var hasParcel: bool = false;
+  var retryCount: int = 0;
+
+  event DEPOSIT(weight: int);
+  event CLOSE_DOOR;
+  event ENTER_PIN(code: int);
+  event HW_FAULT;
+  event ADMIN_RESET;
+
+  initial Operational;
+
+  state Operational {
+    initial Vacant;
+    invariant retryCount >= 0 AND retryCount <= MaxRetries;
+
+    state Vacant {
+      entry {
+        doorUnlocked = false;
+        alarmOn = false;
+        hasParcel = false;
+        retryCount = 0;
+      }
+    }
+
+    state DoorOpenDeposit {
+      timer openLimit;
+      entry {
+        doorUnlocked = true;
+        alarmOn = false;
+        start Operational.DoorOpenDeposit.openLimit for DoorTimeout;
+      }
+      exit {
+        cancel Operational.DoorOpenDeposit.openLimit;
+      }
+    }
+
+    state Occupied {
+      entry {
+        doorUnlocked = false;
+        alarmOn = false;
+        hasParcel = true;
+      }
+    }
+
+    state DoorOpenPickup {
+      timer pickupLimit;
+      entry {
+        doorUnlocked = true;
+        alarmOn = false;
+        retryCount = 0;
+        start Operational.DoorOpenPickup.pickupLimit for DoorTimeout;
+      }
+      exit {
+        cancel Operational.DoorOpenPickup.pickupLimit;
+      }
+    }
+
+    state DoorAlarm {
+      entry {
+        doorUnlocked = true;
+        alarmOn = true;
+      }
+      exit {
+        alarmOn = false;
+      }
+    }
+
+    state LockedOut {
+      timer lockoutTimer;
+      entry {
+        doorUnlocked = false;
+        alarmOn = false;
+        start Operational.LockedOut.lockoutTimer for LockoutTime;
+      }
+      exit {
+        cancel Operational.LockedOut.lockoutTimer;
+        retryCount = 0;
+      }
+    }
+  }
+
+  state Fault {
+    entry {
+      doorUnlocked = false;
+      alarmOn = true;
+    }
+    exit {
+      alarmOn = false;
+    }
+  }
+
+  transition StartDeposit from Operational.Vacant on DEPOSIT external to Operational.DoorOpenDeposit priority normal {
+    guard weight > 0 AND weight <= MaxWeight;
+    action { hasParcel = true; }
+  }
+
+  transition FinishDeposit from Operational.DoorOpenDeposit on CLOSE_DOOR external to Operational.Occupied priority normal {}
+
+  transition DepositTimeout from Operational.DoorOpenDeposit on timeout(Operational.DoorOpenDeposit.openLimit) external to Operational.DoorAlarm priority high {}
+
+  transition PinAccepted from Operational.Occupied on ENTER_PIN external to Operational.DoorOpenPickup priority normal {
+    guard code == storedPin;
+  }
+
+  transition PinWrongRetry from Operational.Occupied on ENTER_PIN internal priority normal {
+    guard code != storedPin AND retryCount + 1 < MaxRetries;
+    action { retryCount = retryCount + 1; }
+  }
+
+  transition PinWrongLockout from Operational.Occupied on ENTER_PIN external to Operational.LockedOut priority normal {
+    guard code != storedPin AND retryCount + 1 >= MaxRetries;
+    action { retryCount = retryCount + 1; }
+  }
+
+  transition FinishPickup from Operational.DoorOpenPickup on CLOSE_DOOR external to Operational.Vacant priority normal {
+    action { hasParcel = false; }
+  }
+
+  transition PickupTimeout from Operational.DoorOpenPickup on timeout(Operational.DoorOpenPickup.pickupLimit) external to Operational.DoorAlarm priority high {}
+
+  transition AlarmCloseOccupied from Operational.DoorAlarm on CLOSE_DOOR external to Operational.Occupied priority normal {
+    guard hasParcel;
+  }
+
+  transition AlarmCloseVacant from Operational.DoorAlarm on CLOSE_DOOR external to Operational.Vacant priority normal {
+    guard NOT hasParcel;
+  }
+
+  transition LockoutExpire from Operational.LockedOut on timeout(Operational.LockedOut.lockoutTimer) external to Operational.Occupied priority high {}
+
+  transition ToFault from Operational on HW_FAULT external to Fault priority interrupt {}
+
+  transition AdminRecover from Fault on ADMIN_RESET external to Operational.Vacant priority high {}
+}

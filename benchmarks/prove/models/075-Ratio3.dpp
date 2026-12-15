@@ -1,0 +1,10 @@
+language dpp 1.0;
+model Ratio3 {
+  input k: int = 0;
+  var a: int = 0;
+  var b: int = 0;
+  event STEP;
+  initial A;
+  state A { invariant a != 300 OR b <= 900; }
+  transition T from A on STEP external to A priority normal { guard k >= 1 AND k <= 3 AND a < 100000; action { a = a + 1; b = b + k; } }
+}

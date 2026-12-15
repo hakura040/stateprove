@@ -1,0 +1,562 @@
+{
+ "schema": "sml-logic-contract/0.1",
+ "model": "CliBatchRun",
+ "glossary": {
+  "events": {
+   "FINISH": {
+    "meaning": "Finalize batch and compute exit code",
+    "words": [
+     "finish"
+    ]
+   },
+   "RECORD_ERROR": {
+    "meaning": "Record a file with exit code 2 (error)",
+    "words": [
+     "error"
+    ]
+   },
+   "RECORD_FAIL": {
+    "meaning": "Record a file with exit code 1 (FAILS)",
+    "words": [
+     "fail"
+    ]
+   },
+   "RECORD_INCOMPLETE": {
+    "meaning": "Record an incomplete proof (strictCi flag)",
+    "words": [
+     "incomplete",
+     "strict-ci"
+    ]
+   },
+   "RECORD_PASS": {
+    "meaning": "Record a file with exit code 0",
+    "words": [
+     "pass"
+    ]
+   },
+   "START": {
+    "meaning": "Begin multi-file batch verification run",
+    "words": [
+     "start"
+    ]
+   }
+  },
+  "states": {
+   "Collecting": {
+    "meaning": "Collecting per-file verification outcomes",
+    "words": [
+     "collecting"
+    ]
+   },
+   "Done": {
+    "meaning": "Batch finished; final exit code fixed",
+    "words": [
+     "done"
+    ]
+   },
+   "Idle": {
+    "meaning": "Batch run not started",
+    "words": [
+     "idle"
+    ]
+   }
+  },
+  "values": {
+   "hasError": {
+    "meaning": "At least one file exited with error (code 2)",
+    "words": [
+     "error"
+    ]
+   },
+   "hasFail": {
+    "meaning": "At least one file failed verification (code 1)",
+    "words": [
+     "fail"
+    ]
+   },
+   "hasIncomplete": {
+    "meaning": "At least one incomplete proof under --strict-ci",
+    "words": [
+     "incomplete"
+    ]
+   },
+   "exitCode": {
+    "meaning": "Final batch status, meaningful only in Done",
+    "words": [
+     "exit",
+     "status"
+    ]
+   }
+  }
+ },
+ "basis": {
+  "path": "requirements/cli-batch.md",
+  "reference": "CLI-BATCH-1"
+ },
+ "contracts": [
+  {
+   "id": "clibatchrun.recorderror",
+   "binding": {
+    "kind": "transition",
+    "transition": "RecordError"
+   },
+   "summary": "Mark hasError true on CLI/file error",
+   "preconditions": [
+    "Collecting"
+   ],
+   "postconditions": [
+    "Collecting",
+    "hasError is true"
+   ],
+   "onFailure": "Error takes priority over every other result at FINISH",
+   "basis": {
+    "path": "requirements/cli-batch.md",
+    "reference": "CLI-BATCH-1"
+   },
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "48c4f9090000a0522aac3c18b99328ffb7a327ab029433894c94a49f48d2c1b8",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Collecting"
+      ]
+     },
+     "target": null,
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "RECORD_ERROR"
+     },
+     "transitionKind": "internal",
+     "priority": "normal",
+     "guardDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "actionDigest": "e120014da891e7f8ecde5b3ccae566343e516a31cfca5c8bf2904fffe5e591e5",
+     "behaviorDigest": "09d734f0a361234bfef9dfb8b226e3681b9a782c767a8b3ce4b59fa1e65c9a35"
+    }
+   }
+  },
+  {
+   "id": "clibatchrun.recordfail",
+   "binding": {
+    "kind": "transition",
+    "transition": "RecordFail"
+   },
+   "summary": "Mark hasFail true on verification failure",
+   "preconditions": [
+    "Collecting"
+   ],
+   "postconditions": [
+    "Collecting",
+    "hasFail is true"
+   ],
+   "onFailure": "Exit 1 at FINISH unless an error takes priority",
+   "basis": {
+    "path": "requirements/cli-batch.md",
+    "reference": "CLI-BATCH-1"
+   },
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "48c4f9090000a0522aac3c18b99328ffb7a327ab029433894c94a49f48d2c1b8",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Collecting"
+      ]
+     },
+     "target": null,
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "RECORD_FAIL"
+     },
+     "transitionKind": "internal",
+     "priority": "normal",
+     "guardDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "actionDigest": "a4bb9606647dd23caafdca7287d0a8f011e78304378653d76f2c0c97ed59a041",
+     "behaviorDigest": "baa7d7aae3a2f29ac6345996a601c39ac78943a945f9edfa45744816f181dd37"
+    }
+   }
+  },
+  {
+   "id": "clibatchrun.recordincompleterelaxed",
+   "binding": {
+    "kind": "transition",
+    "transition": "RecordIncompleteRelaxed"
+   },
+   "summary": "Ignore incomplete flag when --strict-ci is off",
+   "preconditions": [
+    "Collecting",
+    "strictCi is false"
+   ],
+   "postconditions": [
+    "Collecting"
+   ],
+   "onFailure": "Does not fail batch",
+   "basis": {
+    "path": "requirements/cli-batch.md",
+    "reference": "CLI-BATCH-1"
+   },
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "48c4f9090000a0522aac3c18b99328ffb7a327ab029433894c94a49f48d2c1b8",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Collecting"
+      ]
+     },
+     "target": null,
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "RECORD_INCOMPLETE"
+     },
+     "transitionKind": "internal",
+     "priority": "normal",
+     "guardDigest": "0d38fa887037881f423a4030df325e5c5117d5dc3c7f7c713cfc4c5dc06f766c",
+     "actionDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "behaviorDigest": "f78b377660fdc88eb1390c92446ba8f231c4540a11db41626c466615fe43c09f"
+    }
+   }
+  },
+  {
+   "id": "clibatchrun.recordincompletestrict",
+   "binding": {
+    "kind": "transition",
+    "transition": "RecordIncompleteStrict"
+   },
+   "summary": "Mark hasIncomplete true when --strict-ci is active",
+   "preconditions": [
+    "Collecting",
+    "strictCi is true"
+   ],
+   "postconditions": [
+    "Collecting",
+    "hasIncomplete is true"
+   ],
+   "onFailure": "Exit 1 unless any file has an error",
+   "basis": {
+    "path": "requirements/cli-batch.md",
+    "reference": "CLI-BATCH-1"
+   },
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "48c4f9090000a0522aac3c18b99328ffb7a327ab029433894c94a49f48d2c1b8",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Collecting"
+      ]
+     },
+     "target": null,
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "RECORD_INCOMPLETE"
+     },
+     "transitionKind": "internal",
+     "priority": "normal",
+     "guardDigest": "7b00ba293f23423d6de65890cbba6ec2a55eddf276e057402e988d3b96200d7f",
+     "actionDigest": "5aa6f8503e38421bf4e1814040ae84db500baf95b1d121fd39dee61932a64078",
+     "behaviorDigest": "8772cc14741149ae28aeb32d759b5f3316f21d554aaaf04fcaf3da5df2fe6ef7"
+    }
+   }
+  },
+  {
+   "id": "clibatchrun.recordpass",
+   "binding": {
+    "kind": "transition",
+    "transition": "RecordPass"
+   },
+   "summary": "Keep failure flags unchanged on clean pass",
+   "preconditions": [
+    "Collecting"
+   ],
+   "postconditions": [
+    "Collecting"
+   ],
+   "onFailure": "No flags set",
+   "basis": {
+    "path": "requirements/cli-batch.md",
+    "reference": "CLI-BATCH-1"
+   },
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "48c4f9090000a0522aac3c18b99328ffb7a327ab029433894c94a49f48d2c1b8",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Collecting"
+      ]
+     },
+     "target": null,
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "RECORD_PASS"
+     },
+     "transitionKind": "internal",
+     "priority": "normal",
+     "guardDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "actionDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "behaviorDigest": "a9556dcd0d9fc417fb849a795623c3fbb231fc348703978809e16c47a6dc5978"
+    }
+   }
+  },
+  {
+   "id": "clibatchrun.start",
+   "binding": {
+    "kind": "transition",
+    "transition": "Start"
+   },
+   "summary": "Enter Collecting state",
+   "preconditions": [
+    "Idle"
+   ],
+   "postconditions": [
+    "Collecting"
+   ],
+   "onFailure": "Initializes clean flags",
+   "basis": {
+    "path": "requirements/cli-batch.md",
+    "reference": "CLI-BATCH-1"
+   },
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "48c4f9090000a0522aac3c18b99328ffb7a327ab029433894c94a49f48d2c1b8",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Idle"
+      ]
+     },
+     "target": [
+      "Collecting"
+     ],
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "START"
+     },
+     "transitionKind": "external",
+     "priority": "normal",
+     "guardDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "actionDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "behaviorDigest": "861b566059be752afcbecd435cea2c367c03b8566c67a5307a6fec1e404823ed"
+    }
+   }
+  },
+  {
+   "id": "clibatchrun.finisherror",
+   "binding": {
+    "kind": "transition",
+    "transition": "FinishError"
+   },
+   "summary": "Any file error selects exit 2",
+   "preconditions": [
+    "Collecting",
+    "Any file error"
+   ],
+   "postconditions": [
+    "Done",
+    "exitCode = 2"
+   ],
+   "onFailure": "Reject subsequent records",
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "48c4f9090000a0522aac3c18b99328ffb7a327ab029433894c94a49f48d2c1b8",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Collecting"
+      ]
+     },
+     "target": [
+      "Done"
+     ],
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "FINISH"
+     },
+     "transitionKind": "external",
+     "priority": "normal",
+     "guardDigest": "d31526afc2c3666af5dc38c59c74b2bbac28e0a981c6a6e57378ca9eb215d7fd",
+     "actionDigest": "ac75547cd4703b3507be0af149df61c8045757a81519d58451151a62f6fd357c",
+     "behaviorDigest": "34b3a48c97df6565ae16547516f7542dada33b618131bfdab655b7a8dda2f431"
+    }
+   }
+  },
+  {
+   "id": "clibatchrun.finishfail",
+   "binding": {
+    "kind": "transition",
+    "transition": "FinishFail"
+   },
+   "summary": "A violation without error selects exit 1",
+   "preconditions": [
+    "Collecting",
+    "No error and hasFail"
+   ],
+   "postconditions": [
+    "Done",
+    "exitCode = 1"
+   ],
+   "onFailure": "Reject subsequent records",
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "48c4f9090000a0522aac3c18b99328ffb7a327ab029433894c94a49f48d2c1b8",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Collecting"
+      ]
+     },
+     "target": [
+      "Done"
+     ],
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "FINISH"
+     },
+     "transitionKind": "external",
+     "priority": "normal",
+     "guardDigest": "6ca2cb56d6a982a950b7afd54339187d28169b99f10087bd72efbf863778eff2",
+     "actionDigest": "6dd156574d2ec2e6a3220ee343025cf3bdea165b34b0ec8a8b3c8a783a669285",
+     "behaviorDigest": "bbdc0a14e1bedad52da64492b8c2899466e071bdc230a9aca5496a1bb5cd3f4a"
+    }
+   }
+  },
+  {
+   "id": "clibatchrun.finishpass",
+   "binding": {
+    "kind": "transition",
+    "transition": "FinishPass"
+   },
+   "summary": "No error, violation or strict incomplete record selects exit 0",
+   "preconditions": [
+    "Collecting",
+    "No error, violation or strict incomplete record"
+   ],
+   "postconditions": [
+    "Done",
+    "exitCode = 0"
+   ],
+   "onFailure": "Reject subsequent records",
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "48c4f9090000a0522aac3c18b99328ffb7a327ab029433894c94a49f48d2c1b8",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Collecting"
+      ]
+     },
+     "target": [
+      "Done"
+     ],
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "FINISH"
+     },
+     "transitionKind": "external",
+     "priority": "normal",
+     "guardDigest": "77a63830b7e94742a8cefeab7700332aec652016e97ae11a94cf902779fb7987",
+     "actionDigest": "7ffed41f58b9dc6ffa1b6cb4cf5271d43e802ee11ac7ae510a3ed971cc8651ea",
+     "behaviorDigest": "069ca8b8dbc4223c7bf94837c5feccbf721ae0c67e5d09caa24d3a52376f184b"
+    }
+   }
+  },
+  {
+   "id": "clibatchrun.finishincomplete",
+   "binding": {
+    "kind": "transition",
+    "transition": "FinishIncomplete"
+   },
+   "summary": "A strict incomplete result alone selects exit 1",
+   "preconditions": [
+    "Collecting",
+    "No error or violation, hasIncomplete"
+   ],
+   "postconditions": [
+    "Done",
+    "exitCode = 1"
+   ],
+   "onFailure": "Reject subsequent records",
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "48c4f9090000a0522aac3c18b99328ffb7a327ab029433894c94a49f48d2c1b8",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Collecting"
+      ]
+     },
+     "target": [
+      "Done"
+     ],
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "FINISH"
+     },
+     "transitionKind": "external",
+     "priority": "normal",
+     "guardDigest": "98d9e8b5d9ea0a66e6c8f233e61bb85d30b2776ee33b2905a989cff314bc3387",
+     "actionDigest": "6dd156574d2ec2e6a3220ee343025cf3bdea165b34b0ec8a8b3c8a783a669285",
+     "behaviorDigest": "564a0d1551333f9cd59f7846a1d73442a98ff05dfc704a20b9af192f32c6426c"
+    }
+   }
+  }
+ ],
+ "rejects": [
+  {
+   "id": "reject.idle",
+   "state": "Idle",
+   "triggers": [
+    "FINISH",
+    "RECORD_ERROR",
+    "RECORD_FAIL",
+    "RECORD_INCOMPLETE",
+    "RECORD_PASS"
+   ],
+   "reason": "No batch has started. Recording a verdict would contaminate the next batch.",
+   "basis": {
+    "path": "requirements/cli-batch.md",
+    "reference": "CLI-BATCH-1"
+   }
+  },
+  {
+   "id": "reject.collecting",
+   "state": "Collecting",
+   "triggers": [
+    "START"
+   ],
+   "reason": "Restart would discard earlier file results.",
+   "basis": {
+    "path": "requirements/cli-batch.md",
+    "reference": "CLI-BATCH-1"
+   }
+  },
+  {
+   "id": "reject.done",
+   "state": "Done",
+   "triggers": [
+    "FINISH",
+    "RECORD_ERROR",
+    "RECORD_FAIL",
+    "RECORD_INCOMPLETE",
+    "RECORD_PASS",
+    "START"
+   ],
+   "reason": "Exit status is final. Late results must not reopen the batch.",
+   "basis": {
+    "path": "requirements/cli-batch.md",
+    "reference": "CLI-BATCH-1"
+   }
+  }
+ ]
+}

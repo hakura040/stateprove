@@ -1,0 +1,109 @@
+language dpp 1.0;
+
+model AsymShared4Bug {
+  var retries: int = 0;
+  var credits: int = 4;
+  const MaxRetries: int = 3;
+  const MaxCredits: int = 8;
+
+  event START;
+  event AUTH_OK;
+  event AUTH_FAIL;
+  event NEG_OK;
+  event SEND;
+  event ACK;
+  event CLOSE;
+  event DONE;
+  event RESET;
+
+  initial Auth;
+
+  state Auth {
+    initial Idle;
+    invariant retries >= 0 AND retries <= MaxRetries AND credits >= 0 AND credits <= MaxCredits;
+    state Idle {}
+    state Checking {
+      timer authT;
+      entry { start Auth.Checking.authT for 500ms; }
+      exit { cancel Auth.Checking.authT; }
+    }
+  }
+
+  state Negotiate {
+    initial Propose;
+    invariant retries >= 0 AND retries <= MaxRetries AND credits >= 0 AND credits <= MaxCredits;
+    state Propose {
+      timer negT;
+      entry { start Negotiate.Propose.negT for 1s; }
+      exit { cancel Negotiate.Propose.negT; }
+    }
+    state Confirm {}
+    state Ready {}
+  }
+
+  state Transfer {
+    initial Open;
+    invariant retries >= 0 AND retries <= MaxRetries AND credits >= 0 AND credits <= MaxCredits;
+    state Open {}
+    state InFlight {
+      timer txT;
+      entry { start Transfer.InFlight.txT for 200ms; }
+      exit { cancel Transfer.InFlight.txT; }
+    }
+    state Paused {}
+  }
+
+  state Teardown {
+    initial Drain;
+    invariant retries >= 0 AND retries <= MaxRetries AND credits >= 0 AND credits <= MaxCredits;
+    state Drain {
+      timer finT;
+      entry { start Teardown.Drain.finT for 300ms; }
+      exit { cancel Teardown.Drain.finT; }
+    }
+    state Closed {}
+  }
+
+  transition T1 from Auth.Idle on START external to Auth.Checking priority normal { action { retries = 0; } }
+  transition T2 from Auth.Checking on AUTH_OK external to Negotiate.Propose priority normal { action { retries = 0; credits = 4; } }
+  transition T3 from Auth.Checking on AUTH_FAIL external to Auth.Idle priority normal {
+    guard retries < MaxRetries;
+    action { retries = retries + 1; }
+  }
+  transition T4 from Auth.Checking on timeout(Auth.Checking.authT) external to Auth.Idle priority normal { action { retries = 0; } }
+
+  transition T5 from Negotiate.Propose on NEG_OK external to Negotiate.Confirm priority normal { action { credits = 6; } }
+  transition T6 from Negotiate.Propose on timeout(Negotiate.Propose.negT) external to Negotiate.Propose priority normal {
+    guard retries < MaxRetries;
+    action { retries = retries + 1; }
+  }
+  transition T7 from Negotiate.Propose on timeout(Negotiate.Propose.negT) external to Auth.Idle priority low {
+    guard retries >= MaxRetries;
+    action { retries = 0; }
+  }
+  transition T8 from Negotiate.Confirm on START external to Negotiate.Ready priority normal {}
+  transition T9 from Negotiate.Ready on SEND external to Transfer.Open priority normal { action { retries = 0; } }
+
+  transition T10 from Transfer.Open on SEND external to Transfer.InFlight priority normal {
+    guard credits > 0;
+    action { credits = credits - 1; }
+  }
+  transition T11 from Transfer.Open on CLOSE external to Teardown.Drain priority normal { action { retries = 0; } }
+  transition T12 from Transfer.InFlight on ACK external to Transfer.Open priority normal {
+    guard credits < MaxCredits;
+    action { credits = credits + 1; retries = 0; }
+  }
+  transition T13 from Transfer.InFlight on timeout(Transfer.InFlight.txT) external to Transfer.Paused priority normal {
+    guard retries <= MaxRetries;
+    action { retries = retries + 1; }
+  }
+  transition T14 from Transfer.InFlight on timeout(Transfer.InFlight.txT) external to Teardown.Drain priority low {
+    guard retries >= MaxRetries;
+    action { retries = 0; }
+  }
+  transition T15 from Transfer.Paused on START external to Transfer.Open priority normal {}
+
+  transition T16 from Teardown.Drain on DONE external to Teardown.Closed priority normal { action { retries = 0; credits = 0; } }
+  transition T17 from Teardown.Drain on timeout(Teardown.Drain.finT) external to Teardown.Closed priority normal { action { retries = 0; credits = 0; } }
+  transition T18 from Teardown.Closed on RESET external to Auth.Idle priority normal { action { retries = 0; credits = 4; } }
+}

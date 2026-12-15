@@ -1,0 +1,17 @@
+language dpp 1.0;
+model XorAnySafe {
+  var a: bool = false;
+  var b: bool = false;
+  var n: int = 0;
+  event FLIPA; event FLIPB; event STOP; event GO;
+  initial Idle;
+  state Idle {}
+  state Run {}
+  state Halted {}
+  state Bad { invariant false; }
+  transition Start from Idle on GO external to Run priority normal { guard a XOR b; action { n = 1; } }
+  transition FlipA from * on FLIPA internal priority normal { action { a = NOT a; } }
+  transition FlipB from * on FLIPB internal priority normal { action { b = NOT b; } }
+  transition Stop from * on STOP external to Halted priority normal { action { n = 0; } }
+  transition Oops from Run on GO external to Bad priority high { guard n != 1 OR (a XOR a) OR NOT ((a XOR b) == (b XOR a)); }
+}

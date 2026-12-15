@@ -1,0 +1,43 @@
+{
+ "schema": "sml-io-manifest/2",
+ "model": "VsCodeVerify",
+ "completenessClaim": "NONE",
+ "entries": [
+  {
+   "ioId": "vscodeverify.out.cancelled",
+   "kind": "OUTPUT_SIGNAL",
+   "name": "cancelled",
+   "bindings": [
+    {
+     "actionRef": "var:cancelled"
+    }
+   ],
+   "provenance": "MODEL_DERIVED",
+   "notes": "editors/vscode-stateprove/extension.js — Distinguishes user cancellation from close or timeout."
+  },
+  {
+   "ioId": "vscodeverify.out.settled",
+   "kind": "OUTPUT_SIGNAL",
+   "name": "settled",
+   "bindings": [
+    {
+     "actionRef": "var:settled"
+    }
+   ],
+   "provenance": "MODEL_DERIVED",
+   "notes": "editors/vscode-stateprove/extension.js — Terminal settlement prevents duplicate completion callbacks."
+  },
+  {
+   "ioId": "vscodeverify.out.timedOut",
+   "kind": "OUTPUT_SIGNAL",
+   "name": "timedOut",
+   "bindings": [
+    {
+     "actionRef": "var:timedOut"
+    }
+   ],
+   "provenance": "MODEL_DERIVED",
+   "notes": "editors/vscode-stateprove/extension.js — Distinguishes forced timeout from close or cancellation."
+  }
+ ]
+}

@@ -1,0 +1,19 @@
+language dpp 1.0;
+
+model Link {
+  var opened: int = 0;
+  event OPEN;
+  event SEND;
+  event RESET;
+  initial Idle;
+  state Idle {}
+  state Open {}
+  state Busy {}
+  state Closing {}
+  transition Opened from Idle on OPEN external to Open priority normal { guard opened < 2; action { opened = opened + 1; } }
+  transition Sent from Open on SEND external to Busy priority normal {}
+  transition ResetOpen from Open on RESET external to Idle priority normal {}
+  transition ResetBusy from Busy on RESET external to Closing priority normal {}
+  transition Closed from Closing on RESET external to Idle priority normal {}
+  transition IdleReset from Idle on RESET internal priority normal {}
+}

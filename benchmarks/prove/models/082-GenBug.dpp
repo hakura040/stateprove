@@ -1,0 +1,18 @@
+language dpp 1.0;
+
+model GenBug {
+  var starts: int = 0;
+  var up: bool = false;
+  event SPAWN;
+  event READY(gen: int);
+  event EXITED(gen: int);
+  initial Down;
+  state Down { invariant NOT up; }
+  state Waiting { invariant NOT up; }
+  state Up { invariant up; }
+  transition Spawn from Down on SPAWN external to Waiting priority normal { action { starts = starts + 1; } }
+  transition Ready from Waiting on READY external to Up priority normal { guard gen == starts; action { up = true; } }
+  transition StaleReady from Waiting on READY external to Up priority normal { guard gen != starts; }
+  transition Died from Up on EXITED external to Down priority normal { guard gen == starts; action { up = false; } }
+  transition StaleExit from Up on EXITED internal priority normal { guard gen != starts; }
+}

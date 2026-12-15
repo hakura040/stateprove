@@ -1,0 +1,8 @@
+{
+  "events": [{ "type": "CANCEL" }, { "type": "RETRY" }],
+  "invokeOutcomes": { "request": [{ "output": 42 }, { "error": "offline" }] },
+  "target": "success",
+  "timeStepMs": 100,
+  "checkTermination": true,
+  "replayOnActor": true
+}

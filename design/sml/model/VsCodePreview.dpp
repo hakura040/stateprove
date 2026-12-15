@@ -1,0 +1,38 @@
+language dpp 1.0;
+// VS Code live SVG preview Webview lifecycle (requirements/vscode-preview.md VSCODE-PREVIEW-1).
+model VsCodePreview {
+  var panelOpen: bool = false;
+
+  event OPEN;
+  event EDIT;
+  event REFRESH;
+  event DEBOUNCE_FIRE;
+  event RENDER_DONE(isCurrent: bool);
+  event DISPOSE;
+
+  initial Closed;
+  state Closed { invariant NOT panelOpen; }
+  state Open {
+    initial Rendering;
+    entry { panelOpen = true; }
+    invariant panelOpen;
+    state Idle {}
+    state Debouncing {}
+    state Rendering {}
+  }
+
+  transition Open from Closed on OPEN external to Open.Rendering priority normal {}
+  transition Reveal from Open on OPEN external to Open.Rendering priority normal {}
+  transition Edit from Open on EDIT external to Open.Debouncing priority normal {}
+  transition Refresh from Open on REFRESH external to Open.Rendering priority normal {}
+  transition DebounceFire from Open.Debouncing on DEBOUNCE_FIRE external to Open.Rendering priority normal {}
+  transition RenderCurrent from Open.Rendering on RENDER_DONE external to Open.Idle priority normal {
+    guard isCurrent;
+  }
+  transition RenderStale from Open.Rendering on RENDER_DONE internal priority normal {
+    guard NOT isCurrent;
+  }
+  transition Dispose from Open on DISPOSE external to Closed priority normal {
+    action { panelOpen = false; }
+  }
+}

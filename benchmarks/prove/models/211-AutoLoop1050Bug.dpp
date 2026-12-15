@@ -1,0 +1,18 @@
+language dpp 1.0;
+model AutoLoop1050Bug {
+  var n: int = 0;
+  event START_WORK;
+  initial Idle;
+  state Idle { invariant n == 0; }
+  state Working { invariant n >= 0 AND n <= 1050; }
+  transition Start from Idle on START_WORK external to Working priority normal {
+    action { n = 1050; }
+  }
+  transition Step from Working on auto external to Working priority normal {
+    guard n > 0;
+    action { n = n - 1; }
+  }
+  transition Done from Working on auto external to Idle priority normal {
+    guard n == 0;
+  }
+}

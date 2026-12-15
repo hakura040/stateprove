@@ -1,0 +1,12 @@
+language dpp 1.0;
+model Snap {
+  input k: int = 0;
+  var x: int = 0;
+  var y: int = 0;
+  event INC;
+  event SNAP;
+  initial A;
+  state A { invariant x < 500 OR y <= x; }
+  transition I from A on INC external to A priority normal { guard k >= 1 AND k <= 5 AND x < 100000; action { x = x + k; } }
+  transition S from A on SNAP external to A priority normal { action { y = x; } }
+}

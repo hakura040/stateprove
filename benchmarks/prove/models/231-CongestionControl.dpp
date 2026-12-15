@@ -1,0 +1,96 @@
+language dpp 1.0;
+
+model CongestionControl {
+  var cwnd: real = 1.0;
+  var ssthresh: real = 32.0;
+  var dupAcks: int = 0;
+  var slot: int = 0;
+
+  const MaxCwnd: real = 64.0;
+  const MinCwnd: real = 1.0;
+  const MinThresh: real = 2.0;
+  const ModSlots: int = 16;
+
+  event NEW_ACK;
+  event DUP_ACK;
+  event LOSS_TIMEOUT;
+
+  initial SlowStart;
+
+  state SlowStart {
+    invariant cwnd >= MinCwnd AND cwnd <= MaxCwnd AND ssthresh >= MinThresh AND dupAcks >= 0 AND dupAcks < 3;
+  }
+
+  state CongestionAvoidance {
+    invariant cwnd >= MinCwnd AND cwnd <= MaxCwnd AND ssthresh >= MinThresh AND dupAcks >= 0 AND dupAcks < 3;
+  }
+
+  state FastRecovery {
+    invariant cwnd >= MinCwnd AND cwnd <= MaxCwnd AND ssthresh >= MinThresh;
+  }
+
+  transition SsAckStay from SlowStart on NEW_ACK internal priority normal {
+    guard cwnd + 1.0 < ssthresh;
+    action {
+      cwnd = min(MaxCwnd, cwnd + 1.0);
+      dupAcks = 0;
+      slot = (slot + 1) % ModSlots;
+    }
+  }
+  transition SsToCa from SlowStart on NEW_ACK external to CongestionAvoidance priority normal {
+    guard cwnd + 1.0 >= ssthresh;
+    action {
+      cwnd = min(MaxCwnd, cwnd + 1.0);
+      dupAcks = 0;
+      slot = (slot + 1) % ModSlots;
+    }
+  }
+
+  transition CaAck from CongestionAvoidance on NEW_ACK internal priority normal {
+    action {
+      cwnd = min(MaxCwnd, cwnd + 1.0 / cwnd);
+      dupAcks = 0;
+      slot = (slot + 1) % ModSlots;
+    }
+  }
+
+  transition DupIncSs from SlowStart on DUP_ACK internal priority normal {
+    guard dupAcks < 2;
+    action { dupAcks = dupAcks + 1; }
+  }
+  transition DupFastRetransSs from SlowStart on DUP_ACK external to FastRecovery priority normal {
+    guard dupAcks == 2;
+    action {
+      ssthresh = max(MinThresh, cwnd / 2.0);
+      cwnd = ssthresh;
+      dupAcks = 3;
+    }
+  }
+  transition DupIncCa from CongestionAvoidance on DUP_ACK internal priority normal {
+    guard dupAcks < 2;
+    action { dupAcks = dupAcks + 1; }
+  }
+  transition DupFastRetransCa from CongestionAvoidance on DUP_ACK external to FastRecovery priority normal {
+    guard dupAcks == 2;
+    action {
+      ssthresh = max(MinThresh, cwnd / 2.0);
+      cwnd = ssthresh;
+      dupAcks = 3;
+    }
+  }
+
+  transition FrRecover from FastRecovery on NEW_ACK external to CongestionAvoidance priority normal {
+    action {
+      cwnd = ssthresh;
+      dupAcks = 0;
+    }
+  }
+
+  transition OnTimeout from * on LOSS_TIMEOUT external to SlowStart priority high {
+    action {
+      ssthresh = max(MinThresh, cwnd / 2.0);
+      cwnd = MinCwnd;
+      dupAcks = 0;
+    }
+  }
+}

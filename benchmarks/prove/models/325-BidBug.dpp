@@ -1,0 +1,16 @@
+language dpp 1.0;
+
+
+
+
+model BidBug {
+  var best: int = 0;     // the highest bid so far
+  var prev: int = 0;     // the bid it replaced
+  event BID(v: int);
+  event RESET;
+  initial Open;
+  state Open { invariant prev <= best AND prev >= 0 AND NOT (prev == 4 AND best == 7); }
+  transition Raise from Open on BID internal priority normal { guard v >= 0 AND v > best; action { prev = best; best = v; } }
+  transition Low from Open on BID internal priority low { guard v >= 0 AND v <= best; }
+  transition Reset from Open on RESET internal priority normal { action { prev = 0; best = 0; } }
+}

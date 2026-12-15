@@ -1,0 +1,23 @@
+language dpp 1.0;
+model Steps {
+  const WAIT: duration = 5ms;
+  var x: real = 0.5;
+  var y: real = 0.0;
+  var n: int = 0;
+  event ADD(d: real);
+  event DONE;
+  initial Idle;
+  state Idle { entry { y = y + 0.25; } exit { x = x - 0.25; } }
+  state Busy {
+    timer t;
+    entry { x = x + 0.75; start Busy.t for WAIT; }
+    initial Work;
+    state Work { exit { y = y - 0.125; } }
+    state Rest { entry { y = y + 0.125; } }
+  }
+  state Bad { invariant false; }
+  transition Go from Idle on ADD external to Busy priority normal { guard n < 2 AND d > 0.0; action { x = x + d; n = n + 1; } }
+  transition Pause from Busy.Work on DONE external to Busy.Rest priority normal { action { x = x * 2.0; } }
+  transition Back from Busy on timeout(Busy.t) external to Idle priority normal { action { y = y / 2.0; } }
+  transition Oops from Idle on DONE external to Bad priority normal { guard x + y == 0.1; }
+}

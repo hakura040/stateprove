@@ -1,0 +1,44 @@
+language dpp 1.0;
+
+model SafeMarginReal {
+  var rate: real = 10.0;
+  var rtt: real = 50.0;
+
+  event ACK;
+  event LOSS;
+  event SAMPLE_LOW;
+  event SAMPLE_HIGH;
+
+  initial Active;
+
+  state Active {
+
+    invariant rate >= 0.5 AND rate <= 100.5 AND rtt >= 9.5 AND rtt <= 200.5;
+  }
+
+  transition IncRate from Active on ACK internal priority normal {
+    guard rate <= 99.0;
+    action {
+      rate = rate + 0.5;
+    }
+  }
+
+  transition DecRate from Active on LOSS internal priority normal {
+    guard rate >= 2.0;
+    action {
+      rate = rate * 0.5;
+    }
+  }
+
+  transition RttLow from Active on SAMPLE_LOW internal priority normal {
+    action {
+      rtt = 0.875 * rtt + 0.125 * 10.0;
+    }
+  }
+
+  transition RttHigh from Active on SAMPLE_HIGH internal priority normal {
+    action {
+      rtt = 0.875 * rtt + 0.125 * 200.0;
+    }
+  }
+}

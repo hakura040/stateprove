@@ -1,0 +1,10 @@
+language dpp 1.0;
+model QuickBig {
+  var x: int = 0;
+  event GO;
+  initial P;
+  state P { }
+  state B { }
+  transition Go from P on GO external to B priority normal { guard x <= 1000; action { x = x + 9007199254740000; } }
+  transition Back from B on auto external to P priority normal { action { x = x - 9007199254739999; } }
+}

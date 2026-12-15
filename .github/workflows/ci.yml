@@ -1,0 +1,61 @@
+name: CI
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts
+      - run: npm run ci
+      - run: npm run check:public
+      - run: npm run check:packages
+      - run: git diff --exit-code -- packages/playground/index.html
+  lean:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - run: sudo apt-get update && sudo apt-get install -y elan
+      - run: elan toolchain install leanprover/lean4:v4.19.0
+      - run: elan toolchain install leanprover/lean4:v4.25.0
+      - run: npm run check:lean
+      - run: npm ci --ignore-scripts
+      - run: ELAN_TOOLCHAIN=leanprover/lean4:v4.19.0 STATEPROVE_LEAN=lean node --test tests/public-soundness.test.cjs
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts
+      - run: npm run check:public
+      - run: node --test tests/security-controls.test.cjs tests/public-soundness.test.cjs tests/cli-and-mcp.test.cjs tests/release-and-bugfixes.test.cjs
+      - run: npm run check:packages
+      - name: Verify the extension in a fresh VS Code profile
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: pwsh
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP 'code.zip'
+          $target = Join-Path $env:RUNNER_TEMP 'vscode'
+          Invoke-WebRequest -Uri 'https://update.code.visualstudio.com/1.96.4/win32-x64-archive/stable' -OutFile $archive
+          if ((Get-FileHash $archive -Algorithm SHA256).Hash -ne '598b62c124f418f3c7a2893fb1c99772f951e60d017201f15044708d1d113ecd') { throw 'VS Code checksum mismatch' }
+          Expand-Archive -LiteralPath $archive -DestinationPath $target
+          $env:STATEPROVE_CODE = Join-Path $target 'Code.exe'
+          node scripts/run-vscode-smoke.cjs

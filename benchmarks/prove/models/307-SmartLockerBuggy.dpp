@@ -1,0 +1,36 @@
+language dpp 1.0;
+
+model SmartLockerBuggy {
+  const MaxRetries: int = 3;
+  const LockoutTime: duration = 5min;
+  input storedPin: int = 1234;
+  var retryCount: int = 0;
+
+  event ENTER_PIN(code: int);
+
+  initial Occupied;
+
+  state Occupied {
+    invariant retryCount >= 0 AND retryCount <= MaxRetries;
+  }
+
+  state LockedOut {
+    timer lockoutTimer;
+    entry { start LockedOut.lockoutTimer for LockoutTime; }
+    exit { cancel LockedOut.lockoutTimer; }
+  }
+
+  transition PinWrongRetry from Occupied on ENTER_PIN internal priority normal {
+    guard code != storedPin AND retryCount + 1 <= MaxRetries;
+    action { retryCount = retryCount + 1; }
+  }
+
+  transition PinWrongLockout from Occupied on ENTER_PIN external to LockedOut priority normal {
+    guard code != storedPin AND retryCount + 1 >= MaxRetries;
+    action { retryCount = retryCount + 1; }
+  }
+
+  transition LockoutExpire from LockedOut on timeout(LockedOut.lockoutTimer) external to Occupied priority high {
+    guard retryCount > 0;
+  }
+}

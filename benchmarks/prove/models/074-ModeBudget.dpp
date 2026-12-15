@@ -1,0 +1,17 @@
+language dpp 1.0;
+model ModeBudget {
+  input p: int = 0;
+  var power: int = 0;
+  var margin: int = 10;
+  event SET;
+  event RAISE;
+  event STOP;
+  event START;
+  initial Idle;
+  state Idle { entry { power = 0; } }
+  state Charging { invariant power + margin <= 100; }
+  transition Go from Idle on START external to Charging priority normal { guard margin <= 90; }
+  transition Set from Charging on SET external to Charging priority normal { guard p >= 0 AND p + margin <= 100; action { power = p; } }
+  transition Raise from Charging on RAISE external to Charging priority normal { guard power + margin < 100; action { margin = margin + 1; } }
+  transition Stop from Charging on STOP external to Idle priority normal { action { margin = 10; } }
+}

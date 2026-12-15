@@ -1,0 +1,11 @@
+language dpp 1.0;
+model Parity2k {
+  var x: int = 0;
+  event INC(k: int);
+  initial Run;
+  state Run { invariant x >= 0 AND x != 101; }
+  transition T1 from Run on INC internal priority normal {
+    guard k >= 1 AND k <= 50 AND x + 2 * k <= 200;
+    action { x = x + 2 * k; }
+  }
+}

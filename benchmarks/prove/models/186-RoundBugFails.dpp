@@ -1,0 +1,16 @@
+language dpp 1.0;
+model RoundBugFails {
+  input v: real = 0.0;
+  var r: int = 0;
+  event CALC;
+  initial Active;
+  state Active {
+    invariant r <= 2;
+  }
+  transition T_Calc from Active on CALC internal priority normal {
+    guard v >= 0.0 AND v <= 2.5;
+    action {
+      r = round(v);
+    }
+  }
+}

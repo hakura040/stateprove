@@ -1,0 +1,13 @@
+language dpp 1.0;
+model BugInv {
+  input x: int = 0;
+  var power: int = 0;
+  event GO;
+  initial Idle;
+  state Idle { invariant power == 0; }
+  state Run {
+    entry { power = x; }
+    invariant power > 0;
+  }
+  transition Go from Idle on GO external to Run priority normal { guard x >= 0; }
+}

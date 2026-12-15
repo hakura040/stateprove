@@ -1,0 +1,14 @@
+language dpp 1.0;
+model SinRange {
+  var a: real = 0.0;
+  var s: real = 0.0;
+  event STEP;
+  initial S;
+  state S {
+    invariant s >= -1.5 AND s <= 1.5 AND a >= 0.0 AND a <= 3.0;
+  }
+  transition Step from S on STEP internal priority normal {
+    guard a <= 2.0;
+    action { a = a + 1.0; s = sin(a); }
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "schema": "sml-test-registry/1",
+  "suites": [
+    {
+      "id": "CliBatchRun",
+      "model": "model/CliBatchRun.dpp",
+      "path": "tests/CliBatchRun.tests.json"
+    },
+    {
+      "id": "McpSession",
+      "model": null,
+      "path": "tests/McpSession.tests.json"
+    },
+    {
+      "id": "ProveRun",
+      "model": null,
+      "path": "tests/ProveRun.tests.json"
+    },
+    {
+      "id": "ReportReview",
+      "model": "model/ReportReview.dpp",
+      "path": "tests/ReportReview.tests.json"
+    },
+    {
+      "id": "VsCodeLiveCheck",
+      "model": "model/VsCodeLiveCheck.dpp",
+      "path": "tests/VsCodeLiveCheck.tests.json"
+    },
+    {
+      "id": "VsCodePreview",
+      "model": "model/VsCodePreview.dpp",
+      "path": "tests/VsCodePreview.tests.json"
+    },
+    {
+      "id": "VsCodeVerify",
+      "model": "model/VsCodeVerify.dpp",
+      "path": "tests/VsCodeVerify.tests.json"
+    },
+    {
+      "id": "WorkerPortfolio",
+      "model": "model/WorkerPortfolio.dpp",
+      "path": "tests/WorkerPortfolio.tests.json"
+    }
+  ]
+}

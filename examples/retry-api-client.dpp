@@ -1,0 +1,61 @@
+// Practical Web/Infra Example: Bounded Retry API Client with Circuit Breaker
+// Proves retry counter stays strictly within [0, 3] and cooldown timer is always handled.
+language dpp 1.0;
+
+model RetryApiClient {
+  var retries: int = 0;
+  var failures: int = 0;
+  const MaxRetries: int = 3;
+  const Cooldown: duration = 10s;
+
+  event CALL;
+  event OK_200;
+  event ERR_503;
+
+  initial Client;
+  state Client {
+    initial Ready;
+    invariant retries >= 0 AND retries <= MaxRetries AND failures >= 0 AND failures <= MaxRetries;
+
+    state Ready { }
+
+    state InFlight { }
+
+    state CircuitOpen {
+      timer cooldownTimer;
+      entry { start Client.CircuitOpen.cooldownTimer for Cooldown; }
+      exit {
+        cancel Client.CircuitOpen.cooldownTimer;
+        retries = 0;
+        failures = 0;
+      }
+      invariant failures == MaxRetries;
+    }
+  }
+
+  transition SendRequest from Client.Ready on CALL external to Client.InFlight priority normal { }
+
+  transition RequestSuccess from Client.InFlight on OK_200 external to Client.Ready priority high {
+    action {
+      retries = 0;
+      failures = 0;
+    }
+  }
+
+  transition RetryTransient from Client.InFlight on ERR_503 internal priority normal {
+    guard retries < MaxRetries AND failures + 1 < MaxRetries;
+    action {
+      retries = retries + 1;
+      failures = failures + 1;
+    }
+  }
+
+  transition TripCircuit from Client.InFlight on ERR_503 external to Client.CircuitOpen priority high {
+    guard failures + 1 >= MaxRetries;
+    action {
+      failures = MaxRetries;
+    }
+  }
+
+  transition CooldownElapsed from Client.CircuitOpen on timeout(Client.CircuitOpen.cooldownTimer) external to Client.Ready priority high { }
+}

@@ -1,0 +1,181 @@
+language dpp 1.0;
+
+model FlowControlSession {
+  var txCredits: int = 0;
+  var missedPings: int = 0;
+  var pendingFrames: int = 0;
+  var keyEpoch: int = 0;
+  var logCount: int = 0;
+
+  const MaxCredits: int = 16;
+  const MaxPending: int = 16;
+  const MaxMissedPings: int = 3;
+  const MaxEpoch: int = 100;
+  const MaxLog: int = 1000;
+
+  const HsDur: duration = 2s;
+  const PingDur: duration = 5s;
+  const RekeyDur: duration = 3s;
+  const DrainDur: duration = 4s;
+
+  event START;
+  event RECV_HELLO_OK;
+  event AUTH_OK;
+  event KEY_CONFIRMED;
+  event SEND_FRAME(cost: int);
+  event ACK_FRAME(count: int);
+  event GRANT_CREDITS(delta: int);
+  event PONG;
+  event REKEY_REQ;
+  event REKEY_DONE;
+  event CLOSE;
+  event FATAL_ERR;
+  event RESET;
+
+  initial Disconnected;
+
+  state Disconnected {
+    invariant txCredits == 0 AND pendingFrames == 0 AND missedPings == 0;
+    entry { txCredits = 0; pendingFrames = 0; missedPings = 0; keyEpoch = 0; }
+  }
+
+  state Handshake {
+    initial Hello;
+    invariant txCredits == 0 AND pendingFrames == 0;
+
+    state Hello {
+      timer hsTimer;
+      entry { start Handshake.Hello.hsTimer for HsDur; }
+      exit { cancel Handshake.Hello.hsTimer; }
+    }
+    state Auth {
+      timer authTimer;
+      entry { start Handshake.Auth.authTimer for HsDur; }
+      exit { cancel Handshake.Auth.authTimer; }
+    }
+    state KeyConfirm {
+      timer keyTimer;
+      entry { start Handshake.KeyConfirm.keyTimer for HsDur; }
+      exit { cancel Handshake.KeyConfirm.keyTimer; }
+    }
+  }
+
+  state Session {
+    initial Open;
+    invariant txCredits >= 0 AND txCredits <= MaxCredits AND pendingFrames >= 0 AND pendingFrames <= MaxPending AND missedPings >= 0 AND missedPings <= MaxMissedPings AND keyEpoch >= 1 AND keyEpoch <= MaxEpoch;
+
+    state Open {
+      timer pingTimer;
+      invariant txCredits > 0;
+      entry { start Session.Open.pingTimer for PingDur; }
+      exit { cancel Session.Open.pingTimer; }
+    }
+
+    state Backpressure {
+      timer bpPingTimer;
+      invariant txCredits == 0;
+      entry { start Session.Backpressure.bpPingTimer for PingDur; }
+      exit { cancel Session.Backpressure.bpPingTimer; }
+    }
+
+    state Rekeying {
+      timer rekeyTimer;
+      entry { start Session.Rekeying.rekeyTimer for RekeyDur; }
+      exit { cancel Session.Rekeying.rekeyTimer; }
+    }
+
+    state Draining {
+      timer drainTimer;
+      entry { start Session.Draining.drainTimer for DrainDur; }
+      exit { cancel Session.Draining.drainTimer; }
+    }
+  }
+
+  state Fault {
+    entry { txCredits = 0; pendingFrames = 0; missedPings = 0; }
+  }
+
+  transition StartHs from Disconnected on START external to Handshake.Hello priority normal {}
+  transition HelloOk from Handshake.Hello on RECV_HELLO_OK external to Handshake.Auth priority normal {}
+  transition AuthOk from Handshake.Auth on AUTH_OK external to Handshake.KeyConfirm priority normal {}
+  transition EnterSession from Handshake.KeyConfirm on KEY_CONFIRMED external to Session.Open priority normal {
+    action {
+      txCredits = 4;
+      pendingFrames = 0;
+      missedPings = 0;
+      keyEpoch = 1;
+    }
+  }
+
+  transition HsTimeout from Handshake.Hello on timeout(Handshake.Hello.hsTimer) external to Fault priority normal {}
+  transition AuthTimeout from Handshake.Auth on timeout(Handshake.Auth.authTimer) external to Fault priority normal {}
+  transition KeyTimeout from Handshake.KeyConfirm on timeout(Handshake.KeyConfirm.keyTimer) external to Fault priority normal {}
+
+  transition SendStayOpen from Session.Open on SEND_FRAME internal priority normal {
+    guard cost >= 1 AND cost < txCredits AND pendingFrames + 1 <= MaxPending;
+    action {
+      txCredits = txCredits - cost;
+      pendingFrames = pendingFrames + 1;
+      logCount = min(MaxLog, logCount + 1);
+    }
+  }
+  transition SendHitBp from Session.Open on SEND_FRAME external to Session.Backpressure priority normal {
+    guard cost >= 1 AND cost == txCredits AND pendingFrames + 1 <= MaxPending;
+    action {
+      txCredits = 0;
+      pendingFrames = pendingFrames + 1;
+      logCount = min(MaxLog, logCount + 1);
+    }
+  }
+  transition AckInSession from Session on ACK_FRAME internal priority normal {
+    guard count >= 1 AND count <= pendingFrames;
+    action { pendingFrames = pendingFrames - count; }
+  }
+  transition GrantInOpen from Session.Open on GRANT_CREDITS internal priority normal {
+    guard delta >= 1 AND delta <= MaxCredits;
+    action { txCredits = min(MaxCredits, txCredits + delta); }
+  }
+  transition GrantFromBp from Session.Backpressure on GRANT_CREDITS external to Session.Open priority normal {
+    guard delta >= 1 AND delta <= MaxCredits;
+    action { txCredits = min(MaxCredits, delta); }
+  }
+
+  transition GotPong from Session on PONG internal priority normal {
+    action { missedPings = 0; }
+  }
+  transition PingMissOpen from Session.Open on timeout(Session.Open.pingTimer) external to Session.Open priority normal {
+    guard missedPings < MaxMissedPings;
+    action { missedPings = missedPings + 1; }
+  }
+  transition PingFailOpen from Session.Open on timeout(Session.Open.pingTimer) external to Fault priority low {}
+
+  transition PingMissBp from Session.Backpressure on timeout(Session.Backpressure.bpPingTimer) external to Session.Backpressure priority normal {
+    guard missedPings < MaxMissedPings;
+    action { missedPings = missedPings + 1; }
+  }
+  transition PingFailBp from Session.Backpressure on timeout(Session.Backpressure.bpPingTimer) external to Fault priority low {}
+
+  transition StartRekey from Session.Open on REKEY_REQ external to Session.Rekeying priority normal {
+    guard keyEpoch < MaxEpoch;
+  }
+  transition FinishRekeyOpen from Session.Rekeying on REKEY_DONE external to Session.Open priority normal {
+    guard txCredits > 0;
+    action { keyEpoch = keyEpoch + 1; }
+  }
+  transition FinishRekeyBp from Session.Rekeying on REKEY_DONE external to Session.Backpressure priority normal {
+    guard txCredits == 0;
+    action { keyEpoch = keyEpoch + 1; }
+  }
+  transition RekeyTimeout from Session.Rekeying on timeout(Session.Rekeying.rekeyTimer) external to Fault priority normal {}
+
+  transition StartDrain from Session.Open on CLOSE external to Session.Draining priority high {}
+  transition StartDrainBp from Session.Backpressure on CLOSE external to Session.Draining priority high {}
+  transition DrainDone from Session.Draining on ACK_FRAME external to Disconnected priority normal {
+    guard count == pendingFrames;
+    action { pendingFrames = 0; }
+  }
+  transition DrainTimeout from Session.Draining on timeout(Session.Draining.drainTimer) external to Disconnected priority normal {}
+
+  transition AnyFatal from * on FATAL_ERR external to Fault priority interrupt {}
+  transition ResetFault from Fault on RESET external to Disconnected priority normal {}
+}

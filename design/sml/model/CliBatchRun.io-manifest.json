@@ -1,0 +1,55 @@
+{
+ "schema": "sml-io-manifest/2",
+ "model": "CliBatchRun",
+ "completenessClaim": "NONE",
+ "entries": [
+  {
+   "ioId": "clibatchrun.out.hasError",
+   "kind": "OUTPUT_SIGNAL",
+   "name": "hasError",
+   "bindings": [
+    {
+     "actionRef": "var:hasError"
+    }
+   ],
+   "provenance": "MODEL_DERIVED",
+   "notes": "packages/cli/src/cli-batch.cjs — Any child status other than 0 or 1 takes precedence at FINISH."
+  },
+  {
+   "ioId": "clibatchrun.out.hasFail",
+   "kind": "OUTPUT_SIGNAL",
+   "name": "hasFail",
+   "bindings": [
+    {
+     "actionRef": "var:hasFail"
+    }
+   ],
+   "provenance": "MODEL_DERIVED",
+   "notes": "packages/cli/src/cli-batch.cjs — A violation selects 1 only if no file errored."
+  },
+  {
+   "ioId": "clibatchrun.out.hasIncomplete",
+   "kind": "OUTPUT_SIGNAL",
+   "name": "hasIncomplete",
+   "bindings": [
+    {
+     "actionRef": "var:hasIncomplete"
+    }
+   ],
+   "provenance": "MODEL_DERIVED",
+   "notes": "packages/cli/src/cli-batch.cjs — Strict incomplete records select 1 only without errors."
+  },
+  {
+   "ioId": "clibatchrun.out.exitCode",
+   "kind": "OUTPUT_SIGNAL",
+   "name": "exitCode",
+   "bindings": [
+    {
+     "actionRef": "var:exitCode"
+    }
+   ],
+   "provenance": "MODEL_DERIVED",
+   "notes": "packages/cli/src/cli-batch.cjs — Returned by finish() as the process status."
+  }
+ ]
+}

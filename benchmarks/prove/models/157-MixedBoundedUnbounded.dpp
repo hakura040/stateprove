@@ -1,0 +1,21 @@
+language dpp 1.0;
+model MixedBoundedUnbounded {
+  var retries: int = 0;
+  var totalOps: int = 0;
+  event FAIL;
+  event RECOVER;
+  initial Ready;
+  state Ready { invariant retries >= 0 AND totalOps >= 0; }
+  state Halted {}
+  transition Retry from Ready on FAIL internal priority normal {
+    guard retries + 1 < 3;
+    action { retries = retries + 1; totalOps = totalOps + 1; }
+  }
+  transition Halt from Ready on FAIL external to Halted priority normal {
+    guard retries + 1 >= 3;
+    action { retries = 3; totalOps = totalOps + 1; }
+  }
+  transition Reset from Halted on RECOVER external to Ready priority normal {
+    action { retries = 0; totalOps = totalOps + 1; }
+  }
+}

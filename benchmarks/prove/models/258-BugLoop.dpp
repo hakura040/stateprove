@@ -1,0 +1,9 @@
+language dpp 1.0;
+model BugLoop {
+  input go: bool = false;
+  initial A;
+  state A {}
+  state B {}
+  transition AB from A on auto external to B priority normal { guard go == true; }
+  transition BA from B on auto external to A priority normal { guard go == true; }
+}

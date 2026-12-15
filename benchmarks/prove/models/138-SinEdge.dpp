@@ -1,0 +1,9 @@
+language dpp 1.0;
+model SinEdge {
+  var x: real = 0.5235987755982989;
+  event GO(a: int);
+  initial A;
+  state A {}
+  state Bad { invariant false; }
+  transition Go from A on GO external to Bad priority normal { guard sin(x) > 0.5 AND a > 0; }
+}

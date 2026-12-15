@@ -1,0 +1,12 @@
+language dpp 1.0;
+model AdvOr {
+  const LIMIT: int = 10;
+  input d: int = 1;
+  var acc: int = 0;
+  event INC;
+  initial A;
+  state A { entry { acc = 0; } invariant acc >= 0; }
+  state B { invariant acc >= 0; }
+  transition T1 from A on INC external to B priority normal { guard d >= 0 OR d <= LIMIT; action { acc = acc + d; } }
+  transition T2 from B on INC external to A priority normal { }
+}

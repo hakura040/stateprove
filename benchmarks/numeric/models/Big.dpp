@@ -1,0 +1,9 @@
+language dpp 1.0;
+model Big {
+  var x: real = 9007199254740992.0;
+  event GO;
+  initial A;
+  state A {}
+  state Bad { invariant false; }
+  transition Go from A on GO external to Bad priority normal { guard x + 1.0 != x; }
+}

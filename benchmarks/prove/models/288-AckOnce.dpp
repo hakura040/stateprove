@@ -1,0 +1,13 @@
+language dpp 1.0;
+
+model AckOnce {
+  event E;
+  event RESET;
+  initial Idle;
+  state Idle {}
+  state Wait { timer t; entry { start Wait.t for 3us; } }
+  state Done {}
+  transition Ask from Idle on E external to Wait priority normal {}
+  transition Answer from Wait on timeout(Wait.t) external to Done priority normal {}
+  transition Reset from Done on RESET external to Idle priority normal {}
+}

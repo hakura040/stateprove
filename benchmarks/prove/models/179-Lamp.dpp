@@ -1,0 +1,22 @@
+language dpp 1.0;
+model Lamp {
+  var level: int = 0;
+  var locked: bool = false;
+  event SET(want: bool);
+  event UP;
+  event LOCK;
+  event OFF;
+  initial Dark;
+  state Dark {}
+  state Lit {
+    initial Low;
+    state Low {}
+    state High {}
+  }
+  transition TurnOn from Dark on SET external to Lit priority normal { guard want AND NOT locked; action { level = 1; } }
+  transition StayDark from Dark on SET internal priority normal { guard NOT want OR locked; }
+  transition Brighter from Lit.Low on UP external to Lit.High priority normal { guard level < 3; action { level = level + 1; } }
+  transition Dim from Lit on SET external to Dark priority normal { guard NOT want; action { level = 0; } }
+  transition Lock from Dark on LOCK internal priority normal { action { locked = true; } }
+  transition Off from Lit on OFF external to Dark priority normal { action { level = 0; } }
+}

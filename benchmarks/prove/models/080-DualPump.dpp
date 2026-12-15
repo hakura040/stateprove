@@ -1,0 +1,108 @@
+language dpp 1.0;
+model DualPump {
+  input wetConfirmed: bool = false;
+  var pumpA: bool = false;
+  var pumpB: bool = false;
+  var faultA: bool = false;
+  var faultB: bool = false;
+  var dryLatched: bool = false;
+  var highDemand: bool = false;
+  var leadA: bool = true;
+  event START_DEMAND;
+  event HIGH_LEVEL;
+  event LEVEL_LOW;
+  event PUMP_A_FAIL;
+  event PUMP_B_FAIL;
+  event DRY_DETECTED;
+  event CLEAR_DRY;
+  event ESTOP;
+  event RESET;
+  event MAINT_RESET;
+  initial Idle;
+  state Idle {
+    invariant NOT pumpA AND NOT pumpB;
+  }
+  state RunA {
+    entry { pumpA = true; }
+    exit { pumpA = false; }
+    invariant pumpA AND NOT pumpB;
+  }
+  state RunB {
+    entry { pumpB = true; }
+    exit { pumpB = false; }
+    invariant pumpB AND NOT pumpA;
+  }
+  state Assist {
+    entry { pumpA = true; pumpB = true; }
+    exit { pumpA = false; pumpB = false; }
+    invariant pumpA AND pumpB;
+  }
+  state DryLock {
+    invariant NOT pumpA AND NOT pumpB;
+  }
+  state Fault {
+    invariant NOT pumpA AND NOT pumpB;
+  }
+  state EmergencyStop {
+    invariant NOT pumpA AND NOT pumpB;
+  }
+
+  transition StartLeadA from Idle on START_DEMAND external to RunA priority normal { guard leadA AND NOT faultA AND NOT dryLatched AND wetConfirmed; }
+  transition StartLeadB from Idle on START_DEMAND external to RunB priority normal { guard NOT leadA AND NOT faultB AND NOT dryLatched AND wetConfirmed; }
+  transition StartFallbackB from Idle on START_DEMAND external to RunB priority normal { guard leadA AND faultA AND NOT faultB AND NOT dryLatched AND wetConfirmed; }
+  transition StartFallbackA from Idle on START_DEMAND external to RunA priority normal { guard NOT leadA AND faultB AND NOT faultA AND NOT dryLatched AND wetConfirmed; }
+
+  transition HighIdleBoth from Idle on HIGH_LEVEL external to Assist priority normal { guard NOT faultA AND NOT faultB AND NOT dryLatched AND wetConfirmed; action { highDemand = true; } }
+  transition HighIdleA from Idle on HIGH_LEVEL external to RunA priority normal { guard NOT faultA AND faultB AND NOT dryLatched AND wetConfirmed; action { highDemand = true; } }
+  transition HighIdleB from Idle on HIGH_LEVEL external to RunB priority normal { guard faultA AND NOT faultB AND NOT dryLatched AND wetConfirmed; action { highDemand = true; } }
+
+  transition WetLostA from RunA on auto external to DryLock priority interrupt { guard NOT wetConfirmed; action { dryLatched = true; } }
+  transition WetLostB from RunB on auto external to DryLock priority interrupt { guard NOT wetConfirmed; action { dryLatched = true; } }
+  transition WetLostBoth from Assist on auto external to DryLock priority interrupt { guard NOT wetConfirmed; action { dryLatched = true; } }
+
+  transition HighFromA from RunA on HIGH_LEVEL external to Assist priority normal { guard NOT faultB; action { highDemand = true; } }
+  transition HighAOnly from RunA on HIGH_LEVEL internal priority normal { guard faultB; action { highDemand = true; } }
+  transition HighFromB from RunB on HIGH_LEVEL external to Assist priority normal { guard NOT faultA; action { highDemand = true; } }
+  transition HighBOnly from RunB on HIGH_LEVEL internal priority normal { guard faultA; action { highDemand = true; } }
+  transition HighAlready from Assist on HIGH_LEVEL internal priority normal { action { highDemand = true; } }
+
+  transition StopA from RunA on LEVEL_LOW external to Idle priority normal { action { leadA = NOT leadA; highDemand = false; } }
+  transition StopB from RunB on LEVEL_LOW external to Idle priority normal { action { leadA = NOT leadA; highDemand = false; } }
+  transition StopAssist from Assist on LEVEL_LOW external to Idle priority normal { action { leadA = NOT leadA; highDemand = false; } }
+
+  transition FailAtoB from RunA on PUMP_A_FAIL external to RunB priority high { guard NOT faultB; action { faultA = true; } }
+  transition FailAtoFault from RunA on PUMP_A_FAIL external to Fault priority high { guard faultB; action { faultA = true; } }
+  transition FailBtoA from RunB on PUMP_B_FAIL external to RunA priority high { guard NOT faultA; action { faultB = true; } }
+  transition FailBtoFault from RunB on PUMP_B_FAIL external to Fault priority high { guard faultA; action { faultB = true; } }
+  transition FailAinAssist from Assist on PUMP_A_FAIL external to RunB priority high { action { faultA = true; } }
+  transition FailBinAssist from Assist on PUMP_B_FAIL external to RunA priority high { action { faultB = true; } }
+
+  transition FailBinA from RunA on PUMP_B_FAIL internal priority high { action { faultB = true; } }
+  transition FailAinB from RunB on PUMP_A_FAIL internal priority high { action { faultA = true; } }
+  transition FailAIdle from Idle on PUMP_A_FAIL internal priority high { action { faultA = true; } }
+  transition FailBIdle from Idle on PUMP_B_FAIL internal priority high { action { faultB = true; } }
+  transition NoPumpsLeft from Idle on auto external to Fault priority high { guard faultA AND faultB; }
+
+  transition TripDry from * on DRY_DETECTED external to DryLock priority interrupt { action { dryLatched = true; } }
+
+  transition DryRecovery from DryLock on CLEAR_DRY external to Idle priority normal { guard wetConfirmed; action { dryLatched = false; highDemand = false; } }
+
+  transition FaultAWhileDry from DryLock on PUMP_A_FAIL internal priority high { action { faultA = true; } }
+  transition FaultBWhileDry from DryLock on PUMP_B_FAIL internal priority high { action { faultB = true; } }
+  transition FaultAWhileStop from EmergencyStop on PUMP_A_FAIL internal priority high { action { faultA = true; } }
+  transition FaultBWhileStop from EmergencyStop on PUMP_B_FAIL internal priority high { action { faultB = true; } }
+  transition FaultAWhileFault from Fault on PUMP_A_FAIL internal priority high { action { faultA = true; } }
+  transition FaultBWhileFault from Fault on PUMP_B_FAIL internal priority high { action { faultB = true; } }
+
+  transition HighWhileDry from DryLock on HIGH_LEVEL internal priority normal { action { highDemand = true; } }
+  transition HighWhileFault from Fault on HIGH_LEVEL internal priority normal { action { highDemand = true; } }
+  transition HighWhileEstop from EmergencyStop on HIGH_LEVEL internal priority normal { action { highDemand = true; } }
+
+  transition DryWhileEstop from EmergencyStop on DRY_DETECTED internal priority interrupt { action { dryLatched = true; } }
+
+  transition TripEstop from * on ESTOP external to EmergencyStop priority interrupt { }
+  transition ResetEstop from EmergencyStop on RESET external to Idle priority normal { }
+  transition AfterEstopDry from Idle on auto external to DryLock priority interrupt { guard dryLatched; }
+
+  transition MaintenanceReset from Fault on MAINT_RESET external to Idle priority normal { action { faultA = false; faultB = false; highDemand = false; } }
+}

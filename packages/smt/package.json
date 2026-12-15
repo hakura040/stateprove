@@ -1,0 +1,48 @@
+{
+  "name": "@stateprove/smt",
+  "version": "0.1.0",
+  "license": "MIT OR Apache-2.0",
+  "description": "Zero-dependency pure JavaScript SMT-LIB2 solver (CDCL(T) + Simplex + QF_LIA/QF_LRA) with independent UNSAT certificate checker",
+  "main": "./src/smt.cjs",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": { "types": "./index.d.ts", "default": "./src/smt.cjs" },
+    "./smt": "./src/smt.cjs",
+    "./check-unsat": "./src/check-unsat.cjs",
+    "./rational": "./src/rational.cjs",
+    "./simplex": "./src/simplex.cjs",
+    "./bitvec": "./src/bitvec.cjs"
+  },
+  "author": "Stateprove Contributors",
+  "homepage": "https://github.com/hakura040/stateprove#readme",
+  "bugs": {
+    "url": "https://github.com/hakura040/stateprove/issues"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hakura040/stateprove.git",
+    "directory": "packages/smt"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "src/",
+    "index.d.ts",
+    "README.md",
+    "LICENSE-MIT",
+    "LICENSE-APACHE"
+  ],
+  "keywords": [
+    "smt",
+    "smt-lib2",
+    "sat",
+    "cdcl",
+    "simplex",
+    "formal-verification",
+    "zero-dependency"
+  ]
+}

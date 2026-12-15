@@ -1,0 +1,19 @@
+language dpp 1.0;
+model TanAndGeneralPowSafe {
+  input x: real = 1.0;
+  input e: real = 2.5;
+  var p: real = 1.0;
+  var t: real = 0.0;
+  event CALC;
+  initial Active;
+  state Active {
+    invariant p > 0.0;
+  }
+  transition T_Calc from Active on CALC internal priority normal {
+    guard x >= 1.0 AND x <= 10.0 AND e >= 0.5 AND e <= 5.0;
+    action {
+      p = pow(x, e);
+      t = tan(0.0);
+    }
+  }
+}

@@ -1,0 +1,149 @@
+language dpp 1.0;
+
+model Het6 {
+  const MAXA: int = 3;
+  const MAXB: int = 4;
+  const MAXC: int = 5;
+  const MAXD: int = 6;
+  const MAXE: int = 7;
+  const MAXF: int = 8;
+  var vA: int = 0;
+  var vB: int = 0;
+  var vC: int = 0;
+  var vD: int = 0;
+  var vE: int = 0;
+  var vF: int = 0;
+  event NEXT;
+  event STEP;
+  event PUSH;
+  event POP;
+  event OK;
+  initial PartA;
+  state PartA {
+    initial Main;
+    invariant vA >= 0 AND vA <= MAXA;
+    state Main { }
+    state WA { }
+  }
+  state PartB {
+    initial Main;
+    invariant vB >= 0 AND vB <= MAXB;
+    state Main { timer t; entry { start PartB.Main.t for 3s; } exit { cancel PartB.Main.t; } }
+    state WA { }
+    state WB { }
+  }
+  state PartC {
+    initial Main;
+    invariant vC >= 0 AND vC <= MAXC;
+    state Main { }
+    state WA { }
+    state WB { }
+    state WC { }
+  }
+  state PartD {
+    initial Main;
+    invariant vD >= 0 AND vD <= MAXD;
+    state Main { }
+    state WA { }
+    state WB { }
+    state WC { }
+    state WD { }
+  }
+  state PartE {
+    initial Main;
+    invariant vE >= 0 AND vE <= MAXE;
+    state Main { timer t; entry { start PartE.Main.t for 6s; } exit { cancel PartE.Main.t; } }
+    state WA { }
+  }
+  state PartF {
+    initial Main;
+    invariant vF >= 0 AND vF <= MAXF;
+    state Main { }
+    state WA { }
+    state WB { }
+  }
+  transition StepA from PartA.Main on STEP external to PartA.Main priority normal {
+    guard vA + 1 <= MAXA;
+    action { vA = vA + 1; }
+  }
+  transition GoAA from PartA.Main on NEXT external to PartA.WA priority normal {
+  }
+  transition OutA from PartA.WA on NEXT external to PartB priority normal {
+  }
+  transition RetryB from PartB.Main on timeout(PartB.Main.t) external to PartB.Main priority normal {
+    guard vB < MAXB;
+    action { vB = vB + 1; }
+  }
+  transition GiveUpB from PartB.Main on timeout(PartB.Main.t) external to PartB.WA priority normal {
+    guard vB >= MAXB;
+    action { vB = 0; }
+  }
+  transition OkB from PartB.Main on OK external to PartB.Main priority normal {
+    action { vB = 0; }
+  }
+  transition GoBA from PartB.Main on NEXT external to PartB.WA priority normal {
+  }
+  transition GoBB from PartB.WA on NEXT external to PartB.WB priority normal {
+  }
+  transition OutB from PartB.WB on NEXT external to PartC priority normal {
+  }
+  transition PushC from PartC.Main on PUSH external to PartC.Main priority normal {
+    guard vC < MAXC;
+    action { vC = vC + 1; }
+  }
+  transition PopC from PartC.Main on POP external to PartC.Main priority normal {
+    guard vC > 0;
+    action { vC = vC - 1; }
+  }
+  transition GoCA from PartC.Main on NEXT external to PartC.WA priority normal {
+  }
+  transition GoCB from PartC.WA on NEXT external to PartC.WB priority normal {
+  }
+  transition GoCC from PartC.WB on NEXT external to PartC.WC priority normal {
+  }
+  transition OutC from PartC.WC on NEXT external to PartD priority normal {
+  }
+  transition StepD from PartD.Main on STEP external to PartD.Main priority normal {
+    guard vD + 2 <= MAXD;
+    action { vD = vD + 2; }
+  }
+  transition GoDA from PartD.Main on NEXT external to PartD.WA priority normal {
+  }
+  transition GoDB from PartD.WA on NEXT external to PartD.WB priority normal {
+  }
+  transition GoDC from PartD.WB on NEXT external to PartD.WC priority normal {
+  }
+  transition GoDD from PartD.WC on NEXT external to PartD.WD priority normal {
+  }
+  transition OutD from PartD.WD on NEXT external to PartE priority normal {
+  }
+  transition RetryE from PartE.Main on timeout(PartE.Main.t) external to PartE.Main priority normal {
+    guard vE < MAXE;
+    action { vE = vE + 1; }
+  }
+  transition GiveUpE from PartE.Main on timeout(PartE.Main.t) external to PartE.WA priority normal {
+    guard vE >= MAXE;
+    action { vE = 0; }
+  }
+  transition OkE from PartE.Main on OK external to PartE.Main priority normal {
+    action { vE = 0; }
+  }
+  transition GoEA from PartE.Main on NEXT external to PartE.WA priority normal {
+  }
+  transition OutE from PartE.WA on NEXT external to PartF priority normal {
+  }
+  transition PushF from PartF.Main on PUSH external to PartF.Main priority normal {
+    guard vF < MAXF;
+    action { vF = vF + 1; }
+  }
+  transition PopF from PartF.Main on POP external to PartF.Main priority normal {
+    guard vF > 0;
+    action { vF = vF - 1; }
+  }
+  transition GoFA from PartF.Main on NEXT external to PartF.WA priority normal {
+  }
+  transition GoFB from PartF.WA on NEXT external to PartF.WB priority normal {
+  }
+  transition OutF from PartF.WB on NEXT external to PartA priority normal {
+  }
+}

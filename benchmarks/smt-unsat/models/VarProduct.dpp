@@ -1,0 +1,9 @@
+language dpp 1.0;
+model VarProduct {
+  var x: int = 1;
+  var y: int = 2;
+  event STEP;
+  initial Run;
+  state Run {}
+  transition Step from Run on STEP internal priority normal { guard x < 100; action { x = x * y; } }
+}

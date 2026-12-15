@@ -1,0 +1,70 @@
+language dpp 1.0;
+// Browser/worker portfolio orchestration (requirements/portfolio.md PORTFOLIO-1..3).
+model WorkerPortfolio {
+  var auxActive: bool = false;
+  var bmcActive: bool = false;
+  var settled: bool = false;
+
+  event START(hasAux: bool);
+  event SPAWN_BMC;
+  event PHASE1_PROVED;
+  event PRIMARY_RESULT;
+  event AUX_FAILS;
+  event AUX_DONE(isBmc: bool);
+  event CANCEL;
+  event ERROR;
+  event RESET;
+
+  initial Idle;
+  state Idle { invariant NOT auxActive AND NOT bmcActive AND NOT settled; }
+  state Running {
+    initial PrimaryOnly;
+    invariant NOT settled;
+    state PrimaryOnly { invariant NOT auxActive AND NOT bmcActive; }
+    state Parallel {}
+    state OverflowOnly { invariant NOT auxActive AND NOT bmcActive; }
+  }
+  state Settled { invariant settled AND NOT auxActive AND NOT bmcActive; }
+  state Cancelled { invariant NOT settled AND NOT auxActive AND NOT bmcActive; }
+  state Failed { invariant NOT settled AND NOT auxActive AND NOT bmcActive; }
+
+  transition StartSequential from Idle on START external to Running.PrimaryOnly priority normal {
+    guard NOT hasAux;
+  }
+  transition StartParallel from Idle on START external to Running.Parallel priority normal {
+    guard hasAux;
+    action { auxActive = true; }
+  }
+  transition SpawnBmc from Running.Parallel on SPAWN_BMC internal priority normal {
+    action { bmcActive = true; }
+  }
+  transition Phase1Primary from Running.PrimaryOnly on PHASE1_PROVED external to Running.OverflowOnly priority normal {}
+  transition Phase1Parallel from Running.Parallel on PHASE1_PROVED external to Running.OverflowOnly priority normal {
+    action { auxActive = false; bmcActive = false; }
+  }
+  transition AuxConcreteDone from Running.Parallel on AUX_DONE internal priority normal {
+    guard NOT isBmc;
+    action { auxActive = false; }
+  }
+  transition AuxBmcDone from Running.Parallel on AUX_DONE internal priority normal {
+    guard isBmc;
+    action { bmcActive = false; }
+  }
+  transition AuxFails from Running.Parallel on AUX_FAILS external to Settled priority normal {
+    action { auxActive = false; bmcActive = false; settled = true; }
+  }
+  transition PrimaryResult from Running on PRIMARY_RESULT external to Settled priority normal {
+    action { auxActive = false; bmcActive = false; settled = true; }
+  }
+  transition Cancel from Running on CANCEL external to Cancelled priority normal {
+    action { auxActive = false; bmcActive = false; }
+  }
+  transition Fail from Running on ERROR external to Failed priority normal {
+    action { auxActive = false; bmcActive = false; }
+  }
+  transition ResetSettled from Settled on RESET external to Idle priority normal {
+    action { settled = false; }
+  }
+  transition ResetCancelled from Cancelled on RESET external to Idle priority normal {}
+  transition ResetFailed from Failed on RESET external to Idle priority normal {}
+}

@@ -1,0 +1,10 @@
+language dpp 1.0;
+// an integer remainder by a variable. slot = seq % size with size from 1 to 16 stays within 0 .. 15 (seq >= 0).
+model ModVar {
+  var seq: int = 0;
+  var slot: int = 0;
+  event PUT(size: int);
+  initial Run;
+  state Run { invariant slot >= 0 AND slot <= 15; }
+  transition Put from Run on PUT internal priority normal { guard size >= 1 AND size <= 16 AND seq < 1000; action { seq = seq + 1; slot = seq % size; } }
+}

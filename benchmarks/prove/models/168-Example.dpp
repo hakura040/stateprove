@@ -1,0 +1,21 @@
+language dpp 1.0;
+
+model Example {
+  input enabled: bool = false;
+  var count: int = 0;
+  const Timeout: duration = 2s;
+  event GO;
+  event STOP;
+
+  initial Idle;
+  state Idle {}
+  state Active {
+    timer watchdog;
+    entry { count = count + 1; start Active.watchdog for Timeout; }
+    exit { cancel Active.watchdog; }
+  }
+
+  transition Go from Idle on GO external to Active priority normal { guard enabled; }
+  transition Stop from Active on STOP external to Idle priority normal {}
+  transition Expired from Active on timeout(Active.watchdog) external to Idle priority high {}
+}

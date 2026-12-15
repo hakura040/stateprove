@@ -1,0 +1,12 @@
+{
+  "model": "stock",
+  "result": "PROVED",
+  "scope": {
+    "kind": "ts",
+    "machine": "248d9ca51716da42fb0692548f9c117ad3321ec9b5473672ed8d733728fb9c15",
+    "invariant": "6d6aab930853401a7b08dae7918823ce65ebc42d1ad143b40cecf5118aab34ad"
+  },
+  "overflow": {
+    "result": "NONE"
+  }
+}

@@ -1,0 +1,15 @@
+language dpp 1.0;
+
+model Ticket {
+  var latest: int = 0;
+  var shown: int = 0;
+  event ASK;
+  event ANSWER(ticket: int);
+  initial Idle;
+  state Idle { invariant shown <= latest; }
+  state Waiting { invariant shown < latest; }
+  transition Ask from Idle on ASK external to Waiting priority normal { action { latest = latest + 1; } }
+  transition AskAgain from Waiting on ASK internal priority normal { action { latest = latest + 1; } }
+  transition Take from Waiting on ANSWER external to Idle priority normal { guard ticket == latest; action { shown = ticket; } }
+  transition Stale from Waiting on ANSWER internal priority low { }
+}

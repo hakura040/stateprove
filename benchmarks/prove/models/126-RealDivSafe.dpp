@@ -1,0 +1,19 @@
+language dpp 1.0;
+model RealDivSafe {
+  input voltage: real = 12.0;
+  input resistance: real = 4.0;
+  var current: real = 0.0;
+  event MEASURE;
+  initial Idle;
+  state Idle {}
+  state Active {
+    invariant current >= 0.0;
+  }
+  transition Calc from Idle on MEASURE external to Active priority normal {
+    guard voltage >= 0.0 AND resistance > 0.0;
+    action { current = voltage / resistance; }
+  }
+  transition Reset from Active on MEASURE external to Idle priority normal {
+    action { current = 0.0; }
+  }
+}

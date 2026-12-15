@@ -1,0 +1,35 @@
+language dpp 1.0;
+// Cancellable async CLI subprocess lifecycle in VS Code extension (requirements/vscode.md VSCODE-VERIFY-1).
+model VsCodeVerify {
+  var settled: bool = false;
+  var cancelled: bool = false;
+  var timedOut: bool = false;
+
+  event SPAWN;
+  event CLOSE;
+  event TIMEOUT;
+  event CANCEL;
+  event ERROR;
+
+  initial Idle;
+  state Idle { invariant NOT settled AND NOT cancelled AND NOT timedOut; }
+  state Running { invariant NOT settled AND NOT cancelled AND NOT timedOut; }
+  state Completed { invariant settled AND NOT cancelled AND NOT timedOut; }
+  state TimedOut { invariant settled AND timedOut AND NOT cancelled; }
+  state Cancelled { invariant settled AND cancelled AND NOT timedOut; }
+  state Errored { invariant settled AND NOT cancelled AND NOT timedOut; }
+
+  transition Spawn from Idle on SPAWN external to Running priority normal {}
+  transition Complete from Running on CLOSE external to Completed priority normal {
+    action { settled = true; }
+  }
+  transition Timeout from Running on TIMEOUT external to TimedOut priority normal {
+    action { settled = true; timedOut = true; }
+  }
+  transition Cancel from Running on CANCEL external to Cancelled priority normal {
+    action { settled = true; cancelled = true; }
+  }
+  transition Fail from Running on ERROR external to Errored priority normal {
+    action { settled = true; }
+  }
+}

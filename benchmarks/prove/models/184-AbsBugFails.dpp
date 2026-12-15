@@ -1,0 +1,16 @@
+language dpp 1.0;
+model AbsBugFails {
+  input x: int = 0;
+  var d: int = 0;
+  event SET;
+  initial Active;
+  state Active {
+    invariant d <= 50;
+  }
+  transition T_Set from Active on SET internal priority normal {
+    guard x >= -100 AND x <= 40;
+    action {
+      d = abs(x);
+    }
+  }
+}

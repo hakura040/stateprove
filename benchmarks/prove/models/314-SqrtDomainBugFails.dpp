@@ -1,0 +1,12 @@
+language dpp 1.0;
+model SqrtDomainBugFails {
+  input x: real = 0.0;
+  var y: real = 0.0;
+  event CALC;
+  initial Active;
+  state Active { invariant y >= 0.0; }
+  transition T_Calc from Active on CALC internal priority normal {
+    guard x >= -1.0 AND x <= 10.0;
+    action { y = sqrt(x); }
+  }
+}

@@ -1,0 +1,15 @@
+language dpp 1.0;
+model Align4Addr {
+  var addr: int = 0;
+  event WRITE(words: int);
+  event RESET;
+  initial Ready;
+  state Ready { invariant addr >= 0 AND addr <= 4096 AND addr != 402; }
+  transition DoWrite from Ready on WRITE internal priority normal {
+    guard words >= 1 AND words <= 64 AND addr + 4 * words <= 4096;
+    action { addr = addr + 4 * words; }
+  }
+  transition DoReset from Ready on RESET internal priority normal {
+    action { addr = 0; }
+  }
+}

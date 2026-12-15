@@ -1,0 +1,10 @@
+language dpp 1.0;
+model CaseProbe {
+  var x: int = 0;
+  event GO;
+  initial A;
+  state A { entry { x = 1; } }
+  state a { entry { x = 2; } }
+  transition Move from A on GO external to a priority normal {}
+  transition move from a on GO external to A priority normal {}
+}

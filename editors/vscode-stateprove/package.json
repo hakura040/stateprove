@@ -1,0 +1,134 @@
+{
+  "name": "vscode-stateprove",
+  "displayName": "Stateprove (DPP and XState)",
+  "description": "Syntax highlighting, formatting, diagram preview, and pure-JS formal verification for .dpp 1.0 state machines.",
+  "version": "0.1.0",
+  "publisher": "stateprove",
+  "icon": "icon.png",
+  "license": "MIT OR Apache-2.0",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Linters",
+    "Visualization"
+  ],
+  "capabilities": { "untrustedWorkspaces": { "supported": false } },
+  "activationEvents": [
+    "onLanguage:dpp"
+  ],
+  "main": "./extension.js",
+  "contributes": {
+    "languages": [
+      {
+        "id": "dpp",
+        "aliases": [
+          "DPP",
+          "D+++",
+          "dpp"
+        ],
+        "extensions": [
+          ".dpp"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "dpp",
+        "scopeName": "source.dpp",
+        "path": "./syntaxes/dpp.tmLanguage.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "dpp",
+        "path": "./snippets/dpp.json"
+      }
+    ],
+    "commands": [
+      {
+        "command": "stateprove.verifyXState",
+        "title": "Stateprove: Verify Trusted XState Machine",
+        "icon": "$(shield)"
+      },
+      {
+        "command": "stateprove.verify",
+        "title": "Stateprove: Verify Current .dpp File",
+        "icon": "$(shield)"
+      },
+      {
+        "command": "stateprove.format",
+        "title": "Stateprove: Format .dpp File"
+      },
+      {
+        "command": "stateprove.fix",
+        "title": "Stateprove: Fix .dpp Syntax & Typos (Safe)",
+        "icon": "$(wrench)"
+      },
+      {
+        "command": "stateprove.fixAll",
+        "title": "Stateprove: Fix .dpp Syntax & Typos (Include Guesses)"
+      },
+      {
+        "command": "stateprove.previewMermaid",
+        "title": "Stateprove: Preview SVG Statechart Diagram",
+        "icon": "$(preview)"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "stateprove.verifyXState",
+          "when": "isWorkspaceTrusted && (resourceExtname == .ts || resourceExtname == .cjs)",
+          "group": "navigation@1"
+        },
+        {
+          "command": "stateprove.verify",
+          "when": "resourceLangId == dpp",
+          "group": "navigation@1"
+        },
+        {
+          "command": "stateprove.previewMermaid",
+          "when": "resourceLangId == dpp",
+          "group": "navigation@2"
+        },
+        {
+          "command": "stateprove.fix",
+          "when": "resourceLangId == dpp",
+          "group": "navigation@3"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "stateprove.verify",
+        "key": "ctrl+alt+v",
+        "mac": "cmd+alt+v",
+        "when": "editorLangId == dpp"
+      },
+      {
+        "command": "stateprove.previewMermaid",
+        "key": "ctrl+alt+p",
+        "mac": "cmd+alt+p",
+        "when": "editorLangId == dpp"
+      }
+    ]
+  },
+  "homepage": "https://github.com/hakura040/stateprove#readme",
+  "bugs": {
+    "url": "https://github.com/hakura040/stateprove/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/hakura040/stateprove.git"
+  },
+  "keywords": [
+    "dpp",
+    "stateprove",
+    "formal-verification",
+    "state-machine",
+    "model-checking"
+  ]
+}

@@ -1,0 +1,13 @@
+language dpp 1.0;
+model RealSquareSafe {
+  input speed: real = 0.0;
+  var energy: real = 0.0;
+  event CALC;
+  initial Ready;
+  state Ready {
+    invariant energy >= 0.0;
+  }
+  transition Update from Ready on CALC internal priority normal {
+    action { energy = 0.5 * speed * speed; }
+  }
+}

@@ -1,0 +1,17 @@
+language dpp 1.0;
+model AbsSafe {
+  input a: int = 0;
+  input b: int = 0;
+  var diff: int = 0;
+  event EVAL;
+  initial Active;
+  state Active {
+    invariant diff >= 0 AND diff <= 200;
+  }
+  transition T_Eval from Active on EVAL internal priority normal {
+    guard a >= -100 AND a <= 100 AND b >= -100 AND b <= 100;
+    action {
+      diff = abs(a - b);
+    }
+  }
+}

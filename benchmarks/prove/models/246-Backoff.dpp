@@ -1,0 +1,32 @@
+language dpp 1.0;
+
+
+model Backoff {
+  const STEP: duration = 2ms;
+  const GIVE_UP: duration = 20ms;
+  var delay: duration = 2ms;
+  event TRY;
+  event BUSY;
+  event OK;
+  initial Idle;
+  state Idle {}
+  state Acquiring {
+    timer limit;
+    entry { start Acquiring.limit for GIVE_UP; }
+    initial Trying;
+    state Trying {}
+    state Waiting {
+      timer retry;
+      entry { start Acquiring.Waiting.retry for delay; }
+    }
+  }
+  state Held {}
+  state TimedOut {}
+  transition Try from Idle on TRY external to Acquiring priority normal {}
+  transition Busy from Acquiring.Trying on BUSY external to Acquiring.Waiting priority normal { action { delay = delay + STEP; } }
+  transition Again from Acquiring.Waiting on timeout(Acquiring.Waiting.retry) external to Acquiring.Trying priority normal {}
+  transition Got from Acquiring.Trying on OK external to Held priority normal { action { delay = STEP; } }
+  transition GiveUp from Acquiring on timeout(Acquiring.limit) external to TimedOut priority normal { action { delay = STEP; } }
+  transition Reset from TimedOut on TRY external to Idle priority normal {}
+  transition Release from Held on TRY external to Idle priority normal {}
+}

@@ -1,0 +1,10 @@
+language dpp 1.0;
+model MinMaxPair {
+  var a: real = 0.0;
+  var b: real = 0.0;
+  event GO;
+  initial A;
+  state A {}
+  transition Lo from A on GO internal priority high { guard min(a, b) < 0.0; }
+  transition Hi from A on GO internal priority normal { guard max(a, b) > 0.0; }
+}

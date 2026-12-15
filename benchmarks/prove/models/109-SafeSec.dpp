@@ -1,0 +1,10 @@
+language dpp 1.0;
+model SafeSec {
+  var d: duration = 0s;
+  event GO;
+  initial Idle;
+  state Idle { }
+  state Wait { timer t; entry { start Wait.t for 5min; } }
+  transition Go from Idle on GO external to Wait priority normal { guard d < 60000s; action { d = d + 60s; } }
+  transition Done from Wait on timeout(Wait.t) external to Idle priority normal { }
+}

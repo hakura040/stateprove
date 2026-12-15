@@ -1,0 +1,25 @@
+language dpp 1.0;
+model StringStateSafe {
+  input cmd: string = "IDLE";
+  var mode: string = "OFF";
+  var active: bool = false;
+  event APPLY;
+  initial Ready;
+  state Ready {
+    invariant (active == false AND mode == "OFF") OR (active == true AND mode == "ON");
+  }
+  transition T_On from Ready on APPLY internal priority normal {
+    guard cmd == "START";
+    action {
+      mode = "ON";
+      active = true;
+    }
+  }
+  transition T_Off from Ready on APPLY internal priority low {
+    guard cmd != "START";
+    action {
+      mode = "OFF";
+      active = false;
+    }
+  }
+}

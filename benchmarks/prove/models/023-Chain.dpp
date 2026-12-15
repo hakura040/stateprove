@@ -1,0 +1,23 @@
+language dpp 1.0;
+
+
+model Chain {
+  var x: int = 0;
+  var k: int = 0;
+  event GO;
+  event BACK;
+  event WAIT;
+  initial Idle;
+  state Idle { invariant x == 0; }
+  state Busy { }
+  state Wait {
+    timer t;
+    entry { start Wait.t for 100ms; }
+  }
+  state Done { invariant x >= 1 AND x <= 2 AND k >= 0 AND k <= 1; }
+  transition Go from Idle on GO external to Busy priority normal { action { x = 1; } }
+  transition Fin from Busy on auto external to Done priority normal { guard x >= 1; action { x = x + 1; } }
+  transition Sleep from Idle on WAIT external to Wait priority normal { action { k = 1; } }
+  transition Wake from Wait on timeout(Wait.t) external to Busy priority normal { action { x = 1; } }
+  transition Back from Done on BACK external to Idle priority normal { action { x = 0; k = 0; } }
+}

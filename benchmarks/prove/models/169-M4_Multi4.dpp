@@ -1,0 +1,36 @@
+language dpp 1.0;
+
+model M4_Multi4 {
+  input req: bool = false;
+  input ack: bool = false;
+  var retries: int = 0;
+  var total: int = 0;
+  const T1: duration = 1s;
+  const T2: duration = 500ms;
+  event START;
+  event DONE;
+  event RESET;
+  initial Init;
+  state Init {}
+  state Ready {
+    timer tReady;
+    entry { start Ready.tReady for T1; }
+    exit { cancel Ready.tReady; }
+  }
+  state Running {
+    timer tRun;
+    entry { total = total + 1; start Running.tRun for T2; }
+    exit { cancel Running.tRun; }
+  }
+  state Error {}
+  transition ToReady from Init on START external to Ready priority normal { guard req; }
+  transition ToRun from Ready on DONE external to Running priority normal { guard ack; }
+  transition ReadyTimeout from Ready on timeout(Ready.tReady) external to Error priority high {}
+  transition RunDone from Running on DONE external to Init priority normal {}
+  transition RunRetry from Running on timeout(Running.tRun) external to Ready priority normal {
+    guard retries < 3;
+    action { retries = retries + 1; }
+  }
+  transition RunFail from Running on timeout(Running.tRun) external to Error priority low {}
+  transition ResetErr from Error on RESET external to Init priority normal { action { retries = 0; } }
+}

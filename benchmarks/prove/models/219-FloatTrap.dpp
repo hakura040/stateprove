@@ -1,0 +1,12 @@
+language dpp 1.0;
+model FloatTrap {
+  var x: real = 0.0;
+  event ADD;
+  initial S;
+  state S {
+    invariant x == 0.0 OR x == 0.3;
+  }
+  transition Add from S on ADD internal priority normal {
+    action { x = 0.1 + 0.2; }
+  }
+}

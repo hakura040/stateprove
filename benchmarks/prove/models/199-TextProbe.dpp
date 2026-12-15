@@ -1,0 +1,6 @@
+language dpp 1.0;
+model TextProbe {
+ var text: string = "state Ghost {";
+ initial Idle;
+ state Idle { }
+}

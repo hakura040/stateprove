@@ -1,0 +1,22 @@
+language dpp 1.0;
+model DeepUnbounded {
+  var cnt: int = 0;
+  event E1; event E2; event E3; event E4; event E5;
+  event E6; event E7; event E8; event E9; event E10;
+  event TICK;
+  initial S0;
+  state S0 {} state S1 {} state S2 {} state S3 {} state S4 {}
+  state S5 {} state S6 {} state S7 {} state S8 {} state S9 {}
+  state S10 { invariant cnt >= 0; }
+  transition T1 from S0 on E1 external to S1 priority normal {}
+  transition T2 from S1 on E2 external to S2 priority normal {}
+  transition T3 from S2 on E3 external to S3 priority normal {}
+  transition T4 from S3 on E4 external to S4 priority normal {}
+  transition T5 from S4 on E5 external to S5 priority normal {}
+  transition T6 from S5 on E6 external to S6 priority normal {}
+  transition T7 from S6 on E7 external to S7 priority normal {}
+  transition T8 from S7 on E8 external to S8 priority normal {}
+  transition T9 from S8 on E9 external to S9 priority normal {}
+  transition T10 from S9 on E10 external to S10 priority normal {}
+  transition Loop from S10 on TICK internal priority normal { action { cnt = cnt + 1; } }
+}

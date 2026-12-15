@@ -1,0 +1,573 @@
+language dpp 1.0;
+
+model SecureSlidingWindowProtocol {
+  enum LastError {
+    None;
+    HandshakeTimeout;
+    AuthFailed;
+    KeyExchangeTimeout;
+    AckTimeout;
+    FlowProbeTimeout;
+    HeartbeatLost;
+    RekeyTimeout;
+    PeerReset;
+    LinkDown;
+    CloseTimeout;
+  }
+
+  input linkUp: bool = true;
+  input peerReady: bool = true;
+
+  var txBase: int = 0;
+  var txNext: int = 0;
+  var inFlightCount: int = 0;
+  var expectedRxSeq: int = 0;
+  var peerWindow: int = 4;
+  var keyEpoch: int = 0;
+  var framesSinceRekey: int = 0;
+  var retryCount: int = 0;
+  var authFailures: int = 0;
+  var missedHeartbeats: int = 0;
+  var lastError: LastError = LastError.None;
+
+  const SeqMod: int = 8;
+  const WindowSize: int = 4;
+  const EpochMod: int = 4;
+  const RekeyThreshold: int = 6;
+  const MaxRetries: int = 3;
+  const MaxAuthFailures: int = 2;
+  const MaxMissedHeartbeats: int = 2;
+  const MaxPayloadBytes: int = 1024;
+
+  const SynTimeout: duration = 2s;
+  const AuthTimeout: duration = 3s;
+  const KexTimeout: duration = 3s;
+  const AckTimeout: duration = 1s;
+  const ProbeTimeout: duration = 2s;
+  const KeepaliveInterval: duration = 5s;
+  const PongTimeout: duration = 2s;
+  const RekeyTimeout: duration = 3s;
+  const CloseTimeout: duration = 2s;
+  const TimeWaitDuration: duration = 4s;
+  const LockoutDuration: duration = 10s;
+
+  event CONNECT;
+  event SYN_ACK;
+  event AUTH_RESP(tokenOk: bool);
+  event KEY_CONFIRM(epoch: int);
+  event SEND(payloadBytes: int);
+  event ACK(ackSeq: int);
+  event WIN_UPDATE(win: int);
+  event RECV_DATA(seq: int, crcOk: bool, epoch: int);
+  event PONG;
+  event REKEY_REQ;
+  event REKEY_ACK(newEpoch: int);
+  event CLOSE;
+  event FIN;
+  event FIN_ACK;
+  event RESET;
+  event RECOVER;
+
+  initial Disconnected;
+
+  state Disconnected {
+    entry {
+      inFlightCount = 0;
+      retryCount = 0;
+      missedHeartbeats = 0;
+    }
+    invariant inFlightCount == 0 AND retryCount == 0 AND missedHeartbeats == 0;
+  }
+
+  state Handshake {
+    invariant linkUp == true
+      AND retryCount >= 0 AND retryCount <= MaxRetries
+      AND authFailures >= 0 AND authFailures <= MaxAuthFailures
+      AND keyEpoch >= 0 AND keyEpoch < EpochMod;
+
+    initial SynSent;
+
+    state SynSent {
+      timer synTimer;
+      entry {
+        start Handshake.SynSent.synTimer for SynTimeout;
+      }
+      exit {
+        cancel Handshake.SynSent.synTimer;
+      }
+    }
+
+    state AuthChallenge {
+      timer authTimer;
+      entry {
+        start Handshake.AuthChallenge.authTimer for AuthTimeout;
+      }
+      exit {
+        cancel Handshake.AuthChallenge.authTimer;
+      }
+    }
+
+    state KeyExchange {
+      timer kexTimer;
+      entry {
+        start Handshake.KeyExchange.kexTimer for KexTimeout;
+      }
+      exit {
+        cancel Handshake.KeyExchange.kexTimer;
+      }
+    }
+  }
+
+  state Session {
+    invariant linkUp == true
+      AND txBase >= 0 AND txBase < SeqMod
+      AND txNext >= 0 AND txNext < SeqMod
+      AND inFlightCount >= 0 AND inFlightCount <= WindowSize
+      AND expectedRxSeq >= 0 AND expectedRxSeq < SeqMod
+      AND peerWindow >= 0 AND peerWindow <= WindowSize
+      AND keyEpoch >= 0 AND keyEpoch < EpochMod
+      AND framesSinceRekey >= 0 AND framesSinceRekey <= RekeyThreshold
+      AND retryCount >= 0 AND retryCount <= MaxRetries
+      AND missedHeartbeats >= 0 AND missedHeartbeats <= MaxMissedHeartbeats;
+
+    initial Active;
+
+    state Active {
+      initial Ready;
+
+      state Ready {
+        timer keepaliveTimer;
+        entry {
+          retryCount = 0;
+          start Session.Active.Ready.keepaliveTimer for KeepaliveInterval;
+        }
+        exit {
+          cancel Session.Active.Ready.keepaliveTimer;
+        }
+        invariant inFlightCount == 0;
+      }
+
+      state InFlight {
+        timer ackTimer;
+        entry {
+          start Session.Active.InFlight.ackTimer for AckTimeout;
+        }
+        exit {
+          cancel Session.Active.InFlight.ackTimer;
+        }
+        invariant inFlightCount >= 1 AND inFlightCount <= WindowSize;
+      }
+
+      state FlowPaused {
+        timer probeTimer;
+        entry {
+          start Session.Active.FlowPaused.probeTimer for ProbeTimeout;
+        }
+        exit {
+          cancel Session.Active.FlowPaused.probeTimer;
+        }
+        invariant peerWindow == 0;
+      }
+
+      state AwaitPong {
+        timer pongTimer;
+        entry {
+          start Session.Active.AwaitPong.pongTimer for PongTimeout;
+        }
+        exit {
+          cancel Session.Active.AwaitPong.pongTimer;
+        }
+        invariant inFlightCount == 0;
+      }
+    }
+
+    state Rekeying {
+      timer rekeyTimer;
+      entry {
+        retryCount = 0;
+        start Session.Rekeying.rekeyTimer for RekeyTimeout;
+      }
+      exit {
+        cancel Session.Rekeying.rekeyTimer;
+      }
+    }
+  }
+
+  state Closing {
+    initial FinWait;
+
+    state FinWait {
+      timer closeTimer;
+      entry {
+        start Closing.FinWait.closeTimer for CloseTimeout;
+      }
+      exit {
+        cancel Closing.FinWait.closeTimer;
+      }
+    }
+
+    state TimeWait {
+      timer timeWaitTimer;
+      entry {
+        start Closing.TimeWait.timeWaitTimer for TimeWaitDuration;
+      }
+      exit {
+        cancel Closing.TimeWait.timeWaitTimer;
+      }
+    }
+  }
+
+  state Fault {
+    entry {
+      inFlightCount = 0;
+      retryCount = 0;
+      missedHeartbeats = 0;
+    }
+    invariant lastError != LastError.None;
+  }
+
+  state LockedOut {
+    timer lockoutTimer;
+    entry {
+      inFlightCount = 0;
+      retryCount = 0;
+      missedHeartbeats = 0;
+      start LockedOut.lockoutTimer for LockoutDuration;
+    }
+    exit {
+      cancel LockedOut.lockoutTimer;
+    }
+    invariant authFailures == MaxAuthFailures AND lastError == LastError.AuthFailed;
+  }
+
+  transition StartConnect from Disconnected on CONNECT external to Handshake.SynSent priority normal {
+    guard linkUp AND peerReady;
+    action {
+      lastError = LastError.None;
+      txBase = 0;
+      txNext = 0;
+      inFlightCount = 0;
+      expectedRxSeq = 0;
+      peerWindow = WindowSize;
+      keyEpoch = 0;
+      framesSinceRekey = 0;
+      retryCount = 0;
+      missedHeartbeats = 0;
+    }
+  }
+
+  transition SynAckToAuth from Handshake.SynSent on SYN_ACK external to Handshake.AuthChallenge priority normal {
+    action {
+      retryCount = 0;
+    }
+  }
+
+  transition SynRetry from Handshake.SynSent on timeout(Handshake.SynSent.synTimer) external to Handshake.SynSent priority high {
+    guard retryCount < MaxRetries;
+    action {
+      retryCount = retryCount + 1;
+    }
+  }
+
+  transition SynGiveUp from Handshake.SynSent on timeout(Handshake.SynSent.synTimer) external to Fault priority normal {
+    action {
+      lastError = LastError.HandshakeTimeout;
+    }
+  }
+
+  transition AuthSuccess from Handshake.AuthChallenge on AUTH_RESP external to Handshake.KeyExchange priority high {
+    guard tokenOk;
+    action {
+      authFailures = 0;
+      retryCount = 0;
+    }
+  }
+
+  transition AuthFailRetry from Handshake.AuthChallenge on AUTH_RESP external to Handshake.AuthChallenge priority normal {
+    guard (NOT tokenOk) AND authFailures + 1 < MaxAuthFailures;
+    action {
+      authFailures = authFailures + 1;
+    }
+  }
+
+  transition AuthFailLockout from Handshake.AuthChallenge on AUTH_RESP external to LockedOut priority low {
+    guard (NOT tokenOk) AND authFailures + 1 >= MaxAuthFailures;
+    action {
+      authFailures = MaxAuthFailures;
+      lastError = LastError.AuthFailed;
+    }
+  }
+
+  transition AuthTimedOut from Handshake.AuthChallenge on timeout(Handshake.AuthChallenge.authTimer) external to Fault priority normal {
+    action {
+      lastError = LastError.HandshakeTimeout;
+    }
+  }
+
+  transition KeyConfirmed from Handshake.KeyExchange on KEY_CONFIRM external to Session.Active.Ready priority normal {
+    guard epoch >= 0 AND epoch < EpochMod;
+    action {
+      keyEpoch = epoch;
+      framesSinceRekey = 0;
+      retryCount = 0;
+    }
+  }
+
+  transition KexRetry from Handshake.KeyExchange on timeout(Handshake.KeyExchange.kexTimer) external to Handshake.KeyExchange priority high {
+    guard retryCount < MaxRetries;
+    action {
+      retryCount = retryCount + 1;
+    }
+  }
+
+  transition KexGiveUp from Handshake.KeyExchange on timeout(Handshake.KeyExchange.kexTimer) external to Fault priority normal {
+    action {
+      lastError = LastError.KeyExchangeTimeout;
+    }
+  }
+
+  transition HandshakeLinkDrop from Handshake on auto external to Fault priority interrupt {
+    guard NOT linkUp;
+    action {
+      lastError = LastError.LinkDown;
+    }
+  }
+
+  transition HandshakeReset from Handshake on RESET external to Fault priority high {
+    action {
+      lastError = LastError.PeerReset;
+    }
+  }
+
+  transition HandshakeAbortClose from Handshake on CLOSE external to Disconnected priority normal {}
+
+  transition SendFirstFrame from Session.Active.Ready on SEND external to Session.Active.InFlight priority normal {
+    guard payloadBytes > 0 AND payloadBytes <= MaxPayloadBytes AND peerWindow > 0 AND framesSinceRekey < RekeyThreshold;
+    action {
+      txNext = (txNext + 1) % SeqMod;
+      inFlightCount = 1;
+      framesSinceRekey = framesSinceRekey + 1;
+      retryCount = 0;
+      missedHeartbeats = 0;
+    }
+  }
+
+  transition SendPipelineFrame from Session.Active.InFlight on SEND internal priority normal {
+    guard payloadBytes > 0 AND payloadBytes <= MaxPayloadBytes
+      AND inFlightCount < WindowSize
+      AND inFlightCount < peerWindow
+      AND framesSinceRekey < RekeyThreshold;
+    action {
+      txNext = (txNext + 1) % SeqMod;
+      inFlightCount = inFlightCount + 1;
+      framesSinceRekey = framesSinceRekey + 1;
+      missedHeartbeats = 0;
+    }
+  }
+
+  transition AckLastFrame from Session.Active.InFlight on ACK external to Session.Active.Ready priority high {
+    guard ackSeq == txBase AND inFlightCount == 1;
+    action {
+      txBase = (txBase + 1) % SeqMod;
+      inFlightCount = 0;
+      retryCount = 0;
+      missedHeartbeats = 0;
+    }
+  }
+
+  transition AckPartialFrame from Session.Active.InFlight on ACK external to Session.Active.InFlight priority normal {
+    guard ackSeq == txBase AND inFlightCount > 1;
+    action {
+      txBase = (txBase + 1) % SeqMod;
+      inFlightCount = inFlightCount - 1;
+      retryCount = 0;
+      missedHeartbeats = 0;
+    }
+  }
+
+  transition AckStaleOrDup from Session.Active.InFlight on ACK internal priority low {
+    guard ackSeq != txBase;
+  }
+
+  transition WindowRetransmit from Session.Active.InFlight on timeout(Session.Active.InFlight.ackTimer) external to Session.Active.InFlight priority high {
+    guard retryCount < MaxRetries;
+    action {
+      retryCount = retryCount + 1;
+    }
+  }
+
+  transition WindowAckGiveUp from Session.Active.InFlight on timeout(Session.Active.InFlight.ackTimer) external to Fault priority normal {
+    action {
+      lastError = LastError.AckTimeout;
+    }
+  }
+
+  transition ReadyToFlowPaused from Session.Active.Ready on WIN_UPDATE external to Session.Active.FlowPaused priority high {
+    guard win == 0;
+    action {
+      peerWindow = 0;
+      retryCount = 0;
+    }
+  }
+
+  transition ReadyWinUpdate from Session.Active.Ready on WIN_UPDATE internal priority normal {
+    guard win > 0 AND win <= WindowSize;
+    action {
+      peerWindow = win;
+    }
+  }
+
+  transition InFlightToFlowPaused from Session.Active.InFlight on WIN_UPDATE external to Session.Active.FlowPaused priority high {
+    guard win == 0;
+    action {
+      peerWindow = 0;
+      retryCount = 0;
+    }
+  }
+
+  transition InFlightWinUpdate from Session.Active.InFlight on WIN_UPDATE internal priority normal {
+    guard win > 0 AND win <= WindowSize;
+    action {
+      peerWindow = win;
+    }
+  }
+
+  transition FlowResumeToReady from Session.Active.FlowPaused on WIN_UPDATE external to Session.Active.Ready priority high {
+    guard win > 0 AND win <= WindowSize AND inFlightCount == 0;
+    action {
+      peerWindow = win;
+      retryCount = 0;
+    }
+  }
+
+  transition FlowResumeToInFlight from Session.Active.FlowPaused on WIN_UPDATE external to Session.Active.InFlight priority normal {
+    guard win > 0 AND win <= WindowSize AND inFlightCount > 0;
+    action {
+      peerWindow = win;
+      retryCount = 0;
+    }
+  }
+
+  transition FlowProbeRetry from Session.Active.FlowPaused on timeout(Session.Active.FlowPaused.probeTimer) external to Session.Active.FlowPaused priority high {
+    guard retryCount < MaxRetries;
+    action {
+      retryCount = retryCount + 1;
+    }
+  }
+
+  transition FlowProbeGiveUp from Session.Active.FlowPaused on timeout(Session.Active.FlowPaused.probeTimer) external to Fault priority normal {
+    action {
+      lastError = LastError.FlowProbeTimeout;
+    }
+  }
+
+  transition RecvValidFrame from Session.Active on RECV_DATA internal priority normal {
+    guard crcOk AND epoch == keyEpoch AND seq == expectedRxSeq;
+    action {
+      expectedRxSeq = (expectedRxSeq + 1) % SeqMod;
+      missedHeartbeats = 0;
+    }
+  }
+
+  transition RecvDiscardFrame from Session.Active on RECV_DATA internal priority low {
+    guard (NOT crcOk) OR epoch != keyEpoch OR seq != expectedRxSeq;
+  }
+
+  transition SendKeepalivePing from Session.Active.Ready on timeout(Session.Active.Ready.keepaliveTimer) external to Session.Active.AwaitPong priority normal {}
+
+  transition PongOk from Session.Active.AwaitPong on PONG external to Session.Active.Ready priority normal {
+    action {
+      missedHeartbeats = 0;
+    }
+  }
+
+  transition PongRetry from Session.Active.AwaitPong on timeout(Session.Active.AwaitPong.pongTimer) external to Session.Active.AwaitPong priority high {
+    guard missedHeartbeats + 1 < MaxMissedHeartbeats;
+    action {
+      missedHeartbeats = missedHeartbeats + 1;
+    }
+  }
+
+  transition PongGiveUp from Session.Active.AwaitPong on timeout(Session.Active.AwaitPong.pongTimer) external to Fault priority normal {
+    action {
+      lastError = LastError.HeartbeatLost;
+    }
+  }
+
+  transition AutoTriggerRekey from Session.Active.Ready on auto external to Session.Rekeying priority high {
+    guard framesSinceRekey >= RekeyThreshold;
+  }
+
+  transition ManualTriggerRekey from Session.Active.Ready on REKEY_REQ external to Session.Rekeying priority normal {}
+
+  transition RekeyComplete from Session.Rekeying on REKEY_ACK external to Session.Active.Ready priority normal {
+    guard newEpoch == (keyEpoch + 1) % EpochMod;
+    action {
+      keyEpoch = newEpoch;
+      framesSinceRekey = 0;
+      retryCount = 0;
+    }
+  }
+
+  transition RekeyRetry from Session.Rekeying on timeout(Session.Rekeying.rekeyTimer) external to Session.Rekeying priority high {
+    guard retryCount < MaxRetries;
+    action {
+      retryCount = retryCount + 1;
+    }
+  }
+
+  transition RekeyGiveUp from Session.Rekeying on timeout(Session.Rekeying.rekeyTimer) external to Fault priority normal {
+    action {
+      lastError = LastError.RekeyTimeout;
+    }
+  }
+
+  transition SessionLinkDrop from Session on auto external to Fault priority interrupt {
+    guard NOT linkUp;
+    action {
+      lastError = LastError.LinkDown;
+    }
+  }
+
+  transition SessionReset from Session on RESET external to Fault priority high {
+    action {
+      lastError = LastError.PeerReset;
+    }
+  }
+
+  transition ActiveClose from Session on CLOSE external to Closing.FinWait priority normal {}
+
+  transition PassiveClose from Session on FIN external to Closing.TimeWait priority normal {}
+
+  transition FinAckReceived from Closing.FinWait on FIN_ACK external to Closing.TimeWait priority normal {}
+
+  transition SimultaneousClose from Closing.FinWait on FIN external to Closing.TimeWait priority normal {}
+
+  transition CloseTimedOut from Closing.FinWait on timeout(Closing.FinWait.closeTimer) external to Fault priority normal {
+    action {
+      lastError = LastError.CloseTimeout;
+    }
+  }
+
+  transition ClosingReset from Closing on RESET external to Disconnected priority high {
+    action {
+      lastError = LastError.PeerReset;
+    }
+  }
+
+  transition TimeWaitExpired from Closing.TimeWait on timeout(Closing.TimeWait.timeWaitTimer) external to Disconnected priority normal {}
+
+  transition RecoverFromFault from Fault on RECOVER external to Disconnected priority normal {
+    guard linkUp;
+    action {
+      lastError = LastError.None;
+    }
+  }
+
+  transition LockoutExpired from LockedOut on timeout(LockedOut.lockoutTimer) external to Disconnected priority normal {
+    action {
+      authFailures = 0;
+      lastError = LastError.None;
+    }
+  }
+}

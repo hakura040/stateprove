@@ -1,0 +1,8 @@
+language dpp 1.0;
+model NegDur {
+  var wait: duration = 1s;
+  event SHORTEN;
+  initial A;
+  state A {}
+  transition Shorten from A on SHORTEN internal priority normal { action { wait = wait - 2s; } }
+}

@@ -1,0 +1,95 @@
+language dpp 1.0;
+model Hetero12 {
+  const MaxRetry: int = 3;
+  const StepTimeout: duration = 10s;
+  input okFlag: bool = true;
+  var retryCount: int = 0;
+  var activeFlag: bool = false;
+  var alarmOn: bool = false;
+  event NEXT;
+  event FAIL_STEP;
+  event ACK;
+  event HW_FAULT;
+  event RESET;
+  initial Operational;
+  state Operational {
+    initial StageAA_Wait;
+    invariant retryCount >= 0 AND retryCount <= MaxRetry;
+    state StageAA_Wait {
+      entry { activeFlag = false; alarmOn = false; }
+    }
+    state StageAA_Run {
+      timer tmo;
+      entry { activeFlag = true; alarmOn = false; start Operational.StageAA_Run.tmo for StepTimeout; }
+      exit { cancel Operational.StageAA_Run.tmo; }
+    }
+    state StageAB_Wait {
+      entry { activeFlag = false; alarmOn = false; }
+    }
+    state StageAB_Run {
+      timer tmo;
+      entry { activeFlag = true; alarmOn = false; start Operational.StageAB_Run.tmo for StepTimeout; }
+      exit { cancel Operational.StageAB_Run.tmo; }
+    }
+    state StageAC_Wait {
+      entry { activeFlag = false; alarmOn = false; }
+    }
+    state StageAC_Run {
+      timer tmo;
+      entry { activeFlag = true; alarmOn = false; start Operational.StageAC_Run.tmo for StepTimeout; }
+      exit { cancel Operational.StageAC_Run.tmo; }
+    }
+    state StageAD_Wait {
+      entry { activeFlag = false; alarmOn = false; }
+    }
+    state StageAD_Run {
+      timer tmo;
+      entry { activeFlag = true; alarmOn = false; start Operational.StageAD_Run.tmo for StepTimeout; }
+      exit { cancel Operational.StageAD_Run.tmo; }
+    }
+    state StageAE_Wait {
+      entry { activeFlag = false; alarmOn = false; }
+    }
+    state StageAE_Run {
+      timer tmo;
+      entry { activeFlag = true; alarmOn = false; start Operational.StageAE_Run.tmo for StepTimeout; }
+      exit { cancel Operational.StageAE_Run.tmo; }
+    }
+    state AlarmHold {
+      entry { activeFlag = false; alarmOn = true; retryCount = 0; }
+      exit { alarmOn = false; }
+    }
+  }
+  state Fault {
+    entry { activeFlag = false; alarmOn = true; retryCount = 0; }
+    exit { alarmOn = false; }
+  }
+  transition StartAA from Operational.StageAA_Wait on NEXT external to Operational.StageAA_Run priority normal { guard okFlag; }
+  transition DoneAA from Operational.StageAA_Run on NEXT external to Operational.StageAB_Wait priority normal { action { retryCount = 0; } }
+  transition RetryAA from Operational.StageAA_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripAA from Operational.StageAA_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TmoAA from Operational.StageAA_Run on timeout(Operational.StageAA_Run.tmo) external to Operational.AlarmHold priority high {}
+  transition StartAB from Operational.StageAB_Wait on NEXT external to Operational.StageAB_Run priority normal { guard okFlag; }
+  transition DoneAB from Operational.StageAB_Run on NEXT external to Operational.StageAC_Wait priority normal { action { retryCount = 0; } }
+  transition RetryAB from Operational.StageAB_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripAB from Operational.StageAB_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TmoAB from Operational.StageAB_Run on timeout(Operational.StageAB_Run.tmo) external to Operational.AlarmHold priority high {}
+  transition StartAC from Operational.StageAC_Wait on NEXT external to Operational.StageAC_Run priority normal { guard okFlag; }
+  transition DoneAC from Operational.StageAC_Run on NEXT external to Operational.StageAD_Wait priority normal { action { retryCount = 0; } }
+  transition RetryAC from Operational.StageAC_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripAC from Operational.StageAC_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TmoAC from Operational.StageAC_Run on timeout(Operational.StageAC_Run.tmo) external to Operational.AlarmHold priority high {}
+  transition StartAD from Operational.StageAD_Wait on NEXT external to Operational.StageAD_Run priority normal { guard okFlag; }
+  transition DoneAD from Operational.StageAD_Run on NEXT external to Operational.StageAE_Wait priority normal { action { retryCount = 0; } }
+  transition RetryAD from Operational.StageAD_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripAD from Operational.StageAD_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TmoAD from Operational.StageAD_Run on timeout(Operational.StageAD_Run.tmo) external to Operational.AlarmHold priority high {}
+  transition StartAE from Operational.StageAE_Wait on NEXT external to Operational.StageAE_Run priority normal { guard okFlag; }
+  transition DoneAE from Operational.StageAE_Run on NEXT external to Operational.StageAA_Wait priority normal { action { retryCount = 0; } }
+  transition RetryAE from Operational.StageAE_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripAE from Operational.StageAE_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TmoAE from Operational.StageAE_Run on timeout(Operational.StageAE_Run.tmo) external to Operational.AlarmHold priority high {}
+  transition AckAlarm from Operational.AlarmHold on ACK external to Operational.StageAA_Wait priority normal {}
+  transition ToFault from Operational on HW_FAULT external to Fault priority interrupt {}
+  transition Recover from Fault on RESET external to Operational.StageAA_Wait priority high {}
+}

@@ -1,0 +1,23 @@
+language dpp 1.0;
+model AutoExitConstStepDeep200 {
+  const STEP: int = 1;
+  const LIMIT: int = 200;
+  var count: int = 0;
+  var alarm: bool = false;
+  event TICK;
+  initial Counting;
+  state Counting {
+    invariant alarm == false;
+  }
+  state Overflowed {
+    invariant alarm == false;
+  }
+  transition T_Inc from Counting on TICK internal priority normal {
+    guard count < LIMIT;
+    action { count = count + STEP; }
+  }
+  transition T_AutoTrip from Counting on auto external to Overflowed priority high {
+    guard count >= LIMIT;
+    action { alarm = true; }
+  }
+}

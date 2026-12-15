@@ -1,0 +1,78 @@
+{
+ "schema": "sml-test-origin-declarations/1",
+ "suiteId": "ReportReview",
+ "cases": {
+  "unchanged": {
+   "kind": "REQUIREMENT",
+   "reference": "REVIEW-1",
+   "sourcePath": "requirements/report-review.md",
+   "note": "Report comparison outcome unchanged"
+  },
+  "changed": {
+   "kind": "REQUIREMENT",
+   "reference": "REVIEW-1",
+   "sourcePath": "requirements/report-review.md",
+   "note": "Report comparison outcome changed"
+  },
+  "unknown": {
+   "kind": "REQUIREMENT",
+   "reference": "REVIEW-1",
+   "sourcePath": "requirements/report-review.md",
+   "note": "Report comparison outcome unknown"
+  },
+  "violation": {
+   "kind": "REQUIREMENT",
+   "reference": "REVIEW-1",
+   "sourcePath": "requirements/report-review.md",
+   "note": "Report comparison outcome violation"
+  },
+  "invalid": {
+   "kind": "REQUIREMENT",
+   "reference": "REVIEW-1",
+   "sourcePath": "requirements/report-review.md",
+   "note": "Report comparison outcome invalid"
+  },
+  "invalid-violation": {
+   "kind": "REQUIREMENT",
+   "reference": "REVIEW-1",
+   "sourcePath": "requirements/report-review.md",
+   "note": "Report comparison outcome invalid-violation"
+  },
+  "reject-waiting": {
+   "kind": "REQUIREMENT",
+   "reference": "REVIEW-1",
+   "sourcePath": "requirements/report-review.md",
+   "note": "Checks reject-waiting under REVIEW-1"
+  },
+  "reject-ready": {
+   "kind": "REQUIREMENT",
+   "reference": "REVIEW-1",
+   "sourcePath": "requirements/report-review.md",
+   "note": "Checks reject-ready under REVIEW-1"
+  },
+  "reject-invalid": {
+   "kind": "REQUIREMENT",
+   "reference": "REVIEW-1",
+   "sourcePath": "requirements/report-review.md",
+   "note": "Checks reject-invalid under REVIEW-1"
+  },
+  "reject-passed": {
+   "kind": "REQUIREMENT",
+   "reference": "REVIEW-1",
+   "sourcePath": "requirements/report-review.md",
+   "note": "Checks reject-passed under REVIEW-1"
+  },
+  "reject-failed": {
+   "kind": "REQUIREMENT",
+   "reference": "REVIEW-1",
+   "sourcePath": "requirements/report-review.md",
+   "note": "Checks reject-failed under REVIEW-1"
+  },
+  "reject-blocked": {
+   "kind": "REQUIREMENT",
+   "reference": "REVIEW-1",
+   "sourcePath": "requirements/report-review.md",
+   "note": "Checks reject-blocked under REVIEW-1"
+  }
+ }
+}

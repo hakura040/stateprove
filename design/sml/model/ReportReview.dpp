@@ -1,0 +1,39 @@
+language dpp 1.0;
+// REVIEW-1. Only an unchanged pair of complete reports may pass.
+model ReportReview {
+  var exitCode: int = 2;
+  event BASELINE(complete: bool);
+  event CURRENT(violation: bool, complete: bool, changed: bool);
+  initial Waiting;
+  state Waiting { invariant exitCode == 2; }
+  state Ready { invariant exitCode == 2; }
+  state Invalid { invariant exitCode == 2; }
+  state Passed { invariant exitCode == 0; }
+  state Failed { invariant exitCode == 1; }
+  state Blocked { invariant exitCode == 2; }
+
+  transition Accept from Waiting on BASELINE external to Ready priority normal {
+    guard complete;
+  }
+  transition Reject from Waiting on BASELINE external to Invalid priority normal {
+    guard NOT complete;
+  }
+  transition Violation from Ready on CURRENT external to Failed priority normal {
+    guard violation;
+    action { exitCode = 1; }
+  }
+  transition Match from Ready on CURRENT external to Passed priority normal {
+    guard NOT violation AND complete AND NOT changed;
+    action { exitCode = 0; }
+  }
+  transition Review from Ready on CURRENT external to Blocked priority normal {
+    guard NOT violation AND (NOT complete OR changed);
+  }
+  transition NewViolation from Invalid on CURRENT external to Failed priority normal {
+    guard violation;
+    action { exitCode = 1; }
+  }
+  transition NoBaseline from Invalid on CURRENT external to Blocked priority normal {
+    guard NOT violation;
+  }
+}

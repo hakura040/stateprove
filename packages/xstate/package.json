@@ -1,0 +1,57 @@
+{
+  "name": "@stateprove/xstate",
+  "version": "0.1.0",
+  "license": "MIT OR Apache-2.0",
+  "description": "XState v5 machine to TransitionSystemIR compiler and StepEngine adapter for Stateprove",
+  "main": "./src/index.cjs",
+  "types": "./index.d.ts",
+  "dependencies": {
+    "@stateprove/core": "0.1.0",
+    "acorn": "8.15.0"
+  },
+  "peerDependencies": {
+    "typescript": "^5.9.3",
+    "xstate": "^5.0.0"
+  },
+  "peerDependenciesMeta": {
+    "xstate": {
+      "optional": true
+    },
+    "typescript": {
+      "optional": true
+    }
+  },
+  "author": "Stateprove Contributors",
+  "homepage": "https://github.com/hakura040/stateprove#readme",
+  "bugs": {
+    "url": "https://github.com/hakura040/stateprove/issues"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hakura040/stateprove.git",
+    "directory": "packages/xstate"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "src/",
+    "typescript.cjs",
+    "v6*.cjs",
+    "index.d.ts",
+    "README.md",
+    "LICENSE-MIT",
+    "LICENSE-APACHE"
+  ],
+  "keywords": [
+    "xstate",
+    "xstate-v5",
+    "xstate-v6",
+    "state-machine",
+    "formal-verification",
+    "typescript"
+  ]
+}

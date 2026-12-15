@@ -1,0 +1,12 @@
+language dpp 1.0;
+model PointThree {
+  var x: real = 0.0;
+  event GO;
+  initial S;
+  state S {
+    invariant x == 0.0 OR x == 0.3;
+  }
+  transition Go from S on GO internal priority normal {
+    action { x = 0.1 + 0.2; }
+  }
+}

@@ -1,0 +1,39 @@
+# For projects with the five Stateprove packages installed via a reviewed lockfile. Use an ephemeral runner without secrets.
+# Diagrams stay on the runner. The summary contains counts only.
+name: Stateprove model review
+on:
+  pull_request:
+    paths:
+      - '**/*.dpp'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts
+      - name: Check tracked models and render diagrams
+        shell: bash
+        run: |
+          set -euo pipefail
+          out=$(mktemp -d)
+          git ls-files -z -- '*.dpp' > "$out/files"
+          count=0
+          failed=0
+          while IFS= read -r -d '' file; do
+            count=$((count+1))
+            if [[ -L "$file" || ! -f "$file" ]] ||
+               ! ./node_modules/.bin/stateprove "./$file" --strict-ci --verify-cert --json > "$out/$count.json" 2> "$out/$count.log" ||
+               ! ./node_modules/.bin/stateprove "./$file" --to-svg > "$out/$count.svg" 2>> "$out/$count.log"; then
+              failed=$((failed+1))
+            fi
+          done < "$out/files"
+          printf 'Models checked: %d, failed or incomplete: %d\n' "$count" "$failed" >> "$GITHUB_STEP_SUMMARY"
+          test "$count" -gt 0 && test "$failed" -eq 0

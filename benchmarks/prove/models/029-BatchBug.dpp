@@ -1,0 +1,14 @@
+language dpp 1.0;
+
+model BatchBug {
+  var left: int = 0;
+  event START(count: int);
+  event ITEM;
+  initial Ready;
+  state Ready { invariant left == 0; }
+  state Running { invariant left >= 1; }
+  transition Start from Ready on START external to Running priority normal { guard count >= 1; action { left = count; } }
+  transition Early from Running on ITEM internal priority high { guard left == 4; action { left = 0; } }
+  transition Next from Running on ITEM internal priority normal { guard left > 1 AND left != 4; action { left = left - 1; } }
+  transition Last from Running on ITEM external to Ready priority normal { guard left == 1; action { left = 0; } }
+}

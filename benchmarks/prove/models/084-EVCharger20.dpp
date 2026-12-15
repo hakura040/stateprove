@@ -1,0 +1,223 @@
+language dpp 1.0;
+
+model EVCharger20 {
+  const MAX_AUTH_RETRY: int = 3;
+  const MAX_TEMP: int = 85;
+  const MAX_CURRENT: int = 200;
+
+  enum ChargeMode { Fast; Normal; Eco; }
+  enum FaultKind { None; OverTemp; OverCurrent; GroundFault; CommLoss; }
+
+  input cardValid: bool = false;
+  input cableLocked: bool = false;
+  input gridOk: bool = true;
+  input tempC: int = 25;
+  input targetSoc: int = 80;
+
+  var authFails: int = 0;
+  var soc: int = 20;
+  var currentLimit: int = 0;
+  var relayClosed: bool = false;
+  var mode: ChargeMode = ChargeMode.Normal;
+  var fault: FaultKind = FaultKind.None;
+
+  event BOOT_OK;
+  event SELF_TEST_PASS;
+  event SELF_TEST_FAIL;
+  event TAP_CARD;
+  event PLUG_IN;
+  event UNPLUG;
+  event PRECHARGE_OK;
+  event TICK_CHARGE;
+  event PAUSE_REQ;
+  event RESUME_REQ;
+  event STOP_REQ;
+  event BILLING_ACK;
+  event SET_MODE(m: ChargeMode);
+  event MAINT_ENTER;
+  event MAINT_EXIT;
+  event FAULT_TEMP;
+  event FAULT_OC;
+  event FAULT_GF;
+  event FAULT_COMM;
+  event RESET_FAULT;
+
+  initial Boot;
+
+  state Boot {
+    initial PowerOn;
+    state PowerOn {
+      entry { relayClosed = false; currentLimit = 0; }
+    }
+    state SelfTest {
+      timer testTimer;
+      entry { start Boot.SelfTest.testTimer for 5s; }
+    }
+  }
+
+  state Standby {
+    initial Idle;
+    invariant relayClosed == false AND authFails >= 0 AND authFails <= MAX_AUTH_RETRY;
+
+    state Idle {
+      entry { relayClosed = false; currentLimit = 0; }
+    }
+    state AuthChecking {
+      timer authTimer;
+      entry { start Standby.AuthChecking.authTimer for 10s; }
+    }
+    state AuthLocked {
+      timer lockoutTimer;
+      entry { start Standby.AuthLocked.lockoutTimer for 30s; }
+    }
+    state WaitPlug {
+      timer plugTimer;
+      entry { start Standby.WaitPlug.plugTimer for 60s; }
+    }
+    state CableCheck {
+      entry { currentLimit = 0; }
+    }
+  }
+
+  state Session {
+    initial PreCharge;
+    invariant soc >= 0 AND soc <= 100 AND currentLimit >= 0 AND currentLimit <= MAX_CURRENT;
+
+    state PreCharge {
+      entry { relayClosed = true; currentLimit = 10; }
+    }
+    state ChargingCC {
+      entry { relayClosed = true; currentLimit = 150; }
+    }
+    state ChargingCV {
+      entry { relayClosed = true; currentLimit = 60; }
+    }
+    state Tapering {
+      entry { relayClosed = true; currentLimit = 15; }
+    }
+    state Paused {
+      entry { relayClosed = false; currentLimit = 0; }
+    }
+    state Stopping {
+      entry { relayClosed = false; currentLimit = 0; }
+    }
+    state Billing {
+      entry { relayClosed = false; currentLimit = 0; }
+    }
+  }
+
+  state Maintenance {
+    initial DiagIdle;
+    invariant relayClosed == false;
+    state DiagIdle { entry { relayClosed = false; currentLimit = 0; } }
+    state Calibration { entry { relayClosed = false; currentLimit = 0; } }
+  }
+
+  state Fault {
+    initial OverTemp;
+    invariant relayClosed == false AND currentLimit == 0;
+    state OverTemp { entry { relayClosed = false; currentLimit = 0; fault = FaultKind.OverTemp; } }
+    state OverCurrent { entry { relayClosed = false; currentLimit = 0; fault = FaultKind.OverCurrent; } }
+    state GroundFault { entry { relayClosed = false; currentLimit = 0; fault = FaultKind.GroundFault; } }
+    state CommLoss { entry { relayClosed = false; currentLimit = 0; fault = FaultKind.CommLoss; } }
+  }
+
+  transition BootToSelfTest from Boot.PowerOn on BOOT_OK external to Boot.SelfTest priority normal {}
+  transition SelfTestPass from Boot.SelfTest on SELF_TEST_PASS external to Standby.Idle priority normal {
+    guard gridOk == true;
+  }
+  transition SelfTestFail from Boot.SelfTest on SELF_TEST_FAIL external to Fault.CommLoss priority normal {}
+  transition SelfTestTimeout from Boot.SelfTest on timeout(Boot.SelfTest.testTimer) external to Fault.CommLoss priority normal {}
+
+  transition StartAuth from Standby.Idle on TAP_CARD external to Standby.AuthChecking priority normal {}
+  transition AuthOk from Standby.AuthChecking on TAP_CARD external to Standby.WaitPlug priority normal {
+    guard cardValid == true;
+    action { authFails = 0; }
+  }
+  transition AuthFailRetry from Standby.AuthChecking on TAP_CARD external to Standby.Idle priority normal {
+    guard cardValid == false AND authFails + 1 < MAX_AUTH_RETRY;
+    action { authFails = authFails + 1; }
+  }
+  transition AuthFailLock from Standby.AuthChecking on TAP_CARD external to Standby.AuthLocked priority normal {
+    guard cardValid == false AND authFails + 1 >= MAX_AUTH_RETRY;
+    action { authFails = authFails + 1; }
+  }
+  transition AuthTimeout from Standby.AuthChecking on timeout(Standby.AuthChecking.authTimer) external to Standby.Idle priority normal {}
+  transition LockoutDone from Standby.AuthLocked on timeout(Standby.AuthLocked.lockoutTimer) external to Standby.Idle priority normal {
+    action { authFails = 0; }
+  }
+  transition PluggedIn from Standby.WaitPlug on PLUG_IN external to Standby.CableCheck priority normal {
+    guard cableLocked == true;
+  }
+  transition PlugTimeout from Standby.WaitPlug on timeout(Standby.WaitPlug.plugTimer) external to Standby.Idle priority normal {}
+  transition CableUnplug from Standby.CableCheck on UNPLUG external to Standby.Idle priority normal {}
+  transition CableReady from Standby.CableCheck on PRECHARGE_OK external to Session.PreCharge priority normal {
+    guard cableLocked == true AND gridOk == true AND tempC < MAX_TEMP;
+  }
+
+  transition SetModeIdle from Standby on SET_MODE internal priority normal {
+    action { mode = m; }
+  }
+
+  transition PreChargeToCC from Session.PreCharge on PRECHARGE_OK external to Session.ChargingCC priority normal {
+    guard soc < 80 AND tempC < MAX_TEMP;
+  }
+  transition PreChargeToCV from Session.PreCharge on PRECHARGE_OK external to Session.ChargingCV priority normal {
+    guard soc >= 80 AND tempC < MAX_TEMP;
+  }
+  transition ChargeStepCC from Session.ChargingCC on TICK_CHARGE internal priority normal {
+    guard soc + 5 < 80 AND tempC < MAX_TEMP;
+    action { soc = soc + 5; }
+  }
+  transition CCToCV from Session.ChargingCC on TICK_CHARGE external to Session.ChargingCV priority normal {
+    guard soc + 5 >= 80 AND soc < 95 AND tempC < MAX_TEMP;
+    action { soc = 80; }
+  }
+  transition ChargeStepCV from Session.ChargingCV on TICK_CHARGE internal priority normal {
+    guard soc + 2 < 95 AND tempC < MAX_TEMP;
+    action { soc = soc + 2; }
+  }
+  transition CVToTaper from Session.ChargingCV on TICK_CHARGE external to Session.Tapering priority normal {
+    guard soc + 2 >= 95 AND soc < 100 AND tempC < MAX_TEMP;
+    action { soc = 95; }
+  }
+  transition TaperStep from Session.Tapering on TICK_CHARGE internal priority normal {
+    guard soc + 1 < 100 AND tempC < MAX_TEMP;
+    action { soc = soc + 1; }
+  }
+  transition TaperDone from Session.Tapering on TICK_CHARGE external to Session.Stopping priority normal {
+    guard soc + 1 >= 100;
+    action { soc = 100; }
+  }
+  transition PauseCC from Session.ChargingCC on PAUSE_REQ external to Session.Paused priority normal {}
+  transition PauseCV from Session.ChargingCV on PAUSE_REQ external to Session.Paused priority normal {}
+  transition PauseTaper from Session.Tapering on PAUSE_REQ external to Session.Paused priority normal {}
+  transition ResumeToCC from Session.Paused on RESUME_REQ external to Session.ChargingCC priority normal {
+    guard soc < 80 AND gridOk == true AND tempC < MAX_TEMP;
+  }
+  transition ResumeToCV from Session.Paused on RESUME_REQ external to Session.ChargingCV priority normal {
+    guard soc >= 80 AND soc < 95 AND gridOk == true AND tempC < MAX_TEMP;
+  }
+  transition ResumeToTaper from Session.Paused on RESUME_REQ external to Session.Tapering priority normal {
+    guard soc >= 95 AND gridOk == true AND tempC < MAX_TEMP;
+  }
+  transition StopSession from Session on STOP_REQ external to Session.Stopping priority high {}
+  transition FinishStop from Session.Stopping on UNPLUG external to Session.Billing priority normal {}
+  transition FinishBilling from Session.Billing on BILLING_ACK external to Standby.Idle priority normal {
+    action { soc = 20; }
+  }
+
+  transition EnterMaint from Standby.Idle on MAINT_ENTER external to Maintenance.DiagIdle priority normal {}
+  transition StartCal from Maintenance.DiagIdle on TAP_CARD external to Maintenance.Calibration priority normal {}
+  transition EndCal from Maintenance.Calibration on SELF_TEST_PASS external to Maintenance.DiagIdle priority normal {}
+  transition ExitMaint from Maintenance on MAINT_EXIT external to Standby.Idle priority normal {}
+
+  transition GlobalOverTemp from * on FAULT_TEMP external to Fault.OverTemp priority interrupt {}
+  transition GlobalOverCurrent from * on FAULT_OC external to Fault.OverCurrent priority interrupt {}
+  transition GlobalGroundFault from * on FAULT_GF external to Fault.GroundFault priority interrupt {}
+  transition GlobalCommLoss from * on FAULT_COMM external to Fault.CommLoss priority interrupt {}
+  transition ClearFault from Fault on RESET_FAULT external to Standby.Idle priority normal {
+    guard gridOk == true AND tempC < MAX_TEMP;
+    action { fault = FaultKind.None; authFails = 0; }
+  }
+}

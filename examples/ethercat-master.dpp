@@ -1,0 +1,182 @@
+// EtherCATマスタ制御のV53検証モデル。
+// 実フレーム送受信やEtherCAT規格適合を保証する実装ではない。
+language dpp 1.0;
+
+model EtherCATMaster {
+  input linkUp: bool = false;
+  input configOk: bool = false;
+  input dcRequired: bool = true;
+  input dcLocked: bool = false;
+  input inputsValid: bool = false;
+  input outputsAllowed: bool = false;
+
+  var slaveCount: int = 0;
+  var expectedWkc: int = 0;
+  var cycleCount: int = 0;
+  var retryCount: int = 0;
+  var recoveryCount: int = 0;
+  var errorCode: int = 0;
+  var outputsEnabled: bool = false;
+  var processImageValid: bool = false;
+  const LinkTimeout: duration = 2s;
+
+  event START;
+  event LINK_READY;
+  event SCAN_DONE(count: int, expected: int);
+  event CONFIGURED;
+  event AL_ACK;
+  event MAILBOX_READY;
+  event PDO_READY;
+  event DC_READY;
+  event INPUTS_VALID;
+  event OP_ACK;
+  event CYCLE(actualWkc: int);
+  event WKC_BAD(actualWkc: int);
+  event WKC_CHECK(actualWkc: int);
+  event LINK_LOST;
+  event LINK_RESTORED;
+  event AL_ERROR(code: int);
+  event STOP;
+  event RESTART;
+
+  initial Master;
+  state Master {
+    initial Offline;
+    invariant slaveCount >= 0 AND expectedWkc >= 0;
+
+    state Offline {
+      entry { outputsEnabled = false; processImageValid = false; }
+      invariant NOT outputsEnabled;
+    }
+
+    state Startup {
+      initial LinkCheck;
+      state LinkCheck {
+        timer watchdog;
+        entry { start Master.Startup.LinkCheck.watchdog for LinkTimeout; }
+        exit { cancel Master.Startup.LinkCheck.watchdog; }
+      }
+      state Scan { }
+      state Configure { }
+    }
+
+    state Init {
+      initial Request;
+      state Request { }
+      state WaitAck { }
+    }
+
+    state PreOp {
+      initial Mailbox;
+      state Mailbox { }
+      state Mapping { }
+    }
+
+    state SafeOp {
+      initial Request;
+      state Request { }
+      state DcSync { }
+      state InputCheck { }
+    }
+
+    state Operational {
+      initial Request;
+      exit { outputsEnabled = false; processImageValid = false; }
+      state Request { }
+      state Cyclic {
+        entry { outputsEnabled = true; processImageValid = true; retryCount = 0; }
+        invariant outputsEnabled AND processImageValid;
+      }
+      state WkcRecovery {
+        entry { outputsEnabled = false; processImageValid = false; retryCount = retryCount + 1; }
+        invariant retryCount <= 3;
+      }
+    }
+
+    state Recovery {
+      initial LinkWait;
+      entry { recoveryCount = recoveryCount + 1; outputsEnabled = false; }
+      state LinkWait { }
+      state Reinitialize { }
+    }
+
+    state Error {
+      entry { outputsEnabled = false; processImageValid = false; }
+      invariant NOT outputsEnabled;
+    }
+
+    state Stopped {
+      entry { outputsEnabled = false; processImageValid = false; }
+    }
+  }
+
+  transition StartMaster from Master.Offline on START external to Master.Startup priority normal {
+    guard linkUp;
+  }
+  transition LinkReady from Master.Startup.LinkCheck on LINK_READY external to Master.Startup.Scan priority normal {
+    guard linkUp;
+  }
+  transition LinkTimeoutFault from Master.Startup.LinkCheck on timeout(Master.Startup.LinkCheck.watchdog) external to Master.Error priority interrupt {
+    action { errorCode = 16; }
+  }
+  transition ScanDone from Master.Startup.Scan on SCAN_DONE external to Master.Startup.Configure priority normal {
+    guard count > 0 AND expected > 0;
+    action { slaveCount = count; expectedWkc = expected; }
+  }
+  transition ConfigurationDone from Master.Startup.Configure on CONFIGURED external to Master.Init priority normal {
+    guard configOk;
+  }
+  transition SendInitRequest from Master.Init.Request on auto external to Master.Init.WaitAck priority normal { }
+  transition InitAcknowledged from Master.Init.WaitAck on AL_ACK external to Master.PreOp priority normal { }
+  transition MailboxReady from Master.PreOp.Mailbox on MAILBOX_READY external to Master.PreOp.Mapping priority normal { }
+  transition PdoReady from Master.PreOp.Mapping on PDO_READY external to Master.SafeOp priority normal {
+    guard configOk;
+  }
+  transition SafeOpWithDc from Master.SafeOp.Request on auto external to Master.SafeOp.DcSync priority normal {
+    guard dcRequired;
+  }
+  transition SafeOpWithoutDc from Master.SafeOp.Request on auto external to Master.SafeOp.InputCheck priority normal {
+    guard NOT dcRequired;
+  }
+  transition DcReady from Master.SafeOp.DcSync on DC_READY external to Master.SafeOp.InputCheck priority normal {
+    guard dcLocked;
+  }
+  transition InputsAccepted from Master.SafeOp.InputCheck on INPUTS_VALID external to Master.Operational priority normal {
+    guard inputsValid;
+  }
+  transition OperationalAcknowledged from Master.Operational.Request on OP_ACK external to Master.Operational.Cyclic priority normal {
+    guard outputsAllowed;
+  }
+  transition GoodCycle from Master.Operational.Cyclic on CYCLE internal priority normal {
+    guard actualWkc == expectedWkc;
+    action { cycleCount = cycleCount + 1; }
+  }
+  transition WorkingCounterFault from Master.Operational.Cyclic on WKC_BAD external to Master.Operational.WkcRecovery priority interrupt {
+    guard actualWkc != expectedWkc;
+  }
+  transition WorkingCounterRecovered from Master.Operational.WkcRecovery on WKC_CHECK external to Master.Operational.Cyclic priority high {
+    guard actualWkc == expectedWkc;
+  }
+  transition WorkingCounterRetry from Master.Operational.WkcRecovery on WKC_CHECK internal priority normal {
+    guard actualWkc != expectedWkc AND retryCount < 3;
+    action { retryCount = retryCount + 1; }
+  }
+  transition WorkingCounterFatal from Master.Operational.WkcRecovery on WKC_CHECK external to Master.Error priority high {
+    guard actualWkc != expectedWkc AND retryCount >= 3;
+    action { errorCode = 27; }
+  }
+  transition OperationalLinkLost from Master.Operational.* on LINK_LOST external to Master.Recovery priority interrupt {
+    guard NOT linkUp;
+  }
+  transition LinkRestored from Master.Recovery.LinkWait on LINK_RESTORED external to Master.Recovery.Reinitialize priority high {
+    guard linkUp;
+  }
+  transition Reinitialize from Master.Recovery.Reinitialize on auto external to Master.Startup priority normal { }
+  transition AnyAlError from * on AL_ERROR external to Master.Error priority interrupt {
+    action { errorCode = code; }
+  }
+  transition StopAll from * on STOP external to Master.Stopped priority high { }
+  transition Restart from Master.Stopped on RESTART external to Master.Startup priority normal {
+    guard linkUp;
+  }
+}

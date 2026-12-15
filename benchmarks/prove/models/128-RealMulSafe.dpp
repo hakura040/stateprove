@@ -1,0 +1,20 @@
+language dpp 1.0;
+model RealMulSafe {
+  input voltage: real = 5.0;
+  input current: real = 2.0;
+  var power: real = 0.0;
+  event SAMPLE;
+  event STOP;
+  initial Off;
+  state Off {}
+  state On {
+    invariant power >= 0.0;
+  }
+  transition Calc from Off on SAMPLE external to On priority normal {
+    guard voltage >= 0.0 AND current >= 0.0;
+    action { power = voltage * current; }
+  }
+  transition Halt from On on STOP external to Off priority normal {
+    action { power = 0.0; }
+  }
+}

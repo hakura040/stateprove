@@ -1,0 +1,461 @@
+{
+ "schema": "sml-logic-contract/0.1",
+ "model": "McpSession",
+ "glossary": {
+  "events": {
+   "CLOSED": {
+    "meaning": "Standard input stream closed",
+    "words": [
+     "closed"
+    ]
+   },
+   "INITIALIZE": {
+    "meaning": "Client sent JSON-RPC initialize request",
+    "words": [
+     "initialize"
+    ]
+   },
+   "INITIALIZED": {
+    "meaning": "Client sent notifications/initialized notification",
+    "words": [
+     "initialized"
+    ]
+   },
+   "REQUEST": {
+    "meaning": "Client sent non-initialize JSON-RPC request (isPing)",
+    "words": [
+     "request",
+     "ping"
+    ]
+   }
+  },
+  "states": {
+   "Closed": {
+    "meaning": "Session closed; no further requests accepted",
+    "words": [
+     "closed"
+    ]
+   },
+   "Open": {
+    "meaning": "MCP stdio session is open",
+    "words": [
+     "open"
+    ]
+   },
+   "Open.AwaitingInit": {
+    "meaning": "Awaiting initial initialize handshake",
+    "words": [
+     "awaiting init"
+    ]
+   },
+   "Open.Started": {
+    "meaning": "Initialize answered; session active",
+    "words": [
+     "started"
+    ]
+   },
+   "Open.Started.Initializing": {
+    "meaning": "Initialize answered; awaiting initialized notification",
+    "words": [
+     "initializing"
+    ]
+   },
+   "Open.Started.Ready": {
+    "meaning": "Initialized notification received; fully ready",
+    "words": [
+     "ready"
+    ]
+   }
+  },
+  "values": {
+   "initialized": {
+    "meaning": "True once initialize has been answered",
+    "words": [
+     "initialized"
+    ]
+   }
+  }
+ },
+ "basis": {
+  "path": "requirements/mcp.md",
+  "reference": "MCP-LIFECYCLE"
+ },
+ "contracts": [
+  {
+   "id": "mcpsession.close",
+   "binding": {
+    "kind": "transition",
+    "transition": "Close"
+   },
+   "summary": "Close session when stdin ends",
+   "preconditions": [
+    "Open"
+   ],
+   "postconditions": [
+    "Closed"
+   ],
+   "onFailure": "Further requests return session-closed error",
+   "basis": {
+    "path": "requirements/mcp.md",
+    "reference": "MCP-LIFECYCLE"
+   },
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "351f5e79d14ef9c7d558b7240d5ce95669afd1f96252969ae6810bbe350a36e5",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Open"
+      ]
+     },
+     "target": [
+      "Closed"
+     ],
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "CLOSED"
+     },
+     "transitionKind": "external",
+     "priority": "normal",
+     "guardDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "actionDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "behaviorDigest": "4d3f2277f9f568a8cfe5344c101f3b03af4f878df087ba25168768eeb0634ce8"
+    }
+   }
+  },
+  {
+   "id": "mcpsession.initialize",
+   "binding": {
+    "kind": "transition",
+    "transition": "Initialize"
+   },
+   "summary": "Answer first initialize and enter Started",
+   "preconditions": [
+    "Open.AwaitingInit"
+   ],
+   "postconditions": [
+    "Open.Started.Initializing",
+    "initialized is true"
+   ],
+   "onFailure": "Returns server capabilities",
+   "basis": {
+    "path": "requirements/mcp.md",
+    "reference": "MCP-LIFECYCLE"
+   },
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "351f5e79d14ef9c7d558b7240d5ce95669afd1f96252969ae6810bbe350a36e5",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Open",
+       "AwaitingInit"
+      ]
+     },
+     "target": [
+      "Open",
+      "Started"
+     ],
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "INITIALIZE"
+     },
+     "transitionKind": "external",
+     "priority": "normal",
+     "guardDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "actionDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "behaviorDigest": "7c740855371b46ae9994463f0616cce949d8a2f38a62ebc6a522ba3ebf0e60b1"
+    }
+   }
+  },
+  {
+   "id": "mcpsession.initializeagain",
+   "binding": {
+    "kind": "transition",
+    "transition": "InitializeAgain"
+   },
+   "summary": "Reject duplicate initialize with -32600",
+   "preconditions": [
+    "Open.Started"
+   ],
+   "postconditions": [
+    "Open.Started unchanged"
+   ],
+   "onFailure": "Returns JSON-RPC Invalid Request (-32600)",
+   "basis": {
+    "path": "requirements/mcp.md",
+    "reference": "MCP-LIFECYCLE"
+   },
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "351f5e79d14ef9c7d558b7240d5ce95669afd1f96252969ae6810bbe350a36e5",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Open",
+       "Started"
+      ]
+     },
+     "target": null,
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "INITIALIZE"
+     },
+     "transitionKind": "internal",
+     "priority": "normal",
+     "guardDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "actionDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "behaviorDigest": "585f57cba7e1c6efefbc0ec441196c498c05b729996357255c7e40ea1351621a"
+    }
+   }
+  },
+  {
+   "id": "mcpsession.initialized",
+   "binding": {
+    "kind": "transition",
+    "transition": "Initialized"
+   },
+   "summary": "Mark session Ready on notifications/initialized",
+   "preconditions": [
+    "Open.Started.Initializing"
+   ],
+   "postconditions": [
+    "Open.Started.Ready"
+   ],
+   "onFailure": "Notification produces no response",
+   "basis": {
+    "path": "requirements/mcp.md",
+    "reference": "MCP-LIFECYCLE"
+   },
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "351f5e79d14ef9c7d558b7240d5ce95669afd1f96252969ae6810bbe350a36e5",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Open",
+       "Started",
+       "Initializing"
+      ]
+     },
+     "target": [
+      "Open",
+      "Started",
+      "Ready"
+     ],
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "INITIALIZED"
+     },
+     "transitionKind": "external",
+     "priority": "normal",
+     "guardDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "actionDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "behaviorDigest": "36c2b0a4e1032a7f23990cb60ae21d645074fc554b660fd01b9e46a35dda50c1"
+    }
+   }
+  },
+  {
+   "id": "mcpsession.pingearly",
+   "binding": {
+    "kind": "transition",
+    "transition": "PingEarly"
+   },
+   "summary": "Answer ping even before initialize",
+   "preconditions": [
+    "Open.AwaitingInit",
+    "isPing is true"
+   ],
+   "postconditions": [
+    "Open.AwaitingInit"
+   ],
+   "onFailure": "Returns empty result object",
+   "basis": {
+    "path": "requirements/mcp.md",
+    "reference": "MCP-LIFECYCLE"
+   },
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "351f5e79d14ef9c7d558b7240d5ce95669afd1f96252969ae6810bbe350a36e5",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Open",
+       "AwaitingInit"
+      ]
+     },
+     "target": null,
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "REQUEST"
+     },
+     "transitionKind": "internal",
+     "priority": "normal",
+     "guardDigest": "a235afee00736a3ff1e69c39349ad72f4a70d29fdf3402b7c24350045e361f73",
+     "actionDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "behaviorDigest": "5911b2c8804ffb67ea6cabcb7c55327e57120455c2a48dc1fb4a2be19baf3879"
+    }
+   }
+  },
+  {
+   "id": "mcpsession.rejectearly",
+   "binding": {
+    "kind": "transition",
+    "transition": "RejectEarly"
+   },
+   "summary": "Reject non-ping requests before initialize with -32002",
+   "preconditions": [
+    "Open.AwaitingInit",
+    "isPing is false"
+   ],
+   "postconditions": [
+    "Open.AwaitingInit"
+   ],
+   "onFailure": "Returns JSON-RPC -32002",
+   "basis": {
+    "path": "requirements/mcp.md",
+    "reference": "MCP-LIFECYCLE"
+   },
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "351f5e79d14ef9c7d558b7240d5ce95669afd1f96252969ae6810bbe350a36e5",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Open",
+       "AwaitingInit"
+      ]
+     },
+     "target": null,
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "REQUEST"
+     },
+     "transitionKind": "internal",
+     "priority": "normal",
+     "guardDigest": "1fc741af3a051d17ab80a923e0cc3847508c551b2df2bfdb355755193645c668",
+     "actionDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "behaviorDigest": "b86dcb823989f60f9c08080c4a5c68ec75a363e492120148b5a6a7cc9d6173ed"
+    }
+   }
+  },
+  {
+   "id": "mcpsession.serve",
+   "binding": {
+    "kind": "transition",
+    "transition": "Serve"
+   },
+   "summary": "Dispatch MCP tool or ping request",
+   "preconditions": [
+    "Open.Started"
+   ],
+   "postconditions": [
+    "Open.Started unchanged"
+   ],
+   "onFailure": "Delegates to MCP method handler",
+   "basis": {
+    "path": "requirements/mcp.md",
+    "reference": "MCP-LIFECYCLE"
+   },
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "351f5e79d14ef9c7d558b7240d5ce95669afd1f96252969ae6810bbe350a36e5",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Open",
+       "Started"
+      ]
+     },
+     "target": null,
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "REQUEST"
+     },
+     "transitionKind": "internal",
+     "priority": "normal",
+     "guardDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "actionDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "behaviorDigest": "faef1eb798dded5e4db326b1ce8c088aa4a40cdc77ebfed65cba1a123039452b"
+    }
+   }
+  },
+  {
+   "id": "mcpsession.open.started.entry",
+   "binding": {
+    "kind": "stateEntry",
+    "state": "Open.Started"
+   },
+   "summary": "State entry/exit action for Open.Started",
+   "basis": {
+    "path": "requirements/mcp.md",
+    "reference": "MCP-LIFECYCLE"
+   },
+   "preconditions": [
+    "Entering Open.Started"
+   ],
+   "postconditions": [
+    "State invariants of Open.Started hold"
+   ],
+   "onFailure": "Pure variable assignment; cannot fail",
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "351f5e79d14ef9c7d558b7240d5ce95669afd1f96252969ae6810bbe350a36e5",
+    "model": {
+     "schema": "r26-state-behavior/1",
+     "behavior": {
+      "stateEntry": "7afe775d0e3044e525c222b9ffa1481cb647a8fc84602042b660b34ae57ec35e"
+     }
+    }
+   }
+  }
+ ],
+ "rejects": [
+  {
+   "id": "reject.open.awaitinginit",
+   "state": "Open.AwaitingInit",
+   "triggers": [
+    "INITIALIZED"
+   ],
+   "reason": "Event(s) INITIALIZED are not valid in state Open.AwaitingInit per MCP-LIFECYCLE",
+   "basis": {
+    "path": "requirements/mcp.md",
+    "reference": "MCP-LIFECYCLE"
+   }
+  },
+  {
+   "id": "reject.open.started.ready",
+   "state": "Open.Started.Ready",
+   "triggers": [
+    "INITIALIZED"
+   ],
+   "reason": "Event(s) INITIALIZED are not valid in state Open.Started.Ready per MCP-LIFECYCLE",
+   "basis": {
+    "path": "requirements/mcp.md",
+    "reference": "MCP-LIFECYCLE"
+   }
+  },
+  {
+   "id": "reject.closed",
+   "state": "Closed",
+   "triggers": [
+    "CLOSED",
+    "INITIALIZE",
+    "INITIALIZED",
+    "REQUEST"
+   ],
+   "reason": "Event(s) CLOSED, INITIALIZE, INITIALIZED, REQUEST are not valid in state Closed per MCP-LIFECYCLE",
+   "basis": {
+    "path": "requirements/mcp.md",
+    "reference": "MCP-LIFECYCLE"
+   }
+  }
+ ]
+}

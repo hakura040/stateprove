@@ -1,0 +1,16 @@
+language dpp 1.0;
+model DeepBugAt200 {
+  var c: int = 0;
+  var okFlag: bool = true;
+  event INC;
+  initial Run;
+  state Run { invariant okFlag == true; }
+  transition T_Inc from Run on INC external to Run priority normal {
+    guard c < 200;
+    action { c = c + 1; }
+  }
+  transition T_Trip from Run on INC external to Run priority low {
+    guard c >= 200;
+    action { okFlag = false; }
+  }
+}

@@ -1,0 +1,27 @@
+language dpp 1.0;
+model GuardLin {
+  const K: int = 10;
+  var y: int = 0;
+  event SET1(n: int);
+  event SET2(n: int);
+  event SET3(n: int);
+  event SET4(n: int);
+  initial A;
+  state A {}
+  transition T1 from A on SET1 internal priority normal {
+    guard n <= 1000 AND n >= -1000 AND n + 1 < 100 AND 5 + n >= 7;
+    action { y = n * 1000; }
+  }
+  transition T2 from A on SET2 internal priority normal {
+    guard n <= 1000 AND n >= 0 AND n - 2 <= K;
+    action { y = n * 1000; }
+  }
+  transition T3 from A on SET3 internal priority normal {
+    guard n <= 1000 AND -5 <= n AND 3 > n + 1;
+    action { y = n * 1000; }
+  }
+  transition T4 from A on SET4 internal priority normal {
+    guard n <= 1000 AND n >= -1000 AND n + K == 20;
+    action { y = n * 1000; }
+  }
+}

@@ -1,0 +1,16 @@
+language dpp 1.0;
+
+model TimeoutClash {
+  const Gap: duration = 2s;
+  input hot: bool = false;
+  var n: int = 0;
+  event GO;
+  initial P;
+  state P { }
+  state A { timer t; entry { start A.t for Gap; } }
+  state Hot { }
+  state Cold { }
+  transition Go from P on GO external to A priority normal { }
+  transition TH from A on timeout(A.t) external to Hot priority normal { guard hot == true; }
+  transition TC from A on timeout(A.t) external to Cold priority normal { guard n == 0; }
+}

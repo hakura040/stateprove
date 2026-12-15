@@ -1,0 +1,33 @@
+language dpp 1.0;
+model Ring {
+  const Size: int = 4;
+  var head: int = 0;
+  var tail: int = 0;
+  var power: int = 2;
+  var secs: int = 1;
+  var energy: int = 0;
+  event PUT;
+  event TAKE;
+  event MEASURE;
+  event STOP;
+  event START;
+  initial Run;
+  state Run {
+    invariant head - tail >= 0 AND head - tail <= Size;
+    timer soft;
+    timer hard;
+    entry { start Run.soft for 10ms; start Run.hard for 30ms; }
+  }
+  state Rest {
+    timer nap;
+    entry { start Rest.nap for 50ms; }
+  }
+  transition Put from Run on PUT internal priority normal { guard head - tail < Size; action { head = head + 1; } }
+  transition Take from Run on TAKE internal priority normal { guard tail < head; action { tail = tail + 1; } }
+  transition Measure from Run on MEASURE internal priority normal { guard secs < 10; action { secs = secs + 1; energy = power * secs; } }
+  transition Soft from Run on timeout(Run.soft) internal priority normal { }
+  transition Hard from Run on timeout(Run.hard) external to Rest priority normal { }
+  transition Stop from Run on STOP external to Rest priority normal { }
+  transition Wake from Rest on timeout(Rest.nap) internal priority normal { }
+  transition Start from Rest on START external to Run priority normal { }
+}

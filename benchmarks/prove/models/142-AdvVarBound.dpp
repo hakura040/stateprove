@@ -1,0 +1,11 @@
+language dpp 1.0;
+model AdvVarBound {
+  input d: int = 1;
+  var lim: int = 1;
+  var acc: int = 0;
+  event INC; event GROW;
+  initial A;
+  state A { invariant acc >= 0; }
+  transition T1 from A on INC internal priority normal { guard d >= 0 AND d <= lim AND acc <= 1000; action { acc = acc + d; } }
+  transition T2 from A on GROW internal priority normal { action { lim = lim + 1; } }
+}

@@ -1,0 +1,35 @@
+name: Stateprove
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  stock:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts
+      - run: ./node_modules/.bin/stateprove doctor --json
+      - name: Prove the fixed model
+        run: |
+          ./node_modules/.bin/stateprove ts stateprove/stock.ts > current.json
+          ./node_modules/.bin/stateprove compare stateprove/baseline.json current.json
+      - name: Check the known violation
+        run: |
+          status=0
+          ./node_modules/.bin/stateprove ts stateprove/stock-bug.ts > bug.json || status=$?
+          test "$status" = 1
+          node -e "const r=require('./bug.json');require('node:assert/strict').equal(r.result,'FAILS');require('node:assert/strict').equal(r.replay.filter(e=>e.event==='TAKE').length,4)"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: stateprove-reports
+          retention-days: 1
+          path: |
+            current.json
+            bug.json

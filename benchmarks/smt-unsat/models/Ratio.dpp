@@ -1,0 +1,9 @@
+language dpp 1.0;
+// a real divided by a variable. The share of a total split among n parts (n from 1 to 8) stays within 0 .. total.
+model Ratio {
+  var share: real = 0.0;
+  event SPLIT(total: real, n: real);
+  initial Run;
+  state Run { invariant share >= 0.0 AND share <= 100.0; }
+  transition Split from Run on SPLIT internal priority normal { guard total >= 0.0 AND total <= 100.0 AND n >= 1.0 AND n <= 8.0; action { share = total / n; } }
+}

@@ -1,0 +1,21 @@
+language dpp 1.0;
+model BugTimers_1 {
+  var count: int = 0;
+  const D: duration = 100ms;
+  event GO;
+  event DONE;
+  initial Idle;
+  state Idle {}
+  state S0 {
+    timer t0;
+    entry { start S0.t0 for D; }
+    exit { cancel S0.t0; }
+    invariant count >= 0;
+  }
+  transition Start from Idle on GO external to S0 priority normal {}
+  transition To0 from S0 on timeout(S0.t0) external to Idle priority high {
+    guard count < 100;
+    action { count = count + 1; }
+  }
+  transition Fin0 from S0 on DONE external to Idle priority normal {}
+}

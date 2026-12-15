@@ -1,0 +1,11 @@
+language dpp 1.0;
+model SignMod {
+  const C: int = -3;
+  var r: int = 0;
+  event TAKE(k: int);
+  initial Run;
+  state Run {}
+  state Bad { invariant false; }
+  transition Take from Run on TAKE internal priority normal { guard k >= -20 AND k <= 20; action { r = k % C; } }
+  transition Oops from Run on TAKE external to Bad priority high { guard r == -1; }
+}

@@ -1,0 +1,18 @@
+language dpp 1.0;
+
+
+model Window {
+  const LIMIT: int = 100;
+  var minWidth: int = 10;
+  var applied: int = 0;
+  event SET(lo: int, hi: int);
+  event WIDEN;
+  initial Idle;
+  state Idle {}
+  state Applied { invariant applied >= 1; }
+  state Rejected {}
+  transition Apply from Idle on SET external to Applied priority normal { guard lo >= 0 AND hi <= LIMIT AND lo < hi AND hi - lo >= minWidth; action { applied = applied + 1; } }
+  transition Reject from Idle on SET external to Rejected priority low {}
+  transition Again from Applied on SET external to Idle priority normal { guard lo == hi; }
+  transition Widen from Rejected on WIDEN external to Idle priority normal { guard minWidth > 1; action { minWidth = minWidth - 1; } }
+}

@@ -1,0 +1,114 @@
+{
+ "schema": "sml-test-origin-declarations/1",
+ "suiteId": "WorkerPortfolio",
+ "cases": {
+  "sequential-phase1-then-settle-and-reset": {
+   "kind": "REQUIREMENT",
+   "reference": "PORTFOLIO-2",
+   "sourcePath": "requirements/portfolio.md",
+   "note": "Checks sequential-phase1-then-settle-and-reset under PORTFOLIO-2"
+  },
+  "parallel-spawn-bmc-aux-done-phase1-then-settle": {
+   "kind": "REQUIREMENT",
+   "reference": "PORTFOLIO-2",
+   "sourcePath": "requirements/portfolio.md",
+   "note": "Checks parallel-spawn-bmc-aux-done-phase1-then-settle under PORTFOLIO-2"
+  },
+  "parallel-aux-fails-preempts-primary": {
+   "kind": "REQUIREMENT",
+   "reference": "PORTFOLIO-3",
+   "sourcePath": "requirements/portfolio.md",
+   "note": "Checks parallel-aux-fails-preempts-primary under PORTFOLIO-3"
+  },
+  "cancel-and-reset": {
+   "kind": "REQUIREMENT",
+   "reference": "PORTFOLIO-3",
+   "sourcePath": "requirements/portfolio.md",
+   "note": "Checks cancel-and-reset under PORTFOLIO-3"
+  },
+  "error-and-reset": {
+   "kind": "REQUIREMENT",
+   "reference": "PORTFOLIO-3",
+   "sourcePath": "requirements/portfolio.md",
+   "note": "Checks error-and-reset under PORTFOLIO-3"
+  },
+  "reject-idle": {
+   "kind": "REQUIREMENT",
+   "reference": "PORTFOLIO-1",
+   "sourcePath": "requirements/portfolio.md",
+   "note": "Checks reject-idle under PORTFOLIO-1"
+  },
+  "reject-running-primaryonly": {
+   "kind": "REQUIREMENT",
+   "reference": "PORTFOLIO-1",
+   "sourcePath": "requirements/portfolio.md",
+   "note": "Checks reject-running-primaryonly under PORTFOLIO-1"
+  },
+  "reject-running-parallel": {
+   "kind": "REQUIREMENT",
+   "reference": "PORTFOLIO-1",
+   "sourcePath": "requirements/portfolio.md",
+   "note": "Checks reject-running-parallel under PORTFOLIO-1"
+  },
+  "reject-running-overflowonly": {
+   "kind": "REQUIREMENT",
+   "reference": "PORTFOLIO-2",
+   "sourcePath": "requirements/portfolio.md",
+   "note": "Checks reject-running-overflowonly under PORTFOLIO-2"
+  },
+  "reject-settled": {
+   "kind": "REQUIREMENT",
+   "reference": "PORTFOLIO-3",
+   "sourcePath": "requirements/portfolio.md",
+   "note": "Checks reject-settled under PORTFOLIO-3"
+  },
+  "reject-cancelled": {
+   "kind": "REQUIREMENT",
+   "reference": "PORTFOLIO-3",
+   "sourcePath": "requirements/portfolio.md",
+   "note": "Checks reject-cancelled under PORTFOLIO-3"
+  },
+  "reject-failed": {
+   "kind": "REQUIREMENT",
+   "reference": "PORTFOLIO-3",
+   "sourcePath": "requirements/portfolio.md",
+   "note": "Checks reject-failed under PORTFOLIO-3"
+  },
+  "handle-running-overflowonly-cancel": {
+   "kind": "REQUIREMENT",
+   "reference": "PORTFOLIO-3",
+   "sourcePath": "requirements/portfolio.md",
+   "note": "Checks handle-running-overflowonly-cancel under PORTFOLIO-3"
+  },
+  "handle-running-overflowonly-error": {
+   "kind": "REQUIREMENT",
+   "reference": "PORTFOLIO-3",
+   "sourcePath": "requirements/portfolio.md",
+   "note": "Checks handle-running-overflowonly-error under PORTFOLIO-3"
+  },
+  "handle-running-parallel-error": {
+   "kind": "REQUIREMENT",
+   "reference": "PORTFOLIO-3",
+   "sourcePath": "requirements/portfolio.md",
+   "note": "Checks handle-running-parallel-error under PORTFOLIO-3"
+  },
+  "handle-running-parallel-primary_result": {
+   "kind": "REQUIREMENT",
+   "reference": "PORTFOLIO-3",
+   "sourcePath": "requirements/portfolio.md",
+   "note": "Checks handle-running-parallel-primary_result under PORTFOLIO-3"
+  },
+  "handle-running-primaryonly-cancel": {
+   "kind": "REQUIREMENT",
+   "reference": "PORTFOLIO-3",
+   "sourcePath": "requirements/portfolio.md",
+   "note": "Checks handle-running-primaryonly-cancel under PORTFOLIO-3"
+  },
+  "handle-running-primaryonly-primary_result": {
+   "kind": "REQUIREMENT",
+   "reference": "PORTFOLIO-3",
+   "sourcePath": "requirements/portfolio.md",
+   "note": "Checks handle-running-primaryonly-primary_result under PORTFOLIO-3"
+  }
+ }
+}

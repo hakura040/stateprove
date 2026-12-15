@@ -1,0 +1,10 @@
+language dpp 1.0;
+model PowNearOne {
+  var p: real = 1.0;
+  event GO;
+  initial A;
+  state A { invariant p <= 1.00005; }
+  transition T from A on GO external to A priority normal {
+    action { p = pow(1.0000000000000001, 1000000000000.0); }
+  }
+}

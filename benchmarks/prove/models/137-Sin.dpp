@@ -1,0 +1,9 @@
+language dpp 1.0;
+model Sin {
+  var x: real = 3.141592653589793;
+  event GO;
+  initial A;
+  state A {}
+  state Bad { invariant false; }
+  transition Go from A on GO external to Bad priority normal { guard sin(x) != 0.0; }
+}

@@ -1,0 +1,17 @@
+language dpp 1.0;
+
+model Waiters {
+  var a: int = 0;
+  var b: int = 0;
+  event JOIN_A;
+  event JOIN_B;
+  event DONE;
+  initial Idle;
+  state Idle { invariant a == 0 AND b == 0; }
+  state Busy { invariant a + b >= 1; }
+  transition FirstA from Idle on JOIN_A external to Busy priority normal { action { a = 1; } }
+  transition FirstB from Idle on JOIN_B external to Busy priority normal { action { b = 1; } }
+  transition MoreA from Busy on JOIN_A internal priority normal { action { a = a + 1; } }
+  transition MoreB from Busy on JOIN_B internal priority normal { action { b = b + 1; } }
+  transition Done from Busy on DONE external to Idle priority normal { action { a = 0; b = 0; } }
+}

@@ -1,0 +1,19 @@
+language dpp 1.0;
+model DivVar {
+  var x: real = 1.0;
+  var y: real = 10.0;
+  event UP;
+  event DOWN;
+  initial S;
+  state S {
+    invariant x >= 0.9 AND x <= 2.1 AND y >= 4.5 AND y <= 11.0;
+  }
+  transition Up from S on UP internal priority normal {
+    guard x <= 1.75;
+    action { x = x + 0.25; y = 10.0 / x; }
+  }
+  transition Down from S on DOWN internal priority normal {
+    guard x >= 1.25;
+    action { x = x - 0.25; y = 10.0 / x; }
+  }
+}

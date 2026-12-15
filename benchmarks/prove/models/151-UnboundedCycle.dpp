@@ -1,0 +1,18 @@
+language dpp 1.0;
+model UnboundedCycle {
+  const LIMIT: int = 10;
+  input stepVal: int = 1;
+  var acc: int = 0;
+  event STEP;
+  initial A;
+  state A { invariant acc >= 0; }
+  state B { invariant acc >= 0; }
+  transition T1 from A on STEP external to B priority normal {
+    guard stepVal >= 0 AND stepVal <= LIMIT;
+    action { acc = acc + stepVal; }
+  }
+  transition T2 from B on STEP external to A priority normal {
+    guard stepVal >= 0 AND stepVal <= LIMIT;
+    action { acc = acc + stepVal; }
+  }
+}

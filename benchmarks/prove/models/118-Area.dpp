@@ -1,0 +1,10 @@
+language dpp 1.0;
+model Area {
+  var w: int = 1;
+  var h: int = 1;
+  var area: int = 1;
+  event SET(a: int, b: int);
+  initial Run;
+  state Run { invariant area == w * h AND area <= 100; }
+  transition Set from Run on SET internal priority normal { guard a >= 1 AND a <= 10 AND b >= 1 AND b <= 10; action { w = a; h = b; area = a * b; } }
+}

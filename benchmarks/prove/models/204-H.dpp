@@ -1,0 +1,4 @@
+language dpp 1.0;
+model H { event GO; event BACK; initial Idle; state Idle {} state Both { initial Elevated; state Elevated {} state Settling {} }
+ transition T from Idle on GO external to Both priority normal {}
+ transition U from Both on BACK external to Idle priority normal {} }

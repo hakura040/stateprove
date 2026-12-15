@@ -1,0 +1,8 @@
+language dpp 1.0;
+model DeepCount {
+  var n: int = 0;
+  event STEP;
+  initial Idle;
+  state Idle { invariant n < 32; }
+  transition Count from Idle on STEP internal priority normal { action { n = n + 1; } }
+}

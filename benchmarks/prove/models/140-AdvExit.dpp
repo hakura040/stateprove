@@ -1,0 +1,11 @@
+language dpp 1.0;
+model AdvExit {
+  const LIMIT: int = 5;
+  event GO(k: int);
+  var acc: int = 0;
+  initial A;
+  state A { entry { acc = 0; } exit { acc = acc - 3; } invariant acc >= -3; }
+  state B { invariant acc >= -3 AND acc <= 2; }
+  transition T1 from A on GO external to B priority normal { guard k >= 0 AND k <= LIMIT; action { acc = acc + k; } }
+  transition T2 from B on GO external to A priority normal { }
+}

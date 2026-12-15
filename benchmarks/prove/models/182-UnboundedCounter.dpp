@@ -1,0 +1,10 @@
+language dpp 1.0;
+model UnboundedCounter {
+  var total: int = 0;
+  event TICK;
+  initial Run;
+  state Run { invariant total >= 0; }
+  transition T_Tick from Run on TICK internal priority normal {
+    action { total = total + 1; }
+  }
+}

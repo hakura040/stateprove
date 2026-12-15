@@ -1,0 +1,26 @@
+language dpp 1.0;
+model Coupled3Var {
+  var a: int = 200;
+  var b: int = 0;
+  var c: int = 0;
+  event A_TO_B;
+  event B_TO_C;
+  event C_TO_A;
+  initial S;
+  state S {
+
+    invariant a >= 0 AND b >= 0 AND c >= 0 AND c <= 200;
+  }
+  transition Ab from S on A_TO_B internal priority normal {
+    guard a > 0;
+    action { a = a - 1; b = b + 1; }
+  }
+  transition Bc from S on B_TO_C internal priority normal {
+    guard b > 0;
+    action { b = b - 1; c = c + 1; }
+  }
+  transition Ca from S on C_TO_A internal priority normal {
+    guard c > 0;
+    action { c = c - 1; a = a + 1; }
+  }
+}

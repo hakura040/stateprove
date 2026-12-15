@@ -1,0 +1,113 @@
+language dpp 1.0;
+
+model SmartLock {
+  const MAX_ATTEMPTS: int = 3;
+
+  var failedAttempts: int = 0;
+  var lockEngaged: bool = true;
+  var alarmOn: bool = false;
+
+  event ENTER_PIN(pinOk: bool);
+  event OPEN_DOOR;
+  event CLOSE_DOOR;
+  event LOCK_CMD;
+  event ADMIN_RESET;
+
+  initial Locked;
+
+  state Locked {
+    invariant lockEngaged == true;
+    entry {
+      lockEngaged = true;
+      alarmOn = false;
+    }
+  }
+
+  state Unlocked {
+    invariant lockEngaged == false;
+    initial Closed;
+    entry {
+      lockEngaged = false;
+      failedAttempts = 0;
+    }
+
+    state Closed {
+      timer autoLockTimer;
+      entry {
+        start Unlocked.Closed.autoLockTimer for 30s;
+      }
+      exit {
+        cancel Unlocked.Closed.autoLockTimer;
+      }
+    }
+
+    state Open {
+      timer doorOpenTimer;
+      entry {
+        start Unlocked.Open.doorOpenTimer for 60s;
+      }
+      exit {
+        cancel Unlocked.Open.doorOpenTimer;
+      }
+    }
+
+    state OpenAlarm {
+      invariant alarmOn == true;
+      entry {
+        alarmOn = true;
+      }
+      exit {
+        alarmOn = false;
+      }
+    }
+  }
+
+  state Lockout {
+    invariant lockEngaged == true AND alarmOn == true;
+    timer cooldownTimer;
+    entry {
+      lockEngaged = true;
+      alarmOn = true;
+      start Lockout.cooldownTimer for 300s;
+    }
+    exit {
+      alarmOn = false;
+      failedAttempts = 0;
+      cancel Lockout.cooldownTimer;
+    }
+  }
+
+  transition UnlockByPin from Locked on ENTER_PIN external to Unlocked.Closed priority normal {
+    guard pinOk == true;
+  }
+
+  transition PinRetry from Locked on ENTER_PIN internal priority normal {
+    guard pinOk == false AND failedAttempts + 1 < MAX_ATTEMPTS;
+    action {
+      failedAttempts = failedAttempts + 1;
+    }
+  }
+
+  transition PinLockout from Locked on ENTER_PIN external to Lockout priority normal {
+    guard pinOk == false AND failedAttempts + 1 >= MAX_ATTEMPTS;
+    action {
+      failedAttempts = failedAttempts + 1;
+    }
+  }
+
+  transition LockoutTimeout from Lockout on timeout(Lockout.cooldownTimer) external to Locked priority normal {}
+
+  transition AdminResetFromLockout from Lockout on ADMIN_RESET external to Locked priority high {}
+
+  transition AutoRelock from Unlocked.Closed on timeout(Unlocked.Closed.autoLockTimer) external to Locked priority normal {}
+
+  transition ManualLock from Unlocked.Closed on LOCK_CMD external to Locked priority normal {}
+
+  transition DoorOpened from Unlocked.Closed on OPEN_DOOR external to Unlocked.Open priority normal {}
+
+  transition DoorOpenTimeout from Unlocked.Open on timeout(Unlocked.Open.doorOpenTimer) external to Unlocked.OpenAlarm priority normal {}
+
+  transition DoorClosed from Unlocked.Open on CLOSE_DOOR external to Unlocked.Closed priority normal {}
+
+  transition DoorClosedFromAlarm from Unlocked.OpenAlarm on CLOSE_DOOR external to Unlocked.Closed priority normal {}
+}

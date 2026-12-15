@@ -1,0 +1,16 @@
+language dpp 1.0;
+model BigOv {
+  var v: int = 0;
+  var w: int = 0;
+  event GO;
+  event BACK;
+  initial S;
+  state S { }
+  state A { entry { v = 1000000000000; } }
+  state B { }
+  transition T1 from S on GO external to A priority normal { }
+  transition T2 from A on auto external to B priority normal {
+    action { w = v * 1000000; w = 0; v = 0; }
+  }
+  transition T3 from B on BACK external to S priority normal { }
+}

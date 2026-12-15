@@ -1,0 +1,14 @@
+language dpp 1.0;
+
+model Mix {
+  var budget: int = 7;
+  event SPEND(a: int, b: int, c: int);
+  event REFILL;
+  initial Open;
+  state Open {}
+  state Over {}
+  transition Spend from Open on SPEND internal priority normal { guard a >= 0 AND b >= 0 AND c >= 0 AND a + 2 * b - c <= budget AND 3 * c <= a + 1; action { budget = budget - 1; } }
+  transition Too from Open on SPEND external to Over priority low { guard a + 2 * b - c > budget; }
+  transition Refill from Over on REFILL external to Open priority normal { action { budget = 7; } }
+  transition Stop from Open on REFILL internal priority normal { guard budget < 0; action { budget = 0; } }
+}

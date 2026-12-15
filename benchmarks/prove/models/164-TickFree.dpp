@@ -1,0 +1,13 @@
+language dpp 1.0;
+model TickFree {
+  const Gap: duration = 500ms;
+  var n: int = 0;
+  event INC;
+  event WAIT;
+  initial Idle;
+  state Idle {}
+  state Waiting { timer gap; entry { start Waiting.gap for Gap; } }
+  transition Inc from Idle on INC internal priority normal { action { n = n + 1; } }
+  transition Wait from Idle on WAIT external to Waiting priority normal {}
+  transition Back from Waiting on timeout(Waiting.gap) external to Idle priority normal {}
+}

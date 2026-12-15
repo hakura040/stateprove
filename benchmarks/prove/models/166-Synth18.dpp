@@ -1,0 +1,55 @@
+language dpp 1.0;
+model Synth18 {
+  var armed: bool = false;
+  event E00;
+  event E01;
+  event E02;
+  event E03;
+  event E04;
+  event E05;
+  event E06;
+  event E07;
+  event E08;
+  event E09;
+  event E10;
+  event E11;
+  event E12;
+  event E13;
+  event E14;
+  initial S00;
+  state S00 {}
+  state S01 {}
+  state S02 {}
+  state S03 {}
+  state S04 {}
+  state S05 {}
+  state S06 {}
+  state S07 {}
+  state S08 {}
+  state S09 {}
+  state S10 {}
+  state S11 {}
+  state S12 {}
+  state S13 {}
+  state S14 {}
+  state S15 {}
+  state S16 {}
+  state S17 {}
+  transition T00 from S00 on E00 external to S01 priority normal { action { armed = true; } }
+  transition T01 from S01 on E01 external to S02 priority normal { guard armed; }
+  transition T02 from S02 on E02 external to S03 priority normal { guard armed; }
+  transition T03 from S03 on E03 external to S04 priority normal { guard armed; }
+  transition T04 from S04 on E04 external to S05 priority normal { guard armed; }
+  transition T05 from S05 on E05 external to S06 priority normal { guard armed; }
+  transition T06 from S06 on E06 external to S07 priority normal { guard armed; }
+  transition T07 from S07 on E07 external to S08 priority normal { guard armed; }
+  transition T08 from S08 on E08 external to S09 priority normal { guard armed; }
+  transition T09 from S09 on E09 external to S10 priority normal { guard armed; }
+  transition T10 from S10 on E10 external to S11 priority normal { guard armed; }
+  transition T11 from S11 on E11 external to S12 priority normal { guard armed; }
+  transition T12 from S12 on E12 external to S13 priority normal { guard armed; }
+  transition T13 from S13 on E13 external to S14 priority normal { guard armed; }
+  transition T14 from S14 on E14 external to S15 priority normal { guard armed; }
+  transition T15 from S15 on E00 external to S16 priority normal { guard armed; }
+  transition T16 from S16 on E01 external to S17 priority normal { guard armed; }
+}

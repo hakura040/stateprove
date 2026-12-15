@@ -1,0 +1,20 @@
+language dpp 1.0;
+model FloorCeilRoundSafe {
+  input v: real = 0.0;
+  var fl: int = 0;
+  var cl: int = 0;
+  var rd: int = 0;
+  event CALC;
+  initial Active;
+  state Active {
+    invariant fl <= rd AND rd <= cl AND cl - fl <= 1;
+  }
+  transition T_Calc from Active on CALC internal priority normal {
+    guard v >= -100.0 AND v <= 100.0;
+    action {
+      fl = floor(v);
+      cl = ceil(v);
+      rd = round(v);
+    }
+  }
+}

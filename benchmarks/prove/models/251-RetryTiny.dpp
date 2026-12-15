@@ -1,0 +1,30 @@
+language dpp 1.0;
+model RetryTiny {
+  const RETRY: duration = 2us;
+  const GIVE_UP: duration = 4us;
+  var tries: int = 0;
+  event ACQUIRE;
+  event BUSY;
+  event OK;
+  initial Idle;
+  state Idle { invariant tries == 0; }
+  state Acquiring {
+    timer limit;
+    entry { start Acquiring.limit for GIVE_UP; }
+    initial Trying;
+    state Trying {}
+    state Waiting {
+      timer retry;
+      entry { start Acquiring.Waiting.retry for RETRY; }
+    }
+  }
+  state Held { invariant tries >= 0; }
+  state TimedOut {}
+  transition Acquire from Idle on ACQUIRE external to Acquiring priority normal {}
+  transition Busy from Acquiring.Trying on BUSY external to Acquiring.Waiting priority normal {}
+  transition Again from Acquiring.Waiting on timeout(Acquiring.Waiting.retry) external to Acquiring.Trying priority normal {}
+  transition Got from Acquiring.Trying on OK external to Held priority normal {}
+  transition GiveUp from Acquiring on timeout(Acquiring.limit) external to TimedOut priority normal {}
+  transition Reset from TimedOut on ACQUIRE external to Idle priority normal {}
+  transition Release from Held on ACQUIRE external to Idle priority normal {}
+}

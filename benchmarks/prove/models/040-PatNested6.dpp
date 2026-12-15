@@ -1,0 +1,382 @@
+language dpp 1.0;
+
+model PatNested6 {
+  const MAX_RETRY: int = 3;
+  const MAX_BATCH: int = 50;
+
+  input sensorOk: bool = true;
+  input partPresent: bool = true;
+  input safetyDoorClosed: bool = true;
+  input qualityOk: bool = true;
+
+  var retryCount: int = 0;
+  var batchDone: int = 0;
+  var activeStage: int = 0;
+  var actuatorOn: bool = false;
+  var alarmOn: bool = false;
+
+  event START_JOB;
+  event STEP_OK;
+  event STEP_FAIL;
+  event INSPECT_DONE;
+  event PAUSE;
+  event RESUME;
+  event ABORT;
+  event ESTOP;
+  event RESET;
+
+  initial Idle;
+
+  state Idle {
+    invariant actuatorOn == false AND retryCount >= 0 AND retryCount <= MAX_RETRY;
+    entry { actuatorOn = false; activeStage = 0; }
+  }
+
+  state Emergency {
+    invariant actuatorOn == false;
+    entry { actuatorOn = false; alarmOn = true; }
+    exit { alarmOn = false; }
+  }
+  state Line {
+    initial Stage1;
+    state Stage1 {
+      initial Load;
+      invariant retryCount >= 0 AND retryCount <= MAX_RETRY AND batchDone >= 0 AND batchDone <= MAX_BATCH;
+      state Load {
+        entry { actuatorOn = false; activeStage = 1; }
+      }
+      state Clamp {
+        entry { actuatorOn = true; }
+      }
+      state Process {
+        timer procTimer1;
+        entry { actuatorOn = true; start Line.Stage1.Process.procTimer1 for 5s; }
+      }
+      state Inspect {
+        entry { actuatorOn = false; }
+      }
+      state Hold {
+        entry { actuatorOn = false; }
+      }
+    }
+    state Stage2 {
+      initial Load;
+      invariant retryCount >= 0 AND retryCount <= MAX_RETRY AND batchDone >= 0 AND batchDone <= MAX_BATCH;
+      state Load {
+        entry { actuatorOn = false; activeStage = 2; }
+      }
+      state Clamp {
+        entry { actuatorOn = true; }
+      }
+      state Process {
+        timer procTimer2;
+        entry { actuatorOn = true; start Line.Stage2.Process.procTimer2 for 5s; }
+      }
+      state Inspect {
+        entry { actuatorOn = false; }
+      }
+      state Hold {
+        entry { actuatorOn = false; }
+      }
+    }
+    state Stage3 {
+      initial Load;
+      invariant retryCount >= 0 AND retryCount <= MAX_RETRY AND batchDone >= 0 AND batchDone <= MAX_BATCH;
+      state Load {
+        entry { actuatorOn = false; activeStage = 3; }
+      }
+      state Clamp {
+        entry { actuatorOn = true; }
+      }
+      state Process {
+        timer procTimer3;
+        entry { actuatorOn = true; start Line.Stage3.Process.procTimer3 for 5s; }
+      }
+      state Inspect {
+        entry { actuatorOn = false; }
+      }
+      state Hold {
+        entry { actuatorOn = false; }
+      }
+    }
+    state Stage4 {
+      initial Load;
+      invariant retryCount >= 0 AND retryCount <= MAX_RETRY AND batchDone >= 0 AND batchDone <= MAX_BATCH;
+      state Load {
+        entry { actuatorOn = false; activeStage = 4; }
+      }
+      state Clamp {
+        entry { actuatorOn = true; }
+      }
+      state Process {
+        timer procTimer4;
+        entry { actuatorOn = true; start Line.Stage4.Process.procTimer4 for 5s; }
+      }
+      state Inspect {
+        entry { actuatorOn = false; }
+      }
+      state Hold {
+        entry { actuatorOn = false; }
+      }
+    }
+    state Stage5 {
+      initial Load;
+      invariant retryCount >= 0 AND retryCount <= MAX_RETRY AND batchDone >= 0 AND batchDone <= MAX_BATCH;
+      state Load {
+        entry { actuatorOn = false; activeStage = 5; }
+      }
+      state Clamp {
+        entry { actuatorOn = true; }
+      }
+      state Process {
+        timer procTimer5;
+        entry { actuatorOn = true; start Line.Stage5.Process.procTimer5 for 5s; }
+      }
+      state Inspect {
+        entry { actuatorOn = false; }
+      }
+      state Hold {
+        entry { actuatorOn = false; }
+      }
+    }
+    state Stage6 {
+      initial Load;
+      invariant retryCount >= 0 AND retryCount <= MAX_RETRY AND batchDone >= 0 AND batchDone <= MAX_BATCH;
+      state Load {
+        entry { actuatorOn = false; activeStage = 6; }
+      }
+      state Clamp {
+        entry { actuatorOn = true; }
+      }
+      state Process {
+        timer procTimer6;
+        entry { actuatorOn = true; start Line.Stage6.Process.procTimer6 for 5s; }
+      }
+      state Inspect {
+        entry { actuatorOn = false; }
+      }
+      state Hold {
+        entry { actuatorOn = false; }
+      }
+    }
+  }
+  transition StartToStage1 from Idle on START_JOB external to Line.Stage1.Load priority normal {
+    guard safetyDoorClosed == true AND sensorOk == true;
+    action { retryCount = 0; }
+  }
+  transition S1_LoadToClamp from Line.Stage1.Load on STEP_OK external to Line.Stage1.Clamp priority normal {
+    guard partPresent == true AND safetyDoorClosed == true;
+  }
+  transition S1_ClampToProc from Line.Stage1.Clamp on STEP_OK external to Line.Stage1.Process priority normal {
+    guard sensorOk == true;
+  }
+  transition S1_ProcToInspect from Line.Stage1.Process on timeout(Line.Stage1.Process.procTimer1) external to Line.Stage1.Inspect priority normal {}
+  transition S1_ProcFailRetry from Line.Stage1.Process on STEP_FAIL external to Line.Stage1.Load priority normal {
+    guard retryCount + 1 < MAX_RETRY;
+    action { retryCount = retryCount + 1; }
+  }
+  transition S1_ProcFailHold from Line.Stage1.Process on STEP_FAIL external to Line.Stage1.Hold priority normal {
+    guard retryCount + 1 >= MAX_RETRY;
+    action { retryCount = retryCount + 1; }
+  }
+  transition S1_InspectPass from Line.Stage1.Inspect on INSPECT_DONE external to Line.Stage2.Load priority normal {
+    guard qualityOk == true;
+    action { retryCount = 0; }
+  }
+  transition S1_InspectFailRetry from Line.Stage1.Inspect on INSPECT_DONE external to Line.Stage1.Load priority normal {
+    guard qualityOk == false AND retryCount + 1 < MAX_RETRY;
+    action { retryCount = retryCount + 1; }
+  }
+  transition S1_InspectFailHold from Line.Stage1.Inspect on INSPECT_DONE external to Line.Stage1.Hold priority normal {
+    guard qualityOk == false AND retryCount + 1 >= MAX_RETRY;
+    action { retryCount = retryCount + 1; }
+  }
+  transition S1_Pause from Line.Stage1.Clamp on PAUSE external to Line.Stage1.Hold priority normal {}
+  transition S1_Resume from Line.Stage1.Hold on RESUME external to Line.Stage1.Load priority normal {
+    guard safetyDoorClosed == true;
+    action { retryCount = 0; }
+  }
+  transition S1_Abort from Line.Stage1 on ABORT external to Idle priority high {
+    action { retryCount = 0; }
+  }
+  transition S2_LoadToClamp from Line.Stage2.Load on STEP_OK external to Line.Stage2.Clamp priority normal {
+    guard partPresent == true AND safetyDoorClosed == true;
+  }
+  transition S2_ClampToProc from Line.Stage2.Clamp on STEP_OK external to Line.Stage2.Process priority normal {
+    guard sensorOk == true;
+  }
+  transition S2_ProcToInspect from Line.Stage2.Process on timeout(Line.Stage2.Process.procTimer2) external to Line.Stage2.Inspect priority normal {}
+  transition S2_ProcFailRetry from Line.Stage2.Process on STEP_FAIL external to Line.Stage2.Load priority normal {
+    guard retryCount + 1 < MAX_RETRY;
+    action { retryCount = retryCount + 1; }
+  }
+  transition S2_ProcFailHold from Line.Stage2.Process on STEP_FAIL external to Line.Stage2.Hold priority normal {
+    guard retryCount + 1 >= MAX_RETRY;
+    action { retryCount = retryCount + 1; }
+  }
+  transition S2_InspectPass from Line.Stage2.Inspect on INSPECT_DONE external to Line.Stage3.Load priority normal {
+    guard qualityOk == true;
+    action { retryCount = 0; }
+  }
+  transition S2_InspectFailRetry from Line.Stage2.Inspect on INSPECT_DONE external to Line.Stage2.Load priority normal {
+    guard qualityOk == false AND retryCount + 1 < MAX_RETRY;
+    action { retryCount = retryCount + 1; }
+  }
+  transition S2_InspectFailHold from Line.Stage2.Inspect on INSPECT_DONE external to Line.Stage2.Hold priority normal {
+    guard qualityOk == false AND retryCount + 1 >= MAX_RETRY;
+    action { retryCount = retryCount + 1; }
+  }
+  transition S2_Pause from Line.Stage2.Clamp on PAUSE external to Line.Stage2.Hold priority normal {}
+  transition S2_Resume from Line.Stage2.Hold on RESUME external to Line.Stage2.Load priority normal {
+    guard safetyDoorClosed == true;
+    action { retryCount = 0; }
+  }
+  transition S2_Abort from Line.Stage2 on ABORT external to Idle priority high {
+    action { retryCount = 0; }
+  }
+  transition S3_LoadToClamp from Line.Stage3.Load on STEP_OK external to Line.Stage3.Clamp priority normal {
+    guard partPresent == true AND safetyDoorClosed == true;
+  }
+  transition S3_ClampToProc from Line.Stage3.Clamp on STEP_OK external to Line.Stage3.Process priority normal {
+    guard sensorOk == true;
+  }
+  transition S3_ProcToInspect from Line.Stage3.Process on timeout(Line.Stage3.Process.procTimer3) external to Line.Stage3.Inspect priority normal {}
+  transition S3_ProcFailRetry from Line.Stage3.Process on STEP_FAIL external to Line.Stage3.Load priority normal {
+    guard retryCount + 1 < MAX_RETRY;
+    action { retryCount = retryCount + 1; }
+  }
+  transition S3_ProcFailHold from Line.Stage3.Process on STEP_FAIL external to Line.Stage3.Hold priority normal {
+    guard retryCount + 1 >= MAX_RETRY;
+    action { retryCount = retryCount + 1; }
+  }
+  transition S3_InspectPass from Line.Stage3.Inspect on INSPECT_DONE external to Line.Stage4.Load priority normal {
+    guard qualityOk == true;
+    action { retryCount = 0; }
+  }
+  transition S3_InspectFailRetry from Line.Stage3.Inspect on INSPECT_DONE external to Line.Stage3.Load priority normal {
+    guard qualityOk == false AND retryCount + 1 < MAX_RETRY;
+    action { retryCount = retryCount + 1; }
+  }
+  transition S3_InspectFailHold from Line.Stage3.Inspect on INSPECT_DONE external to Line.Stage3.Hold priority normal {
+    guard qualityOk == false AND retryCount + 1 >= MAX_RETRY;
+    action { retryCount = retryCount + 1; }
+  }
+  transition S3_Pause from Line.Stage3.Clamp on PAUSE external to Line.Stage3.Hold priority normal {}
+  transition S3_Resume from Line.Stage3.Hold on RESUME external to Line.Stage3.Load priority normal {
+    guard safetyDoorClosed == true;
+    action { retryCount = 0; }
+  }
+  transition S3_Abort from Line.Stage3 on ABORT external to Idle priority high {
+    action { retryCount = 0; }
+  }
+  transition S4_LoadToClamp from Line.Stage4.Load on STEP_OK external to Line.Stage4.Clamp priority normal {
+    guard partPresent == true AND safetyDoorClosed == true;
+  }
+  transition S4_ClampToProc from Line.Stage4.Clamp on STEP_OK external to Line.Stage4.Process priority normal {
+    guard sensorOk == true;
+  }
+  transition S4_ProcToInspect from Line.Stage4.Process on timeout(Line.Stage4.Process.procTimer4) external to Line.Stage4.Inspect priority normal {}
+  transition S4_ProcFailRetry from Line.Stage4.Process on STEP_FAIL external to Line.Stage4.Load priority normal {
+    guard retryCount + 1 < MAX_RETRY;
+    action { retryCount = retryCount + 1; }
+  }
+  transition S4_ProcFailHold from Line.Stage4.Process on STEP_FAIL external to Line.Stage4.Hold priority normal {
+    guard retryCount + 1 >= MAX_RETRY;
+    action { retryCount = retryCount + 1; }
+  }
+  transition S4_InspectPass from Line.Stage4.Inspect on INSPECT_DONE external to Line.Stage5.Load priority normal {
+    guard qualityOk == true;
+    action { retryCount = 0; }
+  }
+  transition S4_InspectFailRetry from Line.Stage4.Inspect on INSPECT_DONE external to Line.Stage4.Load priority normal {
+    guard qualityOk == false AND retryCount + 1 < MAX_RETRY;
+    action { retryCount = retryCount + 1; }
+  }
+  transition S4_InspectFailHold from Line.Stage4.Inspect on INSPECT_DONE external to Line.Stage4.Hold priority normal {
+    guard qualityOk == false AND retryCount + 1 >= MAX_RETRY;
+    action { retryCount = retryCount + 1; }
+  }
+  transition S4_Pause from Line.Stage4.Clamp on PAUSE external to Line.Stage4.Hold priority normal {}
+  transition S4_Resume from Line.Stage4.Hold on RESUME external to Line.Stage4.Load priority normal {
+    guard safetyDoorClosed == true;
+    action { retryCount = 0; }
+  }
+  transition S4_Abort from Line.Stage4 on ABORT external to Idle priority high {
+    action { retryCount = 0; }
+  }
+  transition S5_LoadToClamp from Line.Stage5.Load on STEP_OK external to Line.Stage5.Clamp priority normal {
+    guard partPresent == true AND safetyDoorClosed == true;
+  }
+  transition S5_ClampToProc from Line.Stage5.Clamp on STEP_OK external to Line.Stage5.Process priority normal {
+    guard sensorOk == true;
+  }
+  transition S5_ProcToInspect from Line.Stage5.Process on timeout(Line.Stage5.Process.procTimer5) external to Line.Stage5.Inspect priority normal {}
+  transition S5_ProcFailRetry from Line.Stage5.Process on STEP_FAIL external to Line.Stage5.Load priority normal {
+    guard retryCount + 1 < MAX_RETRY;
+    action { retryCount = retryCount + 1; }
+  }
+  transition S5_ProcFailHold from Line.Stage5.Process on STEP_FAIL external to Line.Stage5.Hold priority normal {
+    guard retryCount + 1 >= MAX_RETRY;
+    action { retryCount = retryCount + 1; }
+  }
+  transition S5_InspectPass from Line.Stage5.Inspect on INSPECT_DONE external to Line.Stage6.Load priority normal {
+    guard qualityOk == true;
+    action { retryCount = 0; }
+  }
+  transition S5_InspectFailRetry from Line.Stage5.Inspect on INSPECT_DONE external to Line.Stage5.Load priority normal {
+    guard qualityOk == false AND retryCount + 1 < MAX_RETRY;
+    action { retryCount = retryCount + 1; }
+  }
+  transition S5_InspectFailHold from Line.Stage5.Inspect on INSPECT_DONE external to Line.Stage5.Hold priority normal {
+    guard qualityOk == false AND retryCount + 1 >= MAX_RETRY;
+    action { retryCount = retryCount + 1; }
+  }
+  transition S5_Pause from Line.Stage5.Clamp on PAUSE external to Line.Stage5.Hold priority normal {}
+  transition S5_Resume from Line.Stage5.Hold on RESUME external to Line.Stage5.Load priority normal {
+    guard safetyDoorClosed == true;
+    action { retryCount = 0; }
+  }
+  transition S5_Abort from Line.Stage5 on ABORT external to Idle priority high {
+    action { retryCount = 0; }
+  }
+  transition S6_LoadToClamp from Line.Stage6.Load on STEP_OK external to Line.Stage6.Clamp priority normal {
+    guard partPresent == true AND safetyDoorClosed == true;
+  }
+  transition S6_ClampToProc from Line.Stage6.Clamp on STEP_OK external to Line.Stage6.Process priority normal {
+    guard sensorOk == true;
+  }
+  transition S6_ProcToInspect from Line.Stage6.Process on timeout(Line.Stage6.Process.procTimer6) external to Line.Stage6.Inspect priority normal {}
+  transition S6_ProcFailRetry from Line.Stage6.Process on STEP_FAIL external to Line.Stage6.Load priority normal {
+    guard retryCount + 1 < MAX_RETRY;
+    action { retryCount = retryCount + 1; }
+  }
+  transition S6_ProcFailHold from Line.Stage6.Process on STEP_FAIL external to Line.Stage6.Hold priority normal {
+    guard retryCount + 1 >= MAX_RETRY;
+    action { retryCount = retryCount + 1; }
+  }
+  transition S6_InspectPass from Line.Stage6.Inspect on INSPECT_DONE external to Idle priority normal {
+    guard qualityOk == true;
+    action { retryCount = 0; }
+  }
+  transition S6_InspectFailRetry from Line.Stage6.Inspect on INSPECT_DONE external to Line.Stage6.Load priority normal {
+    guard qualityOk == false AND retryCount + 1 < MAX_RETRY;
+    action { retryCount = retryCount + 1; }
+  }
+  transition S6_InspectFailHold from Line.Stage6.Inspect on INSPECT_DONE external to Line.Stage6.Hold priority normal {
+    guard qualityOk == false AND retryCount + 1 >= MAX_RETRY;
+    action { retryCount = retryCount + 1; }
+  }
+  transition S6_Pause from Line.Stage6.Clamp on PAUSE external to Line.Stage6.Hold priority normal {}
+  transition S6_Resume from Line.Stage6.Hold on RESUME external to Line.Stage6.Load priority normal {
+    guard safetyDoorClosed == true;
+    action { retryCount = 0; }
+  }
+  transition S6_Abort from Line.Stage6 on ABORT external to Idle priority high {
+    action { retryCount = 0; }
+  }
+  transition GlobalEstop from * on ESTOP external to Emergency priority interrupt {}
+  transition ClearEstop from Emergency on RESET external to Idle priority normal {
+    guard safetyDoorClosed == true AND sensorOk == true;
+    action { retryCount = 0; }
+  }
+}

@@ -1,0 +1,20 @@
+language dpp 1.0;
+model TrigRangeSafe {
+  input theta: real = 0.0;
+  var s: real = 0.0;
+  var c: real = 1.0;
+  var norm2: real = 1.0;
+  event CALC;
+  initial Active;
+  state Active {
+    invariant s >= -1.0 AND s <= 1.0 AND c >= -1.0 AND c <= 1.0 AND norm2 >= 0.99 AND norm2 <= 1.01;
+  }
+  transition T_Calc from Active on CALC internal priority normal {
+    guard theta >= -10.0 AND theta <= +10.0;
+    action {
+      s = sin(theta);
+      c = cos(theta);
+      norm2 = s * s + c * c;
+    }
+  }
+}

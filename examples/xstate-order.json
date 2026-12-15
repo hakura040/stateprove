@@ -1,0 +1,5 @@
+{
+  "events": [{ "type": "PAY", "amount": 1 }, { "type": "PAY", "amount": 2 }, { "type": "FINISH" }],
+  "target": "complete",
+  "checkTermination": true
+}

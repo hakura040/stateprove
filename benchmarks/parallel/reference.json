@@ -1,0 +1,520 @@
+{
+  "node": "v24.22.3",
+  "platform": "linux",
+  "arch": "x64",
+  "rounds": 5,
+  "rows": [
+    {
+      "name": "crossing-1-safe",
+      "mode": "full",
+      "result": "PROVED",
+      "states": 5,
+      "transitions": 8,
+      "medianMs": 0.187
+    },
+    {
+      "name": "crossing-1-safe",
+      "mode": "auto",
+      "result": "PROVED",
+      "states": 2,
+      "transitions": 8,
+      "medianMs": 0.1856
+    },
+    {
+      "name": "crossing-1-safe",
+      "mode": "stubborn",
+      "result": "PROVED",
+      "states": 5,
+      "transitions": 7,
+      "medianMs": 0.0401
+    },
+    {
+      "name": "crossing-1-safe",
+      "mode": "sleep",
+      "result": "PROVED",
+      "states": 5,
+      "transitions": 9,
+      "medianMs": 0.0451
+    },
+    {
+      "name": "crossing-1-bug",
+      "mode": "full",
+      "result": "FAILS",
+      "states": 7,
+      "transitions": 11,
+      "medianMs": 0.0512
+    },
+    {
+      "name": "crossing-1-bug",
+      "mode": "auto",
+      "result": "FAILS",
+      "states": 2,
+      "transitions": 11,
+      "medianMs": 0.1479
+    },
+    {
+      "name": "crossing-1-bug",
+      "mode": "stubborn",
+      "result": "FAILS",
+      "states": 6,
+      "transitions": 8,
+      "medianMs": 0.0569
+    },
+    {
+      "name": "crossing-1-bug",
+      "mode": "sleep",
+      "result": "FAILS",
+      "states": 6,
+      "transitions": 10,
+      "medianMs": 0.0366
+    },
+    {
+      "name": "exclusion-2-safe",
+      "mode": "full",
+      "result": "PROVED",
+      "states": 3,
+      "transitions": 4,
+      "medianMs": 0.0221
+    },
+    {
+      "name": "exclusion-2-safe",
+      "mode": "auto",
+      "result": "PROVED",
+      "states": 3,
+      "transitions": 4,
+      "medianMs": 0.1038
+    },
+    {
+      "name": "exclusion-2-safe",
+      "mode": "stubborn",
+      "result": "PROVED",
+      "states": 3,
+      "transitions": 4,
+      "medianMs": 0.0223
+    },
+    {
+      "name": "exclusion-2-safe",
+      "mode": "sleep",
+      "result": "PROVED",
+      "states": 3,
+      "transitions": 4,
+      "medianMs": 0.0203
+    },
+    {
+      "name": "exclusion-2-bug",
+      "mode": "full",
+      "result": "FAILS",
+      "states": 5,
+      "transitions": 8,
+      "medianMs": 0.0244
+    },
+    {
+      "name": "exclusion-2-bug",
+      "mode": "auto",
+      "result": "FAILS",
+      "states": 3,
+      "transitions": 8,
+      "medianMs": 0.1071
+    },
+    {
+      "name": "exclusion-2-bug",
+      "mode": "stubborn",
+      "result": "FAILS",
+      "states": 5,
+      "transitions": 7,
+      "medianMs": 0.0348
+    },
+    {
+      "name": "exclusion-2-bug",
+      "mode": "sleep",
+      "result": "FAILS",
+      "states": 5,
+      "transitions": 6,
+      "medianMs": 0.0237
+    },
+    {
+      "name": "exclusion-6-safe",
+      "mode": "full",
+      "result": "PROVED",
+      "states": 7,
+      "transitions": 12,
+      "medianMs": 0.0806
+    },
+    {
+      "name": "exclusion-6-safe",
+      "mode": "auto",
+      "result": "PROVED",
+      "states": 7,
+      "transitions": 12,
+      "medianMs": 0.342
+    },
+    {
+      "name": "exclusion-6-safe",
+      "mode": "stubborn",
+      "result": "PROVED",
+      "states": 7,
+      "transitions": 12,
+      "medianMs": 0.1069
+    },
+    {
+      "name": "exclusion-6-safe",
+      "mode": "sleep",
+      "result": "PROVED",
+      "states": 7,
+      "transitions": 12,
+      "medianMs": 0.1975
+    },
+    {
+      "name": "exclusion-6-bug",
+      "mode": "full",
+      "result": "FAILS",
+      "states": 13,
+      "transitions": 28,
+      "medianMs": 0.1744
+    },
+    {
+      "name": "exclusion-6-bug",
+      "mode": "auto",
+      "result": "FAILS",
+      "states": 7,
+      "transitions": 24,
+      "medianMs": 0.4409
+    },
+    {
+      "name": "exclusion-6-bug",
+      "mode": "stubborn",
+      "result": "FAILS",
+      "states": 13,
+      "transitions": 23,
+      "medianMs": 0.0743
+    },
+    {
+      "name": "exclusion-6-bug",
+      "mode": "sleep",
+      "result": "FAILS",
+      "states": 13,
+      "transitions": 18,
+      "medianMs": 0.0656
+    },
+    {
+      "name": "commit-2-safe",
+      "mode": "full",
+      "result": "PROVED",
+      "states": 6,
+      "transitions": 9,
+      "medianMs": 0.0227
+    },
+    {
+      "name": "commit-2-safe",
+      "mode": "auto",
+      "result": "PROVED",
+      "states": 3,
+      "transitions": 4,
+      "medianMs": 0.0521
+    },
+    {
+      "name": "commit-2-safe",
+      "mode": "stubborn",
+      "result": "PROVED",
+      "states": 6,
+      "transitions": 9,
+      "medianMs": 0.0384
+    },
+    {
+      "name": "commit-2-safe",
+      "mode": "sleep",
+      "result": "PROVED",
+      "states": 6,
+      "transitions": 8,
+      "medianMs": 0.0209
+    },
+    {
+      "name": "commit-2-bug",
+      "mode": "full",
+      "result": "FAILS",
+      "states": 10,
+      "transitions": 16,
+      "medianMs": 0.0353
+    },
+    {
+      "name": "commit-2-bug",
+      "mode": "auto",
+      "result": "FAILS",
+      "states": 2,
+      "transitions": 5,
+      "medianMs": 0.055
+    },
+    {
+      "name": "commit-2-bug",
+      "mode": "stubborn",
+      "result": "FAILS",
+      "states": 7,
+      "transitions": 9,
+      "medianMs": 0.0217
+    },
+    {
+      "name": "commit-2-bug",
+      "mode": "sleep",
+      "result": "FAILS",
+      "states": 7,
+      "transitions": 8,
+      "medianMs": 0.0239
+    },
+    {
+      "name": "commit-6-safe",
+      "mode": "full",
+      "result": "PROVED",
+      "states": 66,
+      "transitions": 257,
+      "medianMs": 0.2447
+    },
+    {
+      "name": "commit-6-safe",
+      "mode": "auto",
+      "result": "PROVED",
+      "states": 3,
+      "transitions": 8,
+      "medianMs": 0.1173
+    },
+    {
+      "name": "commit-6-safe",
+      "mode": "stubborn",
+      "result": "PROVED",
+      "states": 66,
+      "transitions": 257,
+      "medianMs": 0.676
+    },
+    {
+      "name": "commit-6-safe",
+      "mode": "sleep",
+      "result": "PROVED",
+      "states": 66,
+      "transitions": 128,
+      "medianMs": 0.2602
+    },
+    {
+      "name": "commit-6-bug",
+      "mode": "full",
+      "result": "FAILS",
+      "states": 100,
+      "transitions": 373,
+      "medianMs": 0.212
+    },
+    {
+      "name": "commit-6-bug",
+      "mode": "auto",
+      "result": "FAILS",
+      "states": 3,
+      "transitions": 11,
+      "medianMs": 0.1313
+    },
+    {
+      "name": "commit-6-bug",
+      "mode": "stubborn",
+      "result": "FAILS",
+      "states": 24,
+      "transitions": 44,
+      "medianMs": 0.0742
+    },
+    {
+      "name": "commit-6-bug",
+      "mode": "sleep",
+      "result": "FAILS",
+      "states": 24,
+      "transitions": 29,
+      "medianMs": 0.0647
+    },
+    {
+      "name": "commit-10-safe",
+      "mode": "full",
+      "result": "PROVED",
+      "states": 1026,
+      "transitions": 6145,
+      "medianMs": 4.2826
+    },
+    {
+      "name": "commit-10-safe",
+      "mode": "auto",
+      "result": "PROVED",
+      "states": 3,
+      "transitions": 12,
+      "medianMs": 0.3095
+    },
+    {
+      "name": "commit-10-safe",
+      "mode": "stubborn",
+      "result": "PROVED",
+      "states": 1026,
+      "transitions": 6145,
+      "medianMs": 12.077
+    },
+    {
+      "name": "commit-10-safe",
+      "mode": "sleep",
+      "result": "PROVED",
+      "states": 1026,
+      "transitions": 2048,
+      "medianMs": 6.3841
+    },
+    {
+      "name": "commit-10-bug",
+      "mode": "full",
+      "result": "FAILS",
+      "states": 1540,
+      "transitions": 8965,
+      "medianMs": 4.9401
+    },
+    {
+      "name": "commit-10-bug",
+      "mode": "auto",
+      "result": "FAILS",
+      "states": 3,
+      "transitions": 15,
+      "medianMs": 0.1605
+    },
+    {
+      "name": "commit-10-bug",
+      "mode": "stubborn",
+      "result": "FAILS",
+      "states": 58,
+      "transitions": 112,
+      "medianMs": 0.2437
+    },
+    {
+      "name": "commit-10-bug",
+      "mode": "sleep",
+      "result": "FAILS",
+      "states": 58,
+      "transitions": 67,
+      "medianMs": 0.0985
+    },
+    {
+      "name": "dining-3-safe",
+      "mode": "full",
+      "result": "PROVED",
+      "states": 14,
+      "transitions": 27,
+      "medianMs": 0.0361
+    },
+    {
+      "name": "dining-3-safe",
+      "mode": "auto",
+      "result": "PROVED",
+      "states": 14,
+      "transitions": 27,
+      "medianMs": 0.2428
+    },
+    {
+      "name": "dining-3-safe",
+      "mode": "stubborn",
+      "result": "PROVED",
+      "states": 14,
+      "transitions": 27,
+      "medianMs": 0.1122
+    },
+    {
+      "name": "dining-3-safe",
+      "mode": "sleep",
+      "result": "PROVED",
+      "states": 14,
+      "transitions": 21,
+      "medianMs": 0.0421
+    },
+    {
+      "name": "dining-3-bug",
+      "mode": "full",
+      "result": "FAILS",
+      "states": 24,
+      "transitions": 47,
+      "medianMs": 0.0792
+    },
+    {
+      "name": "dining-3-bug",
+      "mode": "auto",
+      "result": "FAILS",
+      "states": 24,
+      "transitions": 47,
+      "medianMs": 0.2204
+    },
+    {
+      "name": "dining-3-bug",
+      "mode": "stubborn",
+      "result": "FAILS",
+      "states": 18,
+      "transitions": 33,
+      "medianMs": 0.0831
+    },
+    {
+      "name": "dining-3-bug",
+      "mode": "sleep",
+      "result": "FAILS",
+      "states": 18,
+      "transitions": 22,
+      "medianMs": 0.0428
+    },
+    {
+      "name": "dining-5-safe",
+      "mode": "full",
+      "result": "PROVED",
+      "states": 82,
+      "transitions": 265,
+      "medianMs": 0.3278
+    },
+    {
+      "name": "dining-5-safe",
+      "mode": "auto",
+      "result": "PROVED",
+      "states": 82,
+      "transitions": 265,
+      "medianMs": 0.5749
+    },
+    {
+      "name": "dining-5-safe",
+      "mode": "stubborn",
+      "result": "PROVED",
+      "states": 82,
+      "transitions": 265,
+      "medianMs": 0.5376
+    },
+    {
+      "name": "dining-5-safe",
+      "mode": "sleep",
+      "result": "PROVED",
+      "states": 82,
+      "transitions": 248,
+      "medianMs": 0.3165
+    },
+    {
+      "name": "dining-5-bug",
+      "mode": "full",
+      "result": "FAILS",
+      "states": 140,
+      "transitions": 455,
+      "medianMs": 0.6484
+    },
+    {
+      "name": "dining-5-bug",
+      "mode": "auto",
+      "result": "FAILS",
+      "states": 140,
+      "transitions": 455,
+      "medianMs": 1.0442
+    },
+    {
+      "name": "dining-5-bug",
+      "mode": "stubborn",
+      "result": "FAILS",
+      "states": 82,
+      "transitions": 211,
+      "medianMs": 0.6009
+    },
+    {
+      "name": "dining-5-bug",
+      "mode": "sleep",
+      "result": "FAILS",
+      "states": 82,
+      "transitions": 97,
+      "medianMs": 0.238
+    }
+  ]
+}

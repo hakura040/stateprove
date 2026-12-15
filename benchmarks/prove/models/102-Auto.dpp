@@ -1,0 +1,23 @@
+language dpp 1.0;
+model Auto {
+  var stage: int = 0;
+  var delay: duration = 100ms;
+  var gain: real = 2.0;
+  var out: real = 0.0;
+  event GO;
+  event SLOW;
+  event FAST;
+  event CALC;
+  initial Idle;
+  state Idle { }
+  state Prep { }
+  state Load { }
+  state Ready { }
+  transition Go from Idle on GO external to Prep priority normal { action { stage = 1; } }
+  transition P1 from Prep on auto external to Load priority normal { guard stage == 1; action { stage = 2; } }
+  transition P2 from Load on auto external to Ready priority normal { guard stage == 2; action { stage = 3; } }
+  transition Slow from Ready on SLOW internal priority normal { action { delay = 500ms; gain = 4.0; } }
+  transition Fast from Ready on FAST internal priority normal { action { delay = 50ms; gain = 1.0; } }
+  transition Calc from Ready on CALC internal priority normal { action { out = gain * 2.0; } }
+  transition Back from Ready on GO external to Idle priority normal { action { stage = 0; } }
+}

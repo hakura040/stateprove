@@ -1,0 +1,55 @@
+{
+  "name": "@stateprove/dpp",
+  "version": "0.1.0",
+  "license": "MIT OR Apache-2.0",
+  "description": "DPP state machine language parser, V53 step execution core (replay/simulation only, no proprietary codegen), and Stateprove verifier",
+  "main": "./src/index.cjs",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./src/index.cjs"
+    },
+    "./adapter": "./src/dpp-adapter.cjs",
+    "./v53-step-engine": "./src/v53-step-engine.cjs",
+    "./lean": {
+      "types": "./lean.d.ts",
+      "default": "./src/lean/index.cjs"
+    }
+  },
+  "dependencies": {
+    "@stateprove/core": "0.1.0"
+  },
+  "author": "Stateprove Contributors",
+  "homepage": "https://github.com/hakura040/stateprove#readme",
+  "bugs": {
+    "url": "https://github.com/hakura040/stateprove/issues"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hakura040/stateprove.git",
+    "directory": "packages/dpp"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "src/",
+    "index.d.ts",
+    "lean.d.ts",
+    "README.md",
+    "LICENSE-MIT",
+    "LICENSE-APACHE"
+  ],
+  "keywords": [
+    "dpp",
+    "state-machine",
+    "formal-verification",
+    "mermaid",
+    "scxml",
+    "lean4"
+  ]
+}

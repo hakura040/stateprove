@@ -1,0 +1,12 @@
+language dpp 1.0;
+model DeepCountBug {
+  var n: int = 0;
+  event TICK;
+  initial Run;
+  state Run {
+    invariant n < 50;
+  }
+  transition Step from Run on TICK internal priority normal {
+    action { n = n + 1; }
+  }
+}

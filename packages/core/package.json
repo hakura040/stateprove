@@ -1,0 +1,50 @@
+{
+  "name": "@stateprove/core",
+  "version": "0.1.0",
+  "license": "MIT OR Apache-2.0",
+  "description": "Generic pure-JS transition system model checker (IC3ia + Houdini + Craig interpolation + 53-bit overflow analysis)",
+  "main": "./src/index.cjs",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./src/index.cjs"
+    },
+    "./ir-stepper": "./src/ir-stepper.cjs",
+    "./worker-portfolio": "./src/worker-portfolio.cjs",
+    "./lean-export": "./src/lean-export.cjs"
+  },
+  "dependencies": {
+    "@stateprove/smt": "0.1.0"
+  },
+  "author": "Stateprove Contributors",
+  "homepage": "https://github.com/hakura040/stateprove#readme",
+  "bugs": {
+    "url": "https://github.com/hakura040/stateprove/issues"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hakura040/stateprove.git",
+    "directory": "packages/core"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "src/",
+    "index.d.ts",
+    "README.md",
+    "LICENSE-MIT",
+    "LICENSE-APACHE"
+  ],
+  "keywords": [
+    "formal-verification",
+    "model-checking",
+    "ic3",
+    "state-machine",
+    "transition-system"
+  ]
+}

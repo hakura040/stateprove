@@ -1,0 +1,18 @@
+language dpp 1.0;
+
+model Tri {
+  const K: int = 6;
+  var a: int = 0;
+  var b: int = 0;
+  var c: int = 0;
+  event INC_A;
+  event INC_B;
+  event INC_C;
+  event DROP;
+  initial Run;
+  state Run {}
+  transition IncA from Run on INC_A internal priority normal { guard a < K; action { a = a + 1; } }
+  transition IncB from Run on INC_B internal priority normal { guard b < K; action { b = b + 1; } }
+  transition IncC from Run on INC_C internal priority normal { guard c < K; action { c = c + 1; } }
+  transition Drop from Run on DROP internal priority normal { guard a + b + c > 0; action { a = 0; b = 0; c = 0; } }
+}

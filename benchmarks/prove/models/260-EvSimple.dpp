@@ -1,0 +1,42 @@
+language dpp 1.0;
+model EvSimple {
+  input tempC: int = 25;
+  input authValid: bool = false;
+  input socPct: int = 20;
+  var relayClosed: bool = false;
+  var chargePowerKw: int = 0;
+  const MaxTempC: int = 60;
+  const FullSocPct: int = 100;
+  event PLUG_IN;
+  event AUTH_SUBMIT;
+  event STOP_CHARGE;
+  event UNPLUG;
+  event E_STOP;
+  event RESET_FAULT;
+
+  initial Standby;
+  state Standby {
+    entry { relayClosed = false; chargePowerKw = 0; }
+    invariant relayClosed == false AND chargePowerKw == 0;
+  }
+  state AuthWait {
+    entry { relayClosed = false; chargePowerKw = 0; }
+    invariant relayClosed == false AND chargePowerKw == 0;
+  }
+  state Charging {
+    entry { relayClosed = true; chargePowerKw = 50; }
+    exit { relayClosed = false; chargePowerKw = 0; }
+    invariant relayClosed == true AND chargePowerKw > 0;
+  }
+  state Fault {
+    entry { relayClosed = false; chargePowerKw = 0; }
+    invariant relayClosed == false AND chargePowerKw == 0;
+  }
+
+  transition StartSession from Standby on PLUG_IN external to AuthWait priority normal { guard tempC < MaxTempC; }
+  transition AuthAccepted from AuthWait on AUTH_SUBMIT external to Charging priority normal { guard authValid == true AND socPct < FullSocPct; }
+  transition UserStop from Charging on STOP_CHARGE external to Standby priority normal {}
+  transition Unplug from AuthWait on UNPLUG external to Standby priority normal {}
+  transition EmergencyStop from * on E_STOP external to Fault priority interrupt {}
+  transition Recover from Fault on RESET_FAULT external to Standby priority normal { guard tempC < MaxTempC; }
+}

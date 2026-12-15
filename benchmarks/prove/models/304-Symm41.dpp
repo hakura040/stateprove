@@ -1,0 +1,378 @@
+language dpp 1.0;
+model Symm41 {
+  const MaxRetry: int = 3;
+  const WorkTime: duration = 10s;
+  input ready: bool = true;
+  var retryCount: int = 0;
+  var alarmOn: bool = false;
+  event STEP;
+  event ERR;
+  event HW_FAULT;
+  event RESET;
+  initial Station1;
+  state Station1 {
+    initial Idle;
+    invariant retryCount >= 0 AND retryCount <= MaxRetry;
+    state Idle {
+      entry { alarmOn = false; retryCount = 0; }
+    }
+    state Busy {
+      timer tmo;
+      entry { alarmOn = false; start Station1.Busy.tmo for WorkTime; }
+      exit { cancel Station1.Busy.tmo; }
+    }
+  }
+  state Station2 {
+    initial Idle;
+    invariant retryCount >= 0 AND retryCount <= MaxRetry;
+    state Idle {
+      entry { alarmOn = false; retryCount = 0; }
+    }
+    state Busy {
+      timer tmo;
+      entry { alarmOn = false; start Station2.Busy.tmo for WorkTime; }
+      exit { cancel Station2.Busy.tmo; }
+    }
+  }
+  state Station3 {
+    initial Idle;
+    invariant retryCount >= 0 AND retryCount <= MaxRetry;
+    state Idle {
+      entry { alarmOn = false; retryCount = 0; }
+    }
+    state Busy {
+      timer tmo;
+      entry { alarmOn = false; start Station3.Busy.tmo for WorkTime; }
+      exit { cancel Station3.Busy.tmo; }
+    }
+  }
+  state Station4 {
+    initial Idle;
+    invariant retryCount >= 0 AND retryCount <= MaxRetry;
+    state Idle {
+      entry { alarmOn = false; retryCount = 0; }
+    }
+    state Busy {
+      timer tmo;
+      entry { alarmOn = false; start Station4.Busy.tmo for WorkTime; }
+      exit { cancel Station4.Busy.tmo; }
+    }
+  }
+  state Station5 {
+    initial Idle;
+    invariant retryCount >= 0 AND retryCount <= MaxRetry;
+    state Idle {
+      entry { alarmOn = false; retryCount = 0; }
+    }
+    state Busy {
+      timer tmo;
+      entry { alarmOn = false; start Station5.Busy.tmo for WorkTime; }
+      exit { cancel Station5.Busy.tmo; }
+    }
+  }
+  state Station6 {
+    initial Idle;
+    invariant retryCount >= 0 AND retryCount <= MaxRetry;
+    state Idle {
+      entry { alarmOn = false; retryCount = 0; }
+    }
+    state Busy {
+      timer tmo;
+      entry { alarmOn = false; start Station6.Busy.tmo for WorkTime; }
+      exit { cancel Station6.Busy.tmo; }
+    }
+  }
+  state Station7 {
+    initial Idle;
+    invariant retryCount >= 0 AND retryCount <= MaxRetry;
+    state Idle {
+      entry { alarmOn = false; retryCount = 0; }
+    }
+    state Busy {
+      timer tmo;
+      entry { alarmOn = false; start Station7.Busy.tmo for WorkTime; }
+      exit { cancel Station7.Busy.tmo; }
+    }
+  }
+  state Station8 {
+    initial Idle;
+    invariant retryCount >= 0 AND retryCount <= MaxRetry;
+    state Idle {
+      entry { alarmOn = false; retryCount = 0; }
+    }
+    state Busy {
+      timer tmo;
+      entry { alarmOn = false; start Station8.Busy.tmo for WorkTime; }
+      exit { cancel Station8.Busy.tmo; }
+    }
+  }
+  state Station9 {
+    initial Idle;
+    invariant retryCount >= 0 AND retryCount <= MaxRetry;
+    state Idle {
+      entry { alarmOn = false; retryCount = 0; }
+    }
+    state Busy {
+      timer tmo;
+      entry { alarmOn = false; start Station9.Busy.tmo for WorkTime; }
+      exit { cancel Station9.Busy.tmo; }
+    }
+  }
+  state Station10 {
+    initial Idle;
+    invariant retryCount >= 0 AND retryCount <= MaxRetry;
+    state Idle {
+      entry { alarmOn = false; retryCount = 0; }
+    }
+    state Busy {
+      timer tmo;
+      entry { alarmOn = false; start Station10.Busy.tmo for WorkTime; }
+      exit { cancel Station10.Busy.tmo; }
+    }
+  }
+  state Station11 {
+    initial Idle;
+    invariant retryCount >= 0 AND retryCount <= MaxRetry;
+    state Idle {
+      entry { alarmOn = false; retryCount = 0; }
+    }
+    state Busy {
+      timer tmo;
+      entry { alarmOn = false; start Station11.Busy.tmo for WorkTime; }
+      exit { cancel Station11.Busy.tmo; }
+    }
+  }
+  state Station12 {
+    initial Idle;
+    invariant retryCount >= 0 AND retryCount <= MaxRetry;
+    state Idle {
+      entry { alarmOn = false; retryCount = 0; }
+    }
+    state Busy {
+      timer tmo;
+      entry { alarmOn = false; start Station12.Busy.tmo for WorkTime; }
+      exit { cancel Station12.Busy.tmo; }
+    }
+  }
+  state Station13 {
+    initial Idle;
+    invariant retryCount >= 0 AND retryCount <= MaxRetry;
+    state Idle {
+      entry { alarmOn = false; retryCount = 0; }
+    }
+    state Busy {
+      timer tmo;
+      entry { alarmOn = false; start Station13.Busy.tmo for WorkTime; }
+      exit { cancel Station13.Busy.tmo; }
+    }
+  }
+  state Station14 {
+    initial Idle;
+    invariant retryCount >= 0 AND retryCount <= MaxRetry;
+    state Idle {
+      entry { alarmOn = false; retryCount = 0; }
+    }
+    state Busy {
+      timer tmo;
+      entry { alarmOn = false; start Station14.Busy.tmo for WorkTime; }
+      exit { cancel Station14.Busy.tmo; }
+    }
+  }
+  state Station15 {
+    initial Idle;
+    invariant retryCount >= 0 AND retryCount <= MaxRetry;
+    state Idle {
+      entry { alarmOn = false; retryCount = 0; }
+    }
+    state Busy {
+      timer tmo;
+      entry { alarmOn = false; start Station15.Busy.tmo for WorkTime; }
+      exit { cancel Station15.Busy.tmo; }
+    }
+  }
+  state Station16 {
+    initial Idle;
+    invariant retryCount >= 0 AND retryCount <= MaxRetry;
+    state Idle {
+      entry { alarmOn = false; retryCount = 0; }
+    }
+    state Busy {
+      timer tmo;
+      entry { alarmOn = false; start Station16.Busy.tmo for WorkTime; }
+      exit { cancel Station16.Busy.tmo; }
+    }
+  }
+  state Station17 {
+    initial Idle;
+    invariant retryCount >= 0 AND retryCount <= MaxRetry;
+    state Idle {
+      entry { alarmOn = false; retryCount = 0; }
+    }
+    state Busy {
+      timer tmo;
+      entry { alarmOn = false; start Station17.Busy.tmo for WorkTime; }
+      exit { cancel Station17.Busy.tmo; }
+    }
+  }
+  state Station18 {
+    initial Idle;
+    invariant retryCount >= 0 AND retryCount <= MaxRetry;
+    state Idle {
+      entry { alarmOn = false; retryCount = 0; }
+    }
+    state Busy {
+      timer tmo;
+      entry { alarmOn = false; start Station18.Busy.tmo for WorkTime; }
+      exit { cancel Station18.Busy.tmo; }
+    }
+  }
+  state Station19 {
+    initial Idle;
+    invariant retryCount >= 0 AND retryCount <= MaxRetry;
+    state Idle {
+      entry { alarmOn = false; retryCount = 0; }
+    }
+    state Busy {
+      timer tmo;
+      entry { alarmOn = false; start Station19.Busy.tmo for WorkTime; }
+      exit { cancel Station19.Busy.tmo; }
+    }
+  }
+  state Station20 {
+    initial Idle;
+    invariant retryCount >= 0 AND retryCount <= MaxRetry;
+    state Idle {
+      entry { alarmOn = false; retryCount = 0; }
+    }
+    state Busy {
+      timer tmo;
+      entry { alarmOn = false; start Station20.Busy.tmo for WorkTime; }
+      exit { cancel Station20.Busy.tmo; }
+    }
+  }
+  state Fault {
+    entry { alarmOn = true; retryCount = 0; }
+    exit { alarmOn = false; }
+  }
+  transition Start1 from Station1.Idle on STEP external to Station1.Busy priority normal { guard ready; }
+  transition Next1 from Station1.Busy on STEP external to Station2.Idle priority normal {}
+  transition Retry1 from Station1.Busy on ERR internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition Fail1 from Station1.Busy on ERR external to Fault priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition Tmo1 from Station1.Busy on timeout(Station1.Busy.tmo) external to Fault priority high {}
+  transition HwFault1 from Station1 on HW_FAULT external to Fault priority interrupt {}
+  transition Start2 from Station2.Idle on STEP external to Station2.Busy priority normal { guard ready; }
+  transition Next2 from Station2.Busy on STEP external to Station3.Idle priority normal {}
+  transition Retry2 from Station2.Busy on ERR internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition Fail2 from Station2.Busy on ERR external to Fault priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition Tmo2 from Station2.Busy on timeout(Station2.Busy.tmo) external to Fault priority high {}
+  transition HwFault2 from Station2 on HW_FAULT external to Fault priority interrupt {}
+  transition Start3 from Station3.Idle on STEP external to Station3.Busy priority normal { guard ready; }
+  transition Next3 from Station3.Busy on STEP external to Station4.Idle priority normal {}
+  transition Retry3 from Station3.Busy on ERR internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition Fail3 from Station3.Busy on ERR external to Fault priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition Tmo3 from Station3.Busy on timeout(Station3.Busy.tmo) external to Fault priority high {}
+  transition HwFault3 from Station3 on HW_FAULT external to Fault priority interrupt {}
+  transition Start4 from Station4.Idle on STEP external to Station4.Busy priority normal { guard ready; }
+  transition Next4 from Station4.Busy on STEP external to Station5.Idle priority normal {}
+  transition Retry4 from Station4.Busy on ERR internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition Fail4 from Station4.Busy on ERR external to Fault priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition Tmo4 from Station4.Busy on timeout(Station4.Busy.tmo) external to Fault priority high {}
+  transition HwFault4 from Station4 on HW_FAULT external to Fault priority interrupt {}
+  transition Start5 from Station5.Idle on STEP external to Station5.Busy priority normal { guard ready; }
+  transition Next5 from Station5.Busy on STEP external to Station6.Idle priority normal {}
+  transition Retry5 from Station5.Busy on ERR internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition Fail5 from Station5.Busy on ERR external to Fault priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition Tmo5 from Station5.Busy on timeout(Station5.Busy.tmo) external to Fault priority high {}
+  transition HwFault5 from Station5 on HW_FAULT external to Fault priority interrupt {}
+  transition Start6 from Station6.Idle on STEP external to Station6.Busy priority normal { guard ready; }
+  transition Next6 from Station6.Busy on STEP external to Station7.Idle priority normal {}
+  transition Retry6 from Station6.Busy on ERR internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition Fail6 from Station6.Busy on ERR external to Fault priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition Tmo6 from Station6.Busy on timeout(Station6.Busy.tmo) external to Fault priority high {}
+  transition HwFault6 from Station6 on HW_FAULT external to Fault priority interrupt {}
+  transition Start7 from Station7.Idle on STEP external to Station7.Busy priority normal { guard ready; }
+  transition Next7 from Station7.Busy on STEP external to Station8.Idle priority normal {}
+  transition Retry7 from Station7.Busy on ERR internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition Fail7 from Station7.Busy on ERR external to Fault priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition Tmo7 from Station7.Busy on timeout(Station7.Busy.tmo) external to Fault priority high {}
+  transition HwFault7 from Station7 on HW_FAULT external to Fault priority interrupt {}
+  transition Start8 from Station8.Idle on STEP external to Station8.Busy priority normal { guard ready; }
+  transition Next8 from Station8.Busy on STEP external to Station9.Idle priority normal {}
+  transition Retry8 from Station8.Busy on ERR internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition Fail8 from Station8.Busy on ERR external to Fault priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition Tmo8 from Station8.Busy on timeout(Station8.Busy.tmo) external to Fault priority high {}
+  transition HwFault8 from Station8 on HW_FAULT external to Fault priority interrupt {}
+  transition Start9 from Station9.Idle on STEP external to Station9.Busy priority normal { guard ready; }
+  transition Next9 from Station9.Busy on STEP external to Station10.Idle priority normal {}
+  transition Retry9 from Station9.Busy on ERR internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition Fail9 from Station9.Busy on ERR external to Fault priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition Tmo9 from Station9.Busy on timeout(Station9.Busy.tmo) external to Fault priority high {}
+  transition HwFault9 from Station9 on HW_FAULT external to Fault priority interrupt {}
+  transition Start10 from Station10.Idle on STEP external to Station10.Busy priority normal { guard ready; }
+  transition Next10 from Station10.Busy on STEP external to Station11.Idle priority normal {}
+  transition Retry10 from Station10.Busy on ERR internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition Fail10 from Station10.Busy on ERR external to Fault priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition Tmo10 from Station10.Busy on timeout(Station10.Busy.tmo) external to Fault priority high {}
+  transition HwFault10 from Station10 on HW_FAULT external to Fault priority interrupt {}
+  transition Start11 from Station11.Idle on STEP external to Station11.Busy priority normal { guard ready; }
+  transition Next11 from Station11.Busy on STEP external to Station12.Idle priority normal {}
+  transition Retry11 from Station11.Busy on ERR internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition Fail11 from Station11.Busy on ERR external to Fault priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition Tmo11 from Station11.Busy on timeout(Station11.Busy.tmo) external to Fault priority high {}
+  transition HwFault11 from Station11 on HW_FAULT external to Fault priority interrupt {}
+  transition Start12 from Station12.Idle on STEP external to Station12.Busy priority normal { guard ready; }
+  transition Next12 from Station12.Busy on STEP external to Station13.Idle priority normal {}
+  transition Retry12 from Station12.Busy on ERR internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition Fail12 from Station12.Busy on ERR external to Fault priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition Tmo12 from Station12.Busy on timeout(Station12.Busy.tmo) external to Fault priority high {}
+  transition HwFault12 from Station12 on HW_FAULT external to Fault priority interrupt {}
+  transition Start13 from Station13.Idle on STEP external to Station13.Busy priority normal { guard ready; }
+  transition Next13 from Station13.Busy on STEP external to Station14.Idle priority normal {}
+  transition Retry13 from Station13.Busy on ERR internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition Fail13 from Station13.Busy on ERR external to Fault priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition Tmo13 from Station13.Busy on timeout(Station13.Busy.tmo) external to Fault priority high {}
+  transition HwFault13 from Station13 on HW_FAULT external to Fault priority interrupt {}
+  transition Start14 from Station14.Idle on STEP external to Station14.Busy priority normal { guard ready; }
+  transition Next14 from Station14.Busy on STEP external to Station15.Idle priority normal {}
+  transition Retry14 from Station14.Busy on ERR internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition Fail14 from Station14.Busy on ERR external to Fault priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition Tmo14 from Station14.Busy on timeout(Station14.Busy.tmo) external to Fault priority high {}
+  transition HwFault14 from Station14 on HW_FAULT external to Fault priority interrupt {}
+  transition Start15 from Station15.Idle on STEP external to Station15.Busy priority normal { guard ready; }
+  transition Next15 from Station15.Busy on STEP external to Station16.Idle priority normal {}
+  transition Retry15 from Station15.Busy on ERR internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition Fail15 from Station15.Busy on ERR external to Fault priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition Tmo15 from Station15.Busy on timeout(Station15.Busy.tmo) external to Fault priority high {}
+  transition HwFault15 from Station15 on HW_FAULT external to Fault priority interrupt {}
+  transition Start16 from Station16.Idle on STEP external to Station16.Busy priority normal { guard ready; }
+  transition Next16 from Station16.Busy on STEP external to Station17.Idle priority normal {}
+  transition Retry16 from Station16.Busy on ERR internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition Fail16 from Station16.Busy on ERR external to Fault priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition Tmo16 from Station16.Busy on timeout(Station16.Busy.tmo) external to Fault priority high {}
+  transition HwFault16 from Station16 on HW_FAULT external to Fault priority interrupt {}
+  transition Start17 from Station17.Idle on STEP external to Station17.Busy priority normal { guard ready; }
+  transition Next17 from Station17.Busy on STEP external to Station18.Idle priority normal {}
+  transition Retry17 from Station17.Busy on ERR internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition Fail17 from Station17.Busy on ERR external to Fault priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition Tmo17 from Station17.Busy on timeout(Station17.Busy.tmo) external to Fault priority high {}
+  transition HwFault17 from Station17 on HW_FAULT external to Fault priority interrupt {}
+  transition Start18 from Station18.Idle on STEP external to Station18.Busy priority normal { guard ready; }
+  transition Next18 from Station18.Busy on STEP external to Station19.Idle priority normal {}
+  transition Retry18 from Station18.Busy on ERR internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition Fail18 from Station18.Busy on ERR external to Fault priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition Tmo18 from Station18.Busy on timeout(Station18.Busy.tmo) external to Fault priority high {}
+  transition HwFault18 from Station18 on HW_FAULT external to Fault priority interrupt {}
+  transition Start19 from Station19.Idle on STEP external to Station19.Busy priority normal { guard ready; }
+  transition Next19 from Station19.Busy on STEP external to Station20.Idle priority normal {}
+  transition Retry19 from Station19.Busy on ERR internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition Fail19 from Station19.Busy on ERR external to Fault priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition Tmo19 from Station19.Busy on timeout(Station19.Busy.tmo) external to Fault priority high {}
+  transition HwFault19 from Station19 on HW_FAULT external to Fault priority interrupt {}
+  transition Start20 from Station20.Idle on STEP external to Station20.Busy priority normal { guard ready; }
+  transition Next20 from Station20.Busy on STEP external to Station1.Idle priority normal {}
+  transition Retry20 from Station20.Busy on ERR internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition Fail20 from Station20.Busy on ERR external to Fault priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition Tmo20 from Station20.Busy on timeout(Station20.Busy.tmo) external to Fault priority high {}
+  transition HwFault20 from Station20 on HW_FAULT external to Fault priority interrupt {}
+  transition Recover from Fault on RESET external to Station1.Idle priority high {}
+}

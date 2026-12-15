@@ -1,0 +1,13 @@
+language dpp 1.0;
+
+
+
+model Divide {
+  var d: int = 6;
+  var ratio: int = 0;
+  var n: int = 0;
+  event TICK;
+  initial Run;
+  state Run { invariant n >= 0 AND n <= 3; }
+  transition Tick from Run on TICK internal priority normal { action { ratio = 100 % d; d = d - 1; n = (n + 1) % 4; } }
+}

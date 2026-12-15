@@ -1,0 +1,17 @@
+language dpp 1.0;
+
+
+model QbMini {
+  var c: int = 0;
+  event TICK;
+  event RESET;
+  initial Idle;
+  state Idle {
+  }
+  transition Tick from Idle on TICK external to Idle priority normal {
+    action { c = c + 1; }
+  }
+  transition Reset from Idle on RESET external to Idle priority normal {
+    action { c = 0; }
+  }
+}

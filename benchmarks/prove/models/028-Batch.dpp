@@ -1,0 +1,13 @@
+language dpp 1.0;
+
+model Batch {
+  var left: int = 0;
+  event START(count: int);
+  event ITEM;
+  initial Ready;
+  state Ready { invariant left == 0; }
+  state Running { invariant left >= 1; }
+  transition Start from Ready on START external to Running priority normal { guard count >= 1; action { left = count; } }
+  transition Next from Running on ITEM internal priority normal { guard left > 1; action { left = left - 1; } }
+  transition Last from Running on ITEM external to Ready priority normal { guard left == 1; action { left = 0; } }
+}

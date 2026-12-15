@@ -1,0 +1,16 @@
+language dpp 1.0;
+
+model Queue {
+  var waiting: int = 0;
+  event PUSH;
+  event POP;
+  event CLEAR;
+  initial Idle;
+  state Idle { invariant waiting == 0; }
+  state Busy { invariant waiting >= 1; }
+  transition First from Idle on PUSH external to Busy priority normal { action { waiting = 1; } }
+  transition More from Busy on PUSH internal priority normal { action { waiting = waiting + 1; } }
+  transition Less from Busy on POP internal priority normal { guard waiting > 1; action { waiting = waiting - 1; } }
+  transition Last from Busy on POP external to Idle priority normal { guard waiting == 1; action { waiting = 0; } }
+  transition Clear from Busy on CLEAR external to Idle priority normal { action { waiting = 0; } }
+}

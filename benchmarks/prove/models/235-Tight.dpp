@@ -1,0 +1,12 @@
+language dpp 1.0;
+model Tight {
+  var x: real = 0.0;
+  event STEP;
+  initial S;
+  state S {
+    invariant x >= 0.0 AND x <= 1.0;
+  }
+  transition Step from S on STEP internal priority normal {
+    action { x = x * 0.5 + 0.5; }
+  }
+}

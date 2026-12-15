@@ -1,0 +1,66 @@
+{
+ "schema": "sml-test-origin-declarations/1",
+ "suiteId": "VsCodeVerify",
+ "cases": {
+  "normal-complete-ignores-late-events": {
+   "kind": "REQUIREMENT",
+   "reference": "VSCODE-VERIFY-1",
+   "sourcePath": "requirements/vscode.md",
+   "note": "Derived directly from requirements/vscode.md (VSCODE-VERIFY-1)"
+  },
+  "timeout-prevents-late-close": {
+   "kind": "REQUIREMENT",
+   "reference": "VSCODE-VERIFY-1",
+   "sourcePath": "requirements/vscode.md",
+   "note": "Derived directly from requirements/vscode.md (VSCODE-VERIFY-1)"
+  },
+  "cancel-prevents-late-close": {
+   "kind": "REQUIREMENT",
+   "reference": "VSCODE-VERIFY-1",
+   "sourcePath": "requirements/vscode.md",
+   "note": "Derived directly from requirements/vscode.md (VSCODE-VERIFY-1)"
+  },
+  "spawn-error-settles-errored": {
+   "kind": "REQUIREMENT",
+   "reference": "VSCODE-VERIFY-1",
+   "sourcePath": "requirements/vscode.md",
+   "note": "Derived directly from requirements/vscode.md (VSCODE-VERIFY-1)"
+  },
+  "reject-idle": {
+   "kind": "REQUIREMENT",
+   "reference": "VSCODE-VERIFY-1",
+   "sourcePath": "requirements/vscode.md",
+   "note": "Checks reject-idle under VSCODE-VERIFY-1"
+  },
+  "reject-running": {
+   "kind": "REQUIREMENT",
+   "reference": "VSCODE-VERIFY-1",
+   "sourcePath": "requirements/vscode.md",
+   "note": "Checks reject-running under VSCODE-VERIFY-1"
+  },
+  "reject-completed": {
+   "kind": "REQUIREMENT",
+   "reference": "VSCODE-VERIFY-1",
+   "sourcePath": "requirements/vscode.md",
+   "note": "Checks reject-completed under VSCODE-VERIFY-1"
+  },
+  "reject-timedout": {
+   "kind": "REQUIREMENT",
+   "reference": "VSCODE-VERIFY-1",
+   "sourcePath": "requirements/vscode.md",
+   "note": "Checks reject-timedout under VSCODE-VERIFY-1"
+  },
+  "reject-cancelled": {
+   "kind": "REQUIREMENT",
+   "reference": "VSCODE-VERIFY-1",
+   "sourcePath": "requirements/vscode.md",
+   "note": "Checks reject-cancelled under VSCODE-VERIFY-1"
+  },
+  "reject-errored": {
+   "kind": "REQUIREMENT",
+   "reference": "VSCODE-VERIFY-1",
+   "sourcePath": "requirements/vscode.md",
+   "note": "Checks reject-errored under VSCODE-VERIFY-1"
+  }
+ }
+}

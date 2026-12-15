@@ -1,0 +1,112 @@
+language dpp 1.0;
+
+model EvCharger {
+  input tempC: int = 25;
+  input authValid: bool = false;
+  input socPct: int = 20;
+
+  var relayClosed: bool = false;
+  var chargePowerKw: int = 0;
+  var sessionActive: bool = false;
+  var faultCount: int = 0;
+
+  const MaxTempC: int = 60;
+  const FullSocPct: int = 100;
+  const AuthLimit: duration = 30s;
+
+  event PLUG_IN;
+  event AUTH_SUBMIT;
+  event STOP_CHARGE;
+  event UNPLUG;
+  event E_STOP;
+  event RESET_FAULT;
+
+  initial Standby;
+
+  state Standby {
+    entry {
+      relayClosed = false;
+      chargePowerKw = 0;
+      sessionActive = false;
+    }
+    invariant relayClosed == false AND chargePowerKw == 0;
+  }
+
+  state Session {
+    initial AuthWait;
+
+    state AuthWait {
+      timer authTimeout;
+      entry {
+        relayClosed = false;
+        chargePowerKw = 0;
+        sessionActive = true;
+        start Session.AuthWait.authTimeout for AuthLimit;
+      }
+      exit {
+        cancel Session.AuthWait.authTimeout;
+      }
+      invariant relayClosed == false AND chargePowerKw == 0;
+    }
+
+    state Charging {
+      entry {
+        relayClosed = true;
+        chargePowerKw = 50;
+        sessionActive = true;
+      }
+      exit {
+        relayClosed = false;
+        chargePowerKw = 0;
+      }
+      invariant relayClosed == true AND chargePowerKw > 0;
+    }
+
+    state Complete {
+      entry {
+        relayClosed = false;
+        chargePowerKw = 0;
+        sessionActive = false;
+      }
+      invariant relayClosed == false AND chargePowerKw == 0;
+    }
+  }
+
+  state Fault {
+    entry {
+      relayClosed = false;
+      chargePowerKw = 0;
+      sessionActive = false;
+      faultCount = faultCount + 1;
+    }
+    invariant relayClosed == false AND chargePowerKw == 0;
+  }
+
+  transition StartSession from Standby on PLUG_IN external to Session priority normal {
+    guard tempC < MaxTempC;
+  }
+
+  transition AuthAccepted from Session.AuthWait on AUTH_SUBMIT external to Session.Charging priority normal {
+    guard authValid == true AND socPct < FullSocPct;
+  }
+
+  transition AuthExpired from Session.AuthWait on timeout(Session.AuthWait.authTimeout) external to Standby priority high {}
+
+  transition AutoChargeComplete from Session.Charging on auto external to Session.Complete priority normal {
+    guard socPct >= FullSocPct;
+  }
+
+  transition UserStopCharge from Session.Charging on STOP_CHARGE external to Session.Complete priority normal {}
+
+  transition UnplugSession from Session on UNPLUG external to Standby priority high {}
+
+  transition OverheatTrip from Session on auto external to Fault priority high {
+    guard tempC >= MaxTempC;
+  }
+
+  transition EmergencyStop from * on E_STOP external to Fault priority interrupt {}
+
+  transition RecoverFault from Fault on RESET_FAULT external to Standby priority normal {
+    guard tempC < MaxTempC;
+  }
+}

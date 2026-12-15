@@ -1,0 +1,5 @@
+language dpp 1.0;
+model Numeric {
+  initial Ready;
+  state Ready { invariant 0.1 + 0.2 == 0.3; }
+}

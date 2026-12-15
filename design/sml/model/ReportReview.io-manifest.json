@@ -1,0 +1,19 @@
+{
+ "schema": "sml-io-manifest/2",
+ "model": "ReportReview",
+ "completenessClaim": "NONE",
+ "entries": [
+  {
+   "ioId": "reportreview.out.exitCode",
+   "kind": "OUTPUT_SIGNAL",
+   "name": "exitCode",
+   "bindings": [
+    {
+     "actionRef": "var:exitCode"
+    }
+   ],
+   "provenance": "MODEL_DERIVED",
+   "notes": "CLI exit status consumed by CI"
+  }
+ ]
+}

@@ -1,0 +1,11 @@
+language dpp 1.0;
+model MinLit {
+  const Gap: duration = 5min;
+  var n: int = 0;
+  event GO;
+  initial Idle;
+  state Idle { }
+  state Wait { timer t; entry { start Wait.t for 5min; } }
+  transition Go from Idle on GO external to Wait priority normal { guard n < 3; action { n = n + 1; } }
+  transition Done from Wait on timeout(Wait.t) external to Idle priority normal { }
+}

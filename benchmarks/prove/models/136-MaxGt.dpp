@@ -1,0 +1,9 @@
+language dpp 1.0;
+model MaxGt {
+  var x: real = 0.1;
+  event GO;
+  initial A;
+  state A {}
+  state Bad { invariant false; }
+  transition Go from A on GO external to Bad priority normal { guard max(x + 0.2, 0.0) > 0.3 AND min(x, 1.0) == 0.1; }
+}

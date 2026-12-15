@@ -1,0 +1,14 @@
+language dpp 1.0;
+
+model Gate {
+  input allowed: bool = false;
+  var opened: bool = false;
+  event OPEN;
+  event CLOSE;
+  initial Closed;
+  state Closed {}
+  state Open { invariant opened; }
+  transition Opening from Closed on OPEN external to Open priority normal { guard allowed; action { opened = true; } }
+  transition Refused from Closed on OPEN internal priority normal { guard NOT allowed; }
+  transition Closing from Open on CLOSE external to Closed priority normal { action { opened = false; } }
+}

@@ -1,0 +1,14 @@
+language dpp 1.0;
+
+
+model Seq {
+  var latest: int = 0;
+  var answered: int = 0;
+  event ASK;
+  event REPLY(seq: int);
+  initial S;
+  state S { invariant answered <= latest; }
+  transition Ask from S on ASK internal priority normal { action { latest = latest + 1; } }
+  transition Reply from S on REPLY internal priority normal { guard seq > 0 AND seq > answered AND seq == latest; action { answered = seq; } }
+  transition Own from S on REPLY internal priority low { guard seq == 0; action { answered = latest; } }
+}

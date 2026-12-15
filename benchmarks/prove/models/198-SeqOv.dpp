@@ -1,0 +1,18 @@
+language dpp 1.0;
+model SeqOv {
+  input x: int = 0;
+  var v: int = 0;
+  var w: int = 0;
+  event SET;
+  event GO;
+  initial S;
+  state S { invariant v >= 0 AND v <= 10; }
+  transition A from S on SET internal priority normal {
+    guard x >= 0 AND x <= 10;
+    action { v = x; }
+  }
+  transition B from S on GO internal priority normal {
+    guard v <= 10;
+    action { v = v * 1000000000000; w = v * 1000000; v = 0; }
+  }
+}

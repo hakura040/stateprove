@@ -1,0 +1,78 @@
+{
+ "schema": "sml-test-origin-declarations/1",
+ "suiteId": "VsCodeLiveCheck",
+ "cases": {
+  "check-now-drops-stale-and-applies-current": {
+   "kind": "REQUIREMENT",
+   "reference": "VSCODE-LIVE-CHECK-1",
+   "sourcePath": "requirements/vscode-live-check.md",
+   "note": "Derived directly from requirements/vscode-live-check.md (VSCODE-LIVE-CHECK-1)"
+  },
+  "edit-debounce-check-and-dispose": {
+   "kind": "REQUIREMENT",
+   "reference": "VSCODE-LIVE-CHECK-1",
+   "sourcePath": "requirements/vscode-live-check.md",
+   "note": "Derived directly from requirements/vscode-live-check.md (VSCODE-LIVE-CHECK-1)"
+  },
+  "reject-active-idle": {
+   "kind": "REQUIREMENT",
+   "reference": "VSCODE-LIVE-CHECK-1",
+   "sourcePath": "requirements/vscode-live-check.md",
+   "note": "Checks reject-active-idle under VSCODE-LIVE-CHECK-1"
+  },
+  "reject-active-debouncing": {
+   "kind": "REQUIREMENT",
+   "reference": "VSCODE-LIVE-CHECK-1",
+   "sourcePath": "requirements/vscode-live-check.md",
+   "note": "Checks reject-active-debouncing under VSCODE-LIVE-CHECK-1"
+  },
+  "reject-active-checking": {
+   "kind": "REQUIREMENT",
+   "reference": "VSCODE-LIVE-CHECK-1",
+   "sourcePath": "requirements/vscode-live-check.md",
+   "note": "Checks reject-active-checking under VSCODE-LIVE-CHECK-1"
+  },
+  "reject-disposed": {
+   "kind": "REQUIREMENT",
+   "reference": "VSCODE-LIVE-CHECK-1",
+   "sourcePath": "requirements/vscode-live-check.md",
+   "note": "Checks reject-disposed under VSCODE-LIVE-CHECK-1"
+  },
+  "handle-active-checking-check_now": {
+   "kind": "REQUIREMENT",
+   "reference": "VSCODE-LIVE-CHECK-1",
+   "sourcePath": "requirements/vscode-live-check.md",
+   "note": "Checks handle-active-checking-check_now under VSCODE-LIVE-CHECK-1"
+  },
+  "handle-active-checking-edit": {
+   "kind": "REQUIREMENT",
+   "reference": "VSCODE-LIVE-CHECK-1",
+   "sourcePath": "requirements/vscode-live-check.md",
+   "note": "Checks handle-active-checking-edit under VSCODE-LIVE-CHECK-1"
+  },
+  "handle-active-debouncing-check_now": {
+   "kind": "REQUIREMENT",
+   "reference": "VSCODE-LIVE-CHECK-1",
+   "sourcePath": "requirements/vscode-live-check.md",
+   "note": "Checks handle-active-debouncing-check_now under VSCODE-LIVE-CHECK-1"
+  },
+  "handle-active-debouncing-dispose": {
+   "kind": "REQUIREMENT",
+   "reference": "VSCODE-LIVE-CHECK-1",
+   "sourcePath": "requirements/vscode-live-check.md",
+   "note": "Checks handle-active-debouncing-dispose under VSCODE-LIVE-CHECK-1"
+  },
+  "handle-active-debouncing-edit": {
+   "kind": "REQUIREMENT",
+   "reference": "VSCODE-LIVE-CHECK-1",
+   "sourcePath": "requirements/vscode-live-check.md",
+   "note": "Checks handle-active-debouncing-edit under VSCODE-LIVE-CHECK-1"
+  },
+  "handle-active-idle-dispose": {
+   "kind": "REQUIREMENT",
+   "reference": "VSCODE-LIVE-CHECK-1",
+   "sourcePath": "requirements/vscode-live-check.md",
+   "note": "Checks handle-active-idle-dispose under VSCODE-LIVE-CHECK-1"
+  }
+ }
+}

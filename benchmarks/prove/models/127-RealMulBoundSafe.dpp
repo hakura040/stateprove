@@ -1,0 +1,15 @@
+language dpp 1.0;
+model RealMulBoundSafe {
+  input x: real = 2.0;
+  input y: real = 3.0;
+  var area: real = 6.0;
+  event UPDATE;
+  initial Ready;
+  state Ready {
+    invariant area >= 2.0 AND area <= 20.0;
+  }
+  transition Calc from Ready on UPDATE internal priority normal {
+    guard x >= 1.0 AND x <= 5.0 AND y >= 2.0 AND y <= 4.0;
+    action { area = x * y; }
+  }
+}

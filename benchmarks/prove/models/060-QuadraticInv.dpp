@@ -1,0 +1,12 @@
+language dpp 1.0;
+model QuadraticInv {
+  var x: int = 0;
+  var y: int = 0;
+  event STEP;
+  initial Run;
+  state Run { invariant x >= 0 AND 2 * y == x * (x - 1); }
+  transition DoStep from Run on STEP internal priority normal {
+    guard x < 1000;
+    action { y = y + x; x = x + 1; }
+  }
+}

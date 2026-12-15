@@ -1,0 +1,12 @@
+language dpp 1.0;
+model BuiltinSqrt {
+  input v: real = 4.0;
+  var r: real = 0.0;
+  event CALC;
+  initial Active;
+  state Active { invariant r >= 0.0; }
+  transition T_Calc from Active on CALC internal priority normal {
+    guard v >= 0.0 AND v <= 100.0;
+    action { r = sqrt(v); }
+  }
+}

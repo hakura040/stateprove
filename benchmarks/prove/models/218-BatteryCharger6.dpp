@@ -1,0 +1,35 @@
+language dpp 1.0;
+model BatteryCharger6 {
+  input batteryLevel: int = 50;
+  const Low: int = 20;
+  const Full: int = 95;
+  const MaxRetry: int = 3;
+  const Wear: int = 600;
+  var charging: bool = false;
+  var retries: int = 0;
+  var cycles: int = 0;
+  event PLUG;
+  event UNPLUG;
+  event SAMPLE;
+  event FAULT;
+  event RESET;
+  initial Idle;
+  state Idle { invariant NOT charging; }
+  state Check { }
+  state Charging {
+    entry { charging = true; }
+    exit { charging = false; }
+    invariant charging;
+  }
+  state Worn { }
+  state Fault { invariant retries <= MaxRetry; }
+  state Service { }
+  transition Plug from Idle on PLUG external to Check priority normal { }
+  transition Start from Check on SAMPLE external to Charging priority normal { guard batteryLevel < Full; }
+  transition Keep from Charging on SAMPLE internal priority normal { guard batteryLevel < Full AND cycles < Wear; action { cycles = cycles + 1; } }
+  transition Wore from Charging on SAMPLE external to Worn priority normal { guard cycles >= Wear; }
+  transition Unplug from * on UNPLUG external to Idle priority normal { }
+  transition Err from Charging on FAULT external to Fault priority normal { guard retries < MaxRetry; action { retries = retries + 1; } }
+  transition Again from Fault on RESET external to Check priority normal { }
+  transition Call from Fault on RESET external to Service priority high { guard retries > MaxRetry; }
+}

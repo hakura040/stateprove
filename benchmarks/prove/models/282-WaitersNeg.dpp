@@ -1,0 +1,16 @@
+language dpp 1.0;
+
+
+model WaitersNeg {
+  var a: int = 0;
+  var b: int = 0;
+  var n: int = 0;
+  event LEAVE_A;
+  event JOIN_B;
+  event TICK;
+  initial S;
+  state S { invariant a + b <= 2; }
+  transition LeaveA from S on LEAVE_A internal priority normal { guard a > -1; action { a = a - 1; } }
+  transition JoinB from S on JOIN_B internal priority normal { guard b < 2; action { b = b + 1; } }
+  transition Tick from S on TICK internal priority normal { action { n = n + 1; } }
+}

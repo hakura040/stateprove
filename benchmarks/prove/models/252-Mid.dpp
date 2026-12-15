@@ -1,0 +1,13 @@
+language dpp 1.0;
+
+model Mid {
+  var bad: bool = false;
+  event E;
+  initial P;
+  state P { timer x; entry { start P.x for 300ms; } initial C1; state C1 {} state C2 { timer y; entry { start P.C2.y for 200ms; } } state C3 {} }
+  state Out { invariant NOT bad; }
+  transition Go from P.C1 on E external to P.C2 priority normal {}
+  transition Y from P.C2 on timeout(P.C2.y) external to P.C3 priority normal {}
+  transition X from P on timeout(P.x) external to Out priority normal {}
+  transition XL from P.C2 on timeout(P.x) external to Out priority high { action { bad = true; } }
+}

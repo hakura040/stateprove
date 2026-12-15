@@ -1,0 +1,12 @@
+language dpp 1.0;
+model ThreeVarHidden {
+  var x: int = 10;
+  var y: int = 0;
+  var z: int = 0;
+  event TICK;
+  event MOVE;
+  initial A;
+  state A { invariant z <= 10; }
+  transition XY from A on TICK external to A priority normal { guard x > 0; action { x = x - 1; y = y + 1; } }
+  transition YZ from A on MOVE external to A priority normal { guard y > 0; action { y = y - 1; z = z + 1; } }
+}

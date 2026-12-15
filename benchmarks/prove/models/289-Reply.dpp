@@ -1,0 +1,17 @@
+language dpp 1.0;
+
+model Reply {
+  var ready: bool = false;
+  event E;
+  event REPLY;
+  event ARM;
+  initial Idle;
+  state Idle {}
+  state Asked {}
+  state Done {}
+  transition Arm from Idle on ARM internal priority normal { action { ready = true; } }
+  transition Fast from Idle on E external to Done priority high { guard ready; }
+  transition Slow from Idle on E external to Asked priority normal { guard NOT ready; }
+  transition Answer from Asked on REPLY external to Done priority normal {}
+  transition Back from Done on ARM external to Idle priority normal {}
+}

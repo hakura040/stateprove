@@ -1,0 +1,880 @@
+{
+ "schema": "sml-logic-contract/0.1",
+ "model": "WorkerPortfolio",
+ "glossary": {
+  "events": {
+   "AUX_DONE": {
+    "meaning": "Auxiliary worker finished without FAILS (isBmc)",
+    "words": [
+     "aux done"
+    ]
+   },
+   "AUX_FAILS": {
+    "meaning": "Auxiliary worker confirmed a FAILS counterexample",
+    "words": [
+     "aux fails"
+    ]
+   },
+   "CANCEL": {
+    "meaning": "User cancelled verification run",
+    "words": [
+     "cancel"
+    ]
+   },
+   "ERROR": {
+    "meaning": "Primary worker threw an unexpected error",
+    "words": [
+     "error"
+    ]
+   },
+   "PHASE1_PROVED": {
+    "meaning": "Primary IC3ia worker proved Phase 1 safety",
+    "words": [
+     "phase1"
+    ]
+   },
+   "PRIMARY_RESULT": {
+    "meaning": "Primary worker completed with final result",
+    "words": [
+     "primary result"
+    ]
+   },
+   "RESET": {
+    "meaning": "Reset terminal portfolio back to Idle",
+    "words": [
+     "reset"
+    ]
+   },
+   "SPAWN_BMC": {
+    "meaning": "Spawn delayed BMC auxiliary worker",
+    "words": [
+     "spawn bmc"
+    ]
+   },
+   "START": {
+    "meaning": "Start verification portfolio (hasAux selects parallel vs sequential)",
+    "words": [
+     "start"
+    ]
+   }
+  },
+  "states": {
+   "Cancelled": {
+    "meaning": "Cancelled by user; all workers terminated",
+    "words": [
+     "cancelled"
+    ]
+   },
+   "Failed": {
+    "meaning": "Aborted on worker error; all workers terminated",
+    "words": [
+     "failed"
+    ]
+   },
+   "Idle": {
+    "meaning": "No workers active",
+    "words": [
+     "idle"
+    ]
+   },
+   "Running": {
+    "meaning": "Verification workers active",
+    "words": [
+     "running"
+    ]
+   },
+   "Running.OverflowOnly": {
+    "meaning": "Phase 1 proved; only primary overflow check remains",
+    "words": [
+     "overflow only"
+    ]
+   },
+   "Running.Parallel": {
+    "meaning": "Parallel mode running primary plus auxiliary workers",
+    "words": [
+     "parallel"
+    ]
+   },
+   "Running.PrimaryOnly": {
+    "meaning": "Sequential mode running primary worker only",
+    "words": [
+     "primary only"
+    ]
+   },
+   "Settled": {
+    "meaning": "Result delivered; all workers terminated",
+    "words": [
+     "settled"
+    ]
+   }
+  },
+  "values": {
+   "auxActive": {
+    "meaning": "Concrete auxiliary worker is currently active",
+    "words": [
+     "aux active"
+    ]
+   },
+   "bmcActive": {
+    "meaning": "Delayed BMC worker is currently active",
+    "words": [
+     "bmc active"
+    ]
+   },
+   "settled": {
+    "meaning": "Final verification result has been delivered",
+    "words": [
+     "settled"
+    ]
+   }
+  }
+ },
+ "basis": {
+  "path": "requirements/portfolio.md",
+  "reference": "PORTFOLIO-1..3"
+ },
+ "contracts": [
+  {
+   "id": "workerportfolio.auxbmcdone",
+   "binding": {
+    "kind": "transition",
+    "transition": "AuxBmcDone"
+   },
+   "summary": "Clear bmcActive when BMC worker finishes without FAILS",
+   "preconditions": [
+    "Running.Parallel",
+    "isBmc is true"
+   ],
+   "postconditions": [
+    "Running.Parallel",
+    "bmcActive is false"
+   ],
+   "onFailure": "Primary continues",
+   "basis": {
+    "path": "requirements/portfolio.md",
+    "reference": "PORTFOLIO-1..3"
+   },
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "e24ce1aa50bbe12dfe595852c4cfeb5423af50e1202af4dc94056cdf1b24ea5b",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Running",
+       "Parallel"
+      ]
+     },
+     "target": null,
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "AUX_DONE"
+     },
+     "transitionKind": "internal",
+     "priority": "normal",
+     "guardDigest": "09be32735b1370d9f0ceaf1ff14fd8195d30d66996d4b303e1cec9ec0136e768",
+     "actionDigest": "44f6e0155f4365f7014ef4882ad198ba5f2c9bfadf850b6b4a5494e2cc02c118",
+     "behaviorDigest": "2395c760a7402ff988f50241e93073390dea456ca0622edb871eddfdccad31aa"
+    }
+   }
+  },
+  {
+   "id": "workerportfolio.auxconcretedone",
+   "binding": {
+    "kind": "transition",
+    "transition": "AuxConcreteDone"
+   },
+   "summary": "Clear auxActive when concrete worker finishes without FAILS",
+   "preconditions": [
+    "Running.Parallel",
+    "isBmc is false"
+   ],
+   "postconditions": [
+    "Running.Parallel",
+    "auxActive is false"
+   ],
+   "onFailure": "Primary continues",
+   "basis": {
+    "path": "requirements/portfolio.md",
+    "reference": "PORTFOLIO-1..3"
+   },
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "e24ce1aa50bbe12dfe595852c4cfeb5423af50e1202af4dc94056cdf1b24ea5b",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Running",
+       "Parallel"
+      ]
+     },
+     "target": null,
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "AUX_DONE"
+     },
+     "transitionKind": "internal",
+     "priority": "normal",
+     "guardDigest": "a29f8cbab2e1047ef30bf54fb3ca1cf8fdb95b3ec7b9f8f41ba84d6392fc0e5d",
+     "actionDigest": "dafabaaf575668305ad7812b205d7df1a771404a66f14040c05ab55a643c9151",
+     "behaviorDigest": "21e6c4747c514a3edcf1a675324e94cf1a35a8ac2027ce4835f09b895f35319d"
+    }
+   }
+  },
+  {
+   "id": "workerportfolio.auxfails",
+   "binding": {
+    "kind": "transition",
+    "transition": "AuxFails"
+   },
+   "summary": "Accept confirmed aux FAILS and terminate all workers",
+   "preconditions": [
+    "Running.Parallel"
+   ],
+   "postconditions": [
+    "Settled",
+    "settled is true"
+   ],
+   "onFailure": "Preempts primary worker",
+   "basis": {
+    "path": "requirements/portfolio.md",
+    "reference": "PORTFOLIO-1..3"
+   },
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "e24ce1aa50bbe12dfe595852c4cfeb5423af50e1202af4dc94056cdf1b24ea5b",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Running",
+       "Parallel"
+      ]
+     },
+     "target": [
+      "Settled"
+     ],
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "AUX_FAILS"
+     },
+     "transitionKind": "external",
+     "priority": "normal",
+     "guardDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "actionDigest": "204ad776fedc7b926c794a6e4f36c09f0b653aad443b43e9315a89604b674042",
+     "behaviorDigest": "54ad8aa54fc0edd0319cc004055d85bdf683bdfde8854695eea2467df89c3e66"
+    }
+   }
+  },
+  {
+   "id": "workerportfolio.cancel",
+   "binding": {
+    "kind": "transition",
+    "transition": "Cancel"
+   },
+   "summary": "Terminate all workers on user cancellation",
+   "preconditions": [
+    "Running"
+   ],
+   "postconditions": [
+    "Cancelled"
+   ],
+   "onFailure": "Leaves settled false",
+   "basis": {
+    "path": "requirements/portfolio.md",
+    "reference": "PORTFOLIO-1..3"
+   },
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "e24ce1aa50bbe12dfe595852c4cfeb5423af50e1202af4dc94056cdf1b24ea5b",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Running"
+      ]
+     },
+     "target": [
+      "Cancelled"
+     ],
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "CANCEL"
+     },
+     "transitionKind": "external",
+     "priority": "normal",
+     "guardDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "actionDigest": "fa44f961eff05c9449527ce6ce64e7b5ef04332f5b517417347e85d904bc5d78",
+     "behaviorDigest": "7b366e58aa6a3cc28dbab290e273548285b0e3b5c29a5a086e80b7329624db41"
+    }
+   }
+  },
+  {
+   "id": "workerportfolio.fail",
+   "binding": {
+    "kind": "transition",
+    "transition": "Fail"
+   },
+   "summary": "Terminate all workers on primary worker error",
+   "preconditions": [
+    "Running"
+   ],
+   "postconditions": [
+    "Failed"
+   ],
+   "onFailure": "Leaves settled false",
+   "basis": {
+    "path": "requirements/portfolio.md",
+    "reference": "PORTFOLIO-1..3"
+   },
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "e24ce1aa50bbe12dfe595852c4cfeb5423af50e1202af4dc94056cdf1b24ea5b",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Running"
+      ]
+     },
+     "target": [
+      "Failed"
+     ],
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "ERROR"
+     },
+     "transitionKind": "external",
+     "priority": "normal",
+     "guardDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "actionDigest": "fa44f961eff05c9449527ce6ce64e7b5ef04332f5b517417347e85d904bc5d78",
+     "behaviorDigest": "e925078de1b374392c9b86e5d397166c1f4e3a6b699a015c485d8a8f6665ee0e"
+    }
+   }
+  },
+  {
+   "id": "workerportfolio.phase1parallel",
+   "binding": {
+    "kind": "transition",
+    "transition": "Phase1Parallel"
+   },
+   "summary": "Terminate all auxiliary workers immediately on Phase 1 proof",
+   "preconditions": [
+    "Running.Parallel"
+   ],
+   "postconditions": [
+    "Running.OverflowOnly",
+    "auxActive and bmcActive false"
+   ],
+   "onFailure": "Stops aux and BMC workers",
+   "basis": {
+    "path": "requirements/portfolio.md",
+    "reference": "PORTFOLIO-1..3"
+   },
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "e24ce1aa50bbe12dfe595852c4cfeb5423af50e1202af4dc94056cdf1b24ea5b",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Running",
+       "Parallel"
+      ]
+     },
+     "target": [
+      "Running",
+      "OverflowOnly"
+     ],
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "PHASE1_PROVED"
+     },
+     "transitionKind": "external",
+     "priority": "normal",
+     "guardDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "actionDigest": "fa44f961eff05c9449527ce6ce64e7b5ef04332f5b517417347e85d904bc5d78",
+     "behaviorDigest": "b3c7c9b268d2ce401e4ec57bb8c5db0063204257df079169c0f2b5b37c0553b6"
+    }
+   }
+  },
+  {
+   "id": "workerportfolio.phase1primary",
+   "binding": {
+    "kind": "transition",
+    "transition": "Phase1Primary"
+   },
+   "summary": "Transition sequential run to overflow check after Phase 1",
+   "preconditions": [
+    "Running.PrimaryOnly"
+   ],
+   "postconditions": [
+    "Running.OverflowOnly"
+   ],
+   "onFailure": "No aux workers to stop",
+   "basis": {
+    "path": "requirements/portfolio.md",
+    "reference": "PORTFOLIO-1..3"
+   },
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "e24ce1aa50bbe12dfe595852c4cfeb5423af50e1202af4dc94056cdf1b24ea5b",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Running",
+       "PrimaryOnly"
+      ]
+     },
+     "target": [
+      "Running",
+      "OverflowOnly"
+     ],
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "PHASE1_PROVED"
+     },
+     "transitionKind": "external",
+     "priority": "normal",
+     "guardDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "actionDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "behaviorDigest": "acdb9e7d62174d823acc0668ef4c003353c9d4ec1062df118a5e4f071aefea2a"
+    }
+   }
+  },
+  {
+   "id": "workerportfolio.primaryresult",
+   "binding": {
+    "kind": "transition",
+    "transition": "PrimaryResult"
+   },
+   "summary": "Accept primary result and terminate all workers",
+   "preconditions": [
+    "Running"
+   ],
+   "postconditions": [
+    "Settled",
+    "settled is true"
+   ],
+   "onFailure": "Stops any remaining workers",
+   "basis": {
+    "path": "requirements/portfolio.md",
+    "reference": "PORTFOLIO-1..3"
+   },
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "e24ce1aa50bbe12dfe595852c4cfeb5423af50e1202af4dc94056cdf1b24ea5b",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Running"
+      ]
+     },
+     "target": [
+      "Settled"
+     ],
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "PRIMARY_RESULT"
+     },
+     "transitionKind": "external",
+     "priority": "normal",
+     "guardDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "actionDigest": "204ad776fedc7b926c794a6e4f36c09f0b653aad443b43e9315a89604b674042",
+     "behaviorDigest": "09c22fb1eb209bf40bf95ed9b97bacc2dca3a58b97850ea7255d49ca22068c4e"
+    }
+   }
+  },
+  {
+   "id": "workerportfolio.resetcancelled",
+   "binding": {
+    "kind": "transition",
+    "transition": "ResetCancelled"
+   },
+   "summary": "Return from Cancelled to Idle",
+   "preconditions": [
+    "Cancelled"
+   ],
+   "postconditions": [
+    "Idle"
+   ],
+   "onFailure": "Ready for next run",
+   "basis": {
+    "path": "requirements/portfolio.md",
+    "reference": "PORTFOLIO-1..3"
+   },
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "e24ce1aa50bbe12dfe595852c4cfeb5423af50e1202af4dc94056cdf1b24ea5b",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Cancelled"
+      ]
+     },
+     "target": [
+      "Idle"
+     ],
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "RESET"
+     },
+     "transitionKind": "external",
+     "priority": "normal",
+     "guardDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "actionDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "behaviorDigest": "a6c3a6b35df1caa71062c11e08acc6ba69de81aa9a4235f7feb335710eb1fe74"
+    }
+   }
+  },
+  {
+   "id": "workerportfolio.resetfailed",
+   "binding": {
+    "kind": "transition",
+    "transition": "ResetFailed"
+   },
+   "summary": "Return from Failed to Idle",
+   "preconditions": [
+    "Failed"
+   ],
+   "postconditions": [
+    "Idle"
+   ],
+   "onFailure": "Ready for next run",
+   "basis": {
+    "path": "requirements/portfolio.md",
+    "reference": "PORTFOLIO-1..3"
+   },
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "e24ce1aa50bbe12dfe595852c4cfeb5423af50e1202af4dc94056cdf1b24ea5b",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Failed"
+      ]
+     },
+     "target": [
+      "Idle"
+     ],
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "RESET"
+     },
+     "transitionKind": "external",
+     "priority": "normal",
+     "guardDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "actionDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "behaviorDigest": "029eeabcd6f24f73466535807091d3e6ddd68b239e5d1e792f0720fc6ec9dab4"
+    }
+   }
+  },
+  {
+   "id": "workerportfolio.resetsettled",
+   "binding": {
+    "kind": "transition",
+    "transition": "ResetSettled"
+   },
+   "summary": "Return from Settled to Idle",
+   "preconditions": [
+    "Settled"
+   ],
+   "postconditions": [
+    "Idle",
+    "settled is false"
+   ],
+   "onFailure": "Ready for next run",
+   "basis": {
+    "path": "requirements/portfolio.md",
+    "reference": "PORTFOLIO-1..3"
+   },
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "e24ce1aa50bbe12dfe595852c4cfeb5423af50e1202af4dc94056cdf1b24ea5b",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Settled"
+      ]
+     },
+     "target": [
+      "Idle"
+     ],
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "RESET"
+     },
+     "transitionKind": "external",
+     "priority": "normal",
+     "guardDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "actionDigest": "6350bde671d869647ed33ad5adb967b63aad0f341708a04fca60b4fe79f2454c",
+     "behaviorDigest": "3ab19d8168ad8d287e5799bcc196268733be244c076e4d44a333ebf9e732159d"
+    }
+   }
+  },
+  {
+   "id": "workerportfolio.spawnbmc",
+   "binding": {
+    "kind": "transition",
+    "transition": "SpawnBmc"
+   },
+   "summary": "Launch delayed BMC worker during parallel run",
+   "preconditions": [
+    "Running.Parallel"
+   ],
+   "postconditions": [
+    "Running.Parallel",
+    "bmcActive is true"
+   ],
+   "onFailure": "No-op outside Parallel",
+   "basis": {
+    "path": "requirements/portfolio.md",
+    "reference": "PORTFOLIO-1..3"
+   },
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "e24ce1aa50bbe12dfe595852c4cfeb5423af50e1202af4dc94056cdf1b24ea5b",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Running",
+       "Parallel"
+      ]
+     },
+     "target": null,
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "SPAWN_BMC"
+     },
+     "transitionKind": "internal",
+     "priority": "normal",
+     "guardDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "actionDigest": "afe6eedd161ad6532a696321525b4ed9e1c753a3fa9a441b47fc8af97a0f1d87",
+     "behaviorDigest": "e386b8581a17fa301a0b9fbfaffc50d0db386291325be32fe6b3d12b474e0b4c"
+    }
+   }
+  },
+  {
+   "id": "workerportfolio.startparallel",
+   "binding": {
+    "kind": "transition",
+    "transition": "StartParallel"
+   },
+   "summary": "Start primary and concrete auxiliary workers",
+   "preconditions": [
+    "Idle",
+    "hasAux is true"
+   ],
+   "postconditions": [
+    "Running.Parallel",
+    "auxActive is true"
+   ],
+   "onFailure": "Both workers start",
+   "basis": {
+    "path": "requirements/portfolio.md",
+    "reference": "PORTFOLIO-1..3"
+   },
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "e24ce1aa50bbe12dfe595852c4cfeb5423af50e1202af4dc94056cdf1b24ea5b",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Idle"
+      ]
+     },
+     "target": [
+      "Running",
+      "Parallel"
+     ],
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "START"
+     },
+     "transitionKind": "external",
+     "priority": "normal",
+     "guardDigest": "6f9b2c45e457c52b4082891ec0bf9a56c3c875b726dbc2e12adbef7250252b6a",
+     "actionDigest": "5fe61de9862a654910d9cbf49690ff088fb735dd016e742007f69f8a0c8a7dfe",
+     "behaviorDigest": "6ca2830b5d559fc1a225e347a5df7f78177150f830aea4018cb73dfc1f79539e"
+    }
+   }
+  },
+  {
+   "id": "workerportfolio.startsequential",
+   "binding": {
+    "kind": "transition",
+    "transition": "StartSequential"
+   },
+   "summary": "Start primary worker without auxiliary workers",
+   "preconditions": [
+    "Idle",
+    "hasAux is false"
+   ],
+   "postconditions": [
+    "Running.PrimaryOnly"
+   ],
+   "onFailure": "Only primary worker runs",
+   "basis": {
+    "path": "requirements/portfolio.md",
+    "reference": "PORTFOLIO-1..3"
+   },
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "e24ce1aa50bbe12dfe595852c4cfeb5423af50e1202af4dc94056cdf1b24ea5b",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Idle"
+      ]
+     },
+     "target": [
+      "Running",
+      "PrimaryOnly"
+     ],
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "START"
+     },
+     "transitionKind": "external",
+     "priority": "normal",
+     "guardDigest": "5c7d86c23e58ca36765fe99aae5879ff9ecdcf82dd0f987934b8dd93a4815203",
+     "actionDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "behaviorDigest": "3b61578ba9c4557c21247814584d84b54427c1fd4555a707a7bfe977d0725531"
+    }
+   }
+  }
+ ],
+ "rejects": [
+  {
+   "id": "reject.idle",
+   "state": "Idle",
+   "triggers": [
+    "AUX_DONE",
+    "AUX_FAILS",
+    "CANCEL",
+    "ERROR",
+    "PHASE1_PROVED",
+    "PRIMARY_RESULT",
+    "RESET",
+    "SPAWN_BMC"
+   ],
+   "reason": "No worker owns this run yet. Ignore prior callbacks until START.",
+   "basis": {
+    "path": "requirements/portfolio.md",
+    "reference": "PORTFOLIO-1..3"
+   }
+  },
+  {
+   "id": "reject.running.primaryonly",
+   "state": "Running.PrimaryOnly",
+   "triggers": [
+    "AUX_DONE",
+    "AUX_FAILS",
+    "RESET",
+    "SPAWN_BMC",
+    "START"
+   ],
+   "reason": "The primary already owns this run. No auxiliary worker may launch or settle it.",
+   "basis": {
+    "path": "requirements/portfolio.md",
+    "reference": "PORTFOLIO-1..3"
+   }
+  },
+  {
+   "id": "reject.running.parallel",
+   "state": "Running.Parallel",
+   "triggers": [
+    "RESET",
+    "START"
+   ],
+   "reason": "The run is active. START and RESET cannot replace the current workers.",
+   "basis": {
+    "path": "requirements/portfolio.md",
+    "reference": "PORTFOLIO-1..3"
+   }
+  },
+  {
+   "id": "reject.running.overflowonly",
+   "state": "Running.OverflowOnly",
+   "triggers": [
+    "AUX_DONE",
+    "AUX_FAILS",
+    "PHASE1_PROVED",
+    "RESET",
+    "SPAWN_BMC",
+    "START"
+   ],
+   "reason": "Phase one is proved. Retired auxiliary workers cannot restart or replace the bounding result.",
+   "basis": {
+    "path": "requirements/portfolio.md",
+    "reference": "PORTFOLIO-1..3"
+   }
+  },
+  {
+   "id": "reject.settled",
+   "state": "Settled",
+   "triggers": [
+    "AUX_DONE",
+    "AUX_FAILS",
+    "CANCEL",
+    "ERROR",
+    "PHASE1_PROVED",
+    "PRIMARY_RESULT",
+    "SPAWN_BMC",
+    "START"
+   ],
+   "reason": "Workers have stopped. Only RESET may enable a new launch. Ignore late primary and auxiliary results.",
+   "basis": {
+    "path": "requirements/portfolio.md",
+    "reference": "PORTFOLIO-1..3"
+   }
+  },
+  {
+   "id": "reject.cancelled",
+   "state": "Cancelled",
+   "triggers": [
+    "AUX_DONE",
+    "AUX_FAILS",
+    "CANCEL",
+    "ERROR",
+    "PHASE1_PROVED",
+    "PRIMARY_RESULT",
+    "SPAWN_BMC",
+    "START"
+   ],
+   "reason": "Workers have stopped. Only RESET may enable a new launch. Ignore late primary and auxiliary results.",
+   "basis": {
+    "path": "requirements/portfolio.md",
+    "reference": "PORTFOLIO-1..3"
+   }
+  },
+  {
+   "id": "reject.failed",
+   "state": "Failed",
+   "triggers": [
+    "AUX_DONE",
+    "AUX_FAILS",
+    "CANCEL",
+    "ERROR",
+    "PHASE1_PROVED",
+    "PRIMARY_RESULT",
+    "SPAWN_BMC",
+    "START"
+   ],
+   "reason": "Workers have stopped. Only RESET may enable a new launch. Ignore late primary and auxiliary results.",
+   "basis": {
+    "path": "requirements/portfolio.md",
+    "reference": "PORTFOLIO-1..3"
+   }
+  }
+ ]
+}

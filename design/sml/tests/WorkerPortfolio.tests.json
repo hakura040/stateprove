@@ -1,0 +1,203 @@
+{
+ "format": "dpp-test-1",
+ "cases": [
+  {
+   "id": "sequential-phase1-then-settle-and-reset",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Idle"}},
+    {"kind": "dispatch", "event": "START", "arguments": {"hasAux": false}, "expect": {"code": "OK", "state": "Running.PrimaryOnly"}},
+    {"kind": "dispatch", "event": "PHASE1_PROVED", "expect": {"code": "OK", "state": "Running.OverflowOnly"}},
+    {"kind": "dispatch", "event": "PRIMARY_RESULT", "expect": {"code": "OK", "state": "Settled", "variables": {"settled": {"type": "bool", "value": true}}}},
+    {"kind": "dispatch", "event": "RESET", "expect": {"code": "OK", "state": "Idle", "variables": {"settled": {"type": "bool", "value": false}}}}
+   ]
+  },
+  {
+   "id": "parallel-spawn-bmc-aux-done-phase1-then-settle",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Idle"}},
+    {"kind": "dispatch", "event": "START", "arguments": {"hasAux": true}, "expect": {"code": "OK", "state": "Running.Parallel", "variables": {"auxActive": {"type": "bool", "value": true}, "bmcActive": {"type": "bool", "value": false}}}},
+    {"kind": "dispatch", "event": "SPAWN_BMC", "expect": {"code": "OK", "state": "Running.Parallel", "variables": {"bmcActive": {"type": "bool", "value": true}}}},
+    {"kind": "dispatch", "event": "AUX_DONE", "arguments": {"isBmc": false}, "expect": {"code": "OK", "state": "Running.Parallel", "variables": {"auxActive": {"type": "bool", "value": false}, "bmcActive": {"type": "bool", "value": true}}}},
+    {"kind": "dispatch", "event": "AUX_DONE", "arguments": {"isBmc": true}, "expect": {"code": "OK", "state": "Running.Parallel", "variables": {"bmcActive": {"type": "bool", "value": false}}}},
+    {"kind": "dispatch", "event": "PHASE1_PROVED", "expect": {"code": "OK", "state": "Running.OverflowOnly", "variables": {"auxActive": {"type": "bool", "value": false}, "bmcActive": {"type": "bool", "value": false}}}},
+    {"kind": "dispatch", "event": "PRIMARY_RESULT", "expect": {"code": "OK", "state": "Settled"}}
+   ]
+  },
+  {
+   "id": "parallel-aux-fails-preempts-primary",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Idle"}},
+    {"kind": "dispatch", "event": "START", "arguments": {"hasAux": true}, "expect": {"code": "OK", "state": "Running.Parallel"}},
+    {"kind": "dispatch", "event": "SPAWN_BMC", "expect": {"code": "OK", "state": "Running.Parallel"}},
+    {"kind": "dispatch", "event": "AUX_FAILS", "expect": {"code": "OK", "state": "Settled", "variables": {"settled": {"type": "bool", "value": true}, "auxActive": {"type": "bool", "value": false}, "bmcActive": {"type": "bool", "value": false}}}},
+    {"kind": "dispatch", "event": "PRIMARY_RESULT", "expect": {"code": "EVENT_UNHANDLED", "state": "Settled"}}
+   ]
+  },
+  {
+   "id": "cancel-and-reset",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Idle"}},
+    {"kind": "dispatch", "event": "START", "arguments": {"hasAux": true}, "expect": {"code": "OK", "state": "Running.Parallel"}},
+    {"kind": "dispatch", "event": "CANCEL", "expect": {"code": "OK", "state": "Cancelled", "variables": {"auxActive": {"type": "bool", "value": false}, "bmcActive": {"type": "bool", "value": false}}}},
+    {"kind": "dispatch", "event": "RESET", "expect": {"code": "OK", "state": "Idle"}}
+   ]
+  },
+  {
+   "id": "error-and-reset",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Idle"}},
+    {"kind": "dispatch", "event": "START", "arguments": {"hasAux": false}, "expect": {"code": "OK", "state": "Running.PrimaryOnly"}},
+    {"kind": "dispatch", "event": "ERROR", "expect": {"code": "OK", "state": "Failed"}},
+    {"kind": "dispatch", "event": "RESET", "expect": {"code": "OK", "state": "Idle"}}
+   ]
+  },
+  {
+   "id": "reject-idle",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Idle"}},
+    {"kind": "dispatch", "event": "AUX_DONE", "expect": {"code": "EVENT_UNHANDLED", "state": "Idle"}, "arguments": {"isBmc": true}},
+    {"kind": "dispatch", "event": "AUX_FAILS", "expect": {"code": "EVENT_UNHANDLED", "state": "Idle"}},
+    {"kind": "dispatch", "event": "CANCEL", "expect": {"code": "EVENT_UNHANDLED", "state": "Idle"}},
+    {"kind": "dispatch", "event": "ERROR", "expect": {"code": "EVENT_UNHANDLED", "state": "Idle"}},
+    {"kind": "dispatch", "event": "PHASE1_PROVED", "expect": {"code": "EVENT_UNHANDLED", "state": "Idle"}},
+    {"kind": "dispatch", "event": "PRIMARY_RESULT", "expect": {"code": "EVENT_UNHANDLED", "state": "Idle"}},
+    {"kind": "dispatch", "event": "RESET", "expect": {"code": "EVENT_UNHANDLED", "state": "Idle"}},
+    {"kind": "dispatch", "event": "SPAWN_BMC", "expect": {"code": "EVENT_UNHANDLED", "state": "Idle"}}
+   ]
+  },
+  {
+   "id": "reject-running-primaryonly",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Idle"}},
+    {"kind": "dispatch", "event": "START", "arguments": {"hasAux": false}, "expect": {"code": "OK", "state": "Running.PrimaryOnly"}},
+    {"kind": "dispatch", "event": "AUX_DONE", "expect": {"code": "EVENT_UNHANDLED", "state": "Running.PrimaryOnly"}, "arguments": {"isBmc": true}},
+    {"kind": "dispatch", "event": "AUX_FAILS", "expect": {"code": "EVENT_UNHANDLED", "state": "Running.PrimaryOnly"}},
+    {"kind": "dispatch", "event": "RESET", "expect": {"code": "EVENT_UNHANDLED", "state": "Running.PrimaryOnly"}},
+    {"kind": "dispatch", "event": "SPAWN_BMC", "expect": {"code": "EVENT_UNHANDLED", "state": "Running.PrimaryOnly"}},
+    {"kind": "dispatch", "event": "START", "expect": {"code": "EVENT_UNHANDLED", "state": "Running.PrimaryOnly"}, "arguments": {"hasAux": true}}
+   ]
+  },
+  {
+   "id": "reject-running-parallel",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Idle"}},
+    {"kind": "dispatch", "event": "START", "arguments": {"hasAux": true}, "expect": {"code": "OK", "state": "Running.Parallel", "variables": {"auxActive": {"type": "bool", "value": true}, "bmcActive": {"type": "bool", "value": false}}}},
+    {"kind": "dispatch", "event": "RESET", "expect": {"code": "EVENT_UNHANDLED", "state": "Running.Parallel"}},
+    {"kind": "dispatch", "event": "START", "expect": {"code": "EVENT_UNHANDLED", "state": "Running.Parallel"}, "arguments": {"hasAux": true}}
+   ]
+  },
+  {
+   "id": "reject-running-overflowonly",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Idle"}},
+    {"kind": "dispatch", "event": "START", "arguments": {"hasAux": false}, "expect": {"code": "OK", "state": "Running.PrimaryOnly"}},
+    {"kind": "dispatch", "event": "PHASE1_PROVED", "expect": {"code": "OK", "state": "Running.OverflowOnly"}},
+    {"kind": "dispatch", "event": "AUX_DONE", "expect": {"code": "EVENT_UNHANDLED", "state": "Running.OverflowOnly"}, "arguments": {"isBmc": true}},
+    {"kind": "dispatch", "event": "AUX_FAILS", "expect": {"code": "EVENT_UNHANDLED", "state": "Running.OverflowOnly"}},
+    {"kind": "dispatch", "event": "PHASE1_PROVED", "expect": {"code": "EVENT_UNHANDLED", "state": "Running.OverflowOnly"}},
+    {"kind": "dispatch", "event": "RESET", "expect": {"code": "EVENT_UNHANDLED", "state": "Running.OverflowOnly"}},
+    {"kind": "dispatch", "event": "SPAWN_BMC", "expect": {"code": "EVENT_UNHANDLED", "state": "Running.OverflowOnly"}},
+    {"kind": "dispatch", "event": "START", "expect": {"code": "EVENT_UNHANDLED", "state": "Running.OverflowOnly"}, "arguments": {"hasAux": true}}
+   ]
+  },
+  {
+   "id": "reject-settled",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Idle"}},
+    {"kind": "dispatch", "event": "START", "arguments": {"hasAux": false}, "expect": {"code": "OK", "state": "Running.PrimaryOnly"}},
+    {"kind": "dispatch", "event": "PHASE1_PROVED", "expect": {"code": "OK", "state": "Running.OverflowOnly"}},
+    {"kind": "dispatch", "event": "PRIMARY_RESULT", "expect": {"code": "OK", "state": "Settled", "variables": {"settled": {"type": "bool", "value": true}}}},
+    {"kind": "dispatch", "event": "AUX_DONE", "expect": {"code": "EVENT_UNHANDLED", "state": "Settled"}, "arguments": {"isBmc": true}},
+    {"kind": "dispatch", "event": "AUX_FAILS", "expect": {"code": "EVENT_UNHANDLED", "state": "Settled"}},
+    {"kind": "dispatch", "event": "CANCEL", "expect": {"code": "EVENT_UNHANDLED", "state": "Settled"}},
+    {"kind": "dispatch", "event": "ERROR", "expect": {"code": "EVENT_UNHANDLED", "state": "Settled"}},
+    {"kind": "dispatch", "event": "PHASE1_PROVED", "expect": {"code": "EVENT_UNHANDLED", "state": "Settled"}},
+    {"kind": "dispatch", "event": "PRIMARY_RESULT", "expect": {"code": "EVENT_UNHANDLED", "state": "Settled"}},
+    {"kind": "dispatch", "event": "SPAWN_BMC", "expect": {"code": "EVENT_UNHANDLED", "state": "Settled"}},
+    {"kind": "dispatch", "event": "START", "expect": {"code": "EVENT_UNHANDLED", "state": "Settled"}, "arguments": {"hasAux": true}}
+   ]
+  },
+  {
+   "id": "reject-cancelled",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Idle"}},
+    {"kind": "dispatch", "event": "START", "arguments": {"hasAux": true}, "expect": {"code": "OK", "state": "Running.Parallel"}},
+    {"kind": "dispatch", "event": "CANCEL", "expect": {"code": "OK", "state": "Cancelled", "variables": {"auxActive": {"type": "bool", "value": false}, "bmcActive": {"type": "bool", "value": false}}}},
+    {"kind": "dispatch", "event": "AUX_DONE", "expect": {"code": "EVENT_UNHANDLED", "state": "Cancelled"}, "arguments": {"isBmc": true}},
+    {"kind": "dispatch", "event": "AUX_FAILS", "expect": {"code": "EVENT_UNHANDLED", "state": "Cancelled"}},
+    {"kind": "dispatch", "event": "CANCEL", "expect": {"code": "EVENT_UNHANDLED", "state": "Cancelled"}},
+    {"kind": "dispatch", "event": "ERROR", "expect": {"code": "EVENT_UNHANDLED", "state": "Cancelled"}},
+    {"kind": "dispatch", "event": "PHASE1_PROVED", "expect": {"code": "EVENT_UNHANDLED", "state": "Cancelled"}},
+    {"kind": "dispatch", "event": "PRIMARY_RESULT", "expect": {"code": "EVENT_UNHANDLED", "state": "Cancelled"}},
+    {"kind": "dispatch", "event": "SPAWN_BMC", "expect": {"code": "EVENT_UNHANDLED", "state": "Cancelled"}},
+    {"kind": "dispatch", "event": "START", "expect": {"code": "EVENT_UNHANDLED", "state": "Cancelled"}, "arguments": {"hasAux": true}}
+   ]
+  },
+  {
+   "id": "reject-failed",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Idle"}},
+    {"kind": "dispatch", "event": "START", "arguments": {"hasAux": false}, "expect": {"code": "OK", "state": "Running.PrimaryOnly"}},
+    {"kind": "dispatch", "event": "ERROR", "expect": {"code": "OK", "state": "Failed"}},
+    {"kind": "dispatch", "event": "AUX_DONE", "expect": {"code": "EVENT_UNHANDLED", "state": "Failed"}, "arguments": {"isBmc": true}},
+    {"kind": "dispatch", "event": "AUX_FAILS", "expect": {"code": "EVENT_UNHANDLED", "state": "Failed"}},
+    {"kind": "dispatch", "event": "CANCEL", "expect": {"code": "EVENT_UNHANDLED", "state": "Failed"}},
+    {"kind": "dispatch", "event": "ERROR", "expect": {"code": "EVENT_UNHANDLED", "state": "Failed"}},
+    {"kind": "dispatch", "event": "PHASE1_PROVED", "expect": {"code": "EVENT_UNHANDLED", "state": "Failed"}},
+    {"kind": "dispatch", "event": "PRIMARY_RESULT", "expect": {"code": "EVENT_UNHANDLED", "state": "Failed"}},
+    {"kind": "dispatch", "event": "SPAWN_BMC", "expect": {"code": "EVENT_UNHANDLED", "state": "Failed"}},
+    {"kind": "dispatch", "event": "START", "expect": {"code": "EVENT_UNHANDLED", "state": "Failed"}, "arguments": {"hasAux": true}}
+   ]
+  },
+  {
+   "id": "handle-running-overflowonly-cancel",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Idle"}},
+    {"kind": "dispatch", "event": "START", "arguments": {"hasAux": false}, "expect": {"code": "OK", "state": "Running.PrimaryOnly"}},
+    {"kind": "dispatch", "event": "PHASE1_PROVED", "expect": {"code": "OK", "state": "Running.OverflowOnly"}},
+    {"kind": "dispatch", "event": "CANCEL", "expect": {"code": "OK", "state": "Cancelled"}}
+   ]
+  },
+  {
+   "id": "handle-running-overflowonly-error",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Idle"}},
+    {"kind": "dispatch", "event": "START", "arguments": {"hasAux": false}, "expect": {"code": "OK", "state": "Running.PrimaryOnly"}},
+    {"kind": "dispatch", "event": "PHASE1_PROVED", "expect": {"code": "OK", "state": "Running.OverflowOnly"}},
+    {"kind": "dispatch", "event": "ERROR", "expect": {"code": "OK", "state": "Failed"}}
+   ]
+  },
+  {
+   "id": "handle-running-parallel-error",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Idle"}},
+    {"kind": "dispatch", "event": "START", "arguments": {"hasAux": true}, "expect": {"code": "OK", "state": "Running.Parallel", "variables": {"auxActive": {"type": "bool", "value": true}, "bmcActive": {"type": "bool", "value": false}}}},
+    {"kind": "dispatch", "event": "ERROR", "expect": {"code": "OK", "state": "Failed"}}
+   ]
+  },
+  {
+   "id": "handle-running-parallel-primary_result",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Idle"}},
+    {"kind": "dispatch", "event": "START", "arguments": {"hasAux": true}, "expect": {"code": "OK", "state": "Running.Parallel", "variables": {"auxActive": {"type": "bool", "value": true}, "bmcActive": {"type": "bool", "value": false}}}},
+    {"kind": "dispatch", "event": "PRIMARY_RESULT", "expect": {"code": "OK", "state": "Settled"}}
+   ]
+  },
+  {
+   "id": "handle-running-primaryonly-cancel",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Idle"}},
+    {"kind": "dispatch", "event": "START", "arguments": {"hasAux": false}, "expect": {"code": "OK", "state": "Running.PrimaryOnly"}},
+    {"kind": "dispatch", "event": "CANCEL", "expect": {"code": "OK", "state": "Cancelled"}}
+   ]
+  },
+  {
+   "id": "handle-running-primaryonly-primary_result",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Idle"}},
+    {"kind": "dispatch", "event": "START", "arguments": {"hasAux": false}, "expect": {"code": "OK", "state": "Running.PrimaryOnly"}},
+    {"kind": "dispatch", "event": "PRIMARY_RESULT", "expect": {"code": "OK", "state": "Settled"}}
+   ]
+  }
+ ]
+}

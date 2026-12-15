@@ -1,0 +1,13 @@
+language dpp 1.0;
+model ClampArg {
+  const ZMIN: real = 0.5;
+  const ZMAX: real = 3.0;
+  var zoom: real = 1.0;
+  event SET(z: real);
+  initial On;
+  state On { invariant zoom >= ZMIN AND zoom <= ZMAX; }
+  transition Change from On on SET internal priority normal {
+    guard (min(ZMAX, max(ZMIN, z)) - zoom >= 0.0005 OR zoom - min(ZMAX, max(ZMIN, z)) >= 0.0005);
+    action { zoom = min(ZMAX, max(ZMIN, z)); }
+  }
+}

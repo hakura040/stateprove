@@ -1,0 +1,10 @@
+language dpp 1.0;
+model Doubling {
+  var n: int = 1;
+  event STEP;
+  initial Run;
+  state Run {}
+  state Bad { invariant false; }
+  transition Step from Run on STEP internal priority normal { action { n = n * 2; } }
+  transition Oops from Run on STEP external to Bad priority high { guard n < 1; }
+}

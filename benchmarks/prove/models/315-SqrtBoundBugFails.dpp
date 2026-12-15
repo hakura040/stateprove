@@ -1,0 +1,12 @@
+language dpp 1.0;
+model SqrtBoundBugFails {
+  input x: real = 0.0;
+  var y: real = 0.0;
+  event CALC;
+  initial Active;
+  state Active { invariant y <= 5.0; }
+  transition T_Calc from Active on CALC internal priority normal {
+    guard x >= 0.0 AND x <= 100.0;
+    action { y = sqrt(x); }
+  }
+}

@@ -1,0 +1,110 @@
+{
+ "format": "dpp-test-1",
+ "cases": [
+  {
+   "id": "normal-complete-ignores-late-events",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Idle"}},
+    {"kind": "dispatch", "event": "SPAWN", "expect": {"code": "OK", "state": "Running"}},
+    {"kind": "dispatch", "event": "CLOSE", "expect": {"code": "OK", "state": "Completed", "variables": {"settled": {"type": "bool", "value": true}, "cancelled": {"type": "bool", "value": false}, "timedOut": {"type": "bool", "value": false}}}},
+    {"kind": "dispatch", "event": "TIMEOUT", "expect": {"code": "EVENT_UNHANDLED", "state": "Completed"}}
+   ]
+  },
+  {
+   "id": "timeout-prevents-late-close",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Idle"}},
+    {"kind": "dispatch", "event": "SPAWN", "expect": {"code": "OK", "state": "Running"}},
+    {"kind": "dispatch", "event": "TIMEOUT", "expect": {"code": "OK", "state": "TimedOut", "variables": {"settled": {"type": "bool", "value": true}, "timedOut": {"type": "bool", "value": true}, "cancelled": {"type": "bool", "value": false}}}},
+    {"kind": "dispatch", "event": "CLOSE", "expect": {"code": "EVENT_UNHANDLED", "state": "TimedOut"}}
+   ]
+  },
+  {
+   "id": "cancel-prevents-late-close",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Idle"}},
+    {"kind": "dispatch", "event": "SPAWN", "expect": {"code": "OK", "state": "Running"}},
+    {"kind": "dispatch", "event": "CANCEL", "expect": {"code": "OK", "state": "Cancelled", "variables": {"settled": {"type": "bool", "value": true}, "cancelled": {"type": "bool", "value": true}, "timedOut": {"type": "bool", "value": false}}}},
+    {"kind": "dispatch", "event": "CLOSE", "expect": {"code": "EVENT_UNHANDLED", "state": "Cancelled"}}
+   ]
+  },
+  {
+   "id": "spawn-error-settles-errored",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Idle"}},
+    {"kind": "dispatch", "event": "SPAWN", "expect": {"code": "OK", "state": "Running"}},
+    {"kind": "dispatch", "event": "ERROR", "expect": {"code": "OK", "state": "Errored", "variables": {"settled": {"type": "bool", "value": true}, "cancelled": {"type": "bool", "value": false}, "timedOut": {"type": "bool", "value": false}}}}
+   ]
+  },
+  {
+   "id": "reject-idle",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Idle"}},
+    {"kind": "dispatch", "event": "CANCEL", "expect": {"code": "EVENT_UNHANDLED", "state": "Idle"}},
+    {"kind": "dispatch", "event": "CLOSE", "expect": {"code": "EVENT_UNHANDLED", "state": "Idle"}},
+    {"kind": "dispatch", "event": "ERROR", "expect": {"code": "EVENT_UNHANDLED", "state": "Idle"}},
+    {"kind": "dispatch", "event": "TIMEOUT", "expect": {"code": "EVENT_UNHANDLED", "state": "Idle"}}
+   ]
+  },
+  {
+   "id": "reject-running",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Idle"}},
+    {"kind": "dispatch", "event": "SPAWN", "expect": {"code": "OK", "state": "Running"}},
+    {"kind": "dispatch", "event": "SPAWN", "expect": {"code": "EVENT_UNHANDLED", "state": "Running"}}
+   ]
+  },
+  {
+   "id": "reject-completed",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Idle"}},
+    {"kind": "dispatch", "event": "SPAWN", "expect": {"code": "OK", "state": "Running"}},
+    {"kind": "dispatch", "event": "CLOSE", "expect": {"code": "OK", "state": "Completed", "variables": {"settled": {"type": "bool", "value": true}, "cancelled": {"type": "bool", "value": false}, "timedOut": {"type": "bool", "value": false}}}},
+    {"kind": "dispatch", "event": "CANCEL", "expect": {"code": "EVENT_UNHANDLED", "state": "Completed"}},
+    {"kind": "dispatch", "event": "CLOSE", "expect": {"code": "EVENT_UNHANDLED", "state": "Completed"}},
+    {"kind": "dispatch", "event": "ERROR", "expect": {"code": "EVENT_UNHANDLED", "state": "Completed"}},
+    {"kind": "dispatch", "event": "SPAWN", "expect": {"code": "EVENT_UNHANDLED", "state": "Completed"}},
+    {"kind": "dispatch", "event": "TIMEOUT", "expect": {"code": "EVENT_UNHANDLED", "state": "Completed"}}
+   ]
+  },
+  {
+   "id": "reject-timedout",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Idle"}},
+    {"kind": "dispatch", "event": "SPAWN", "expect": {"code": "OK", "state": "Running"}},
+    {"kind": "dispatch", "event": "TIMEOUT", "expect": {"code": "OK", "state": "TimedOut", "variables": {"settled": {"type": "bool", "value": true}, "timedOut": {"type": "bool", "value": true}, "cancelled": {"type": "bool", "value": false}}}},
+    {"kind": "dispatch", "event": "CANCEL", "expect": {"code": "EVENT_UNHANDLED", "state": "TimedOut"}},
+    {"kind": "dispatch", "event": "CLOSE", "expect": {"code": "EVENT_UNHANDLED", "state": "TimedOut"}},
+    {"kind": "dispatch", "event": "ERROR", "expect": {"code": "EVENT_UNHANDLED", "state": "TimedOut"}},
+    {"kind": "dispatch", "event": "SPAWN", "expect": {"code": "EVENT_UNHANDLED", "state": "TimedOut"}},
+    {"kind": "dispatch", "event": "TIMEOUT", "expect": {"code": "EVENT_UNHANDLED", "state": "TimedOut"}}
+   ]
+  },
+  {
+   "id": "reject-cancelled",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Idle"}},
+    {"kind": "dispatch", "event": "SPAWN", "expect": {"code": "OK", "state": "Running"}},
+    {"kind": "dispatch", "event": "CANCEL", "expect": {"code": "OK", "state": "Cancelled", "variables": {"settled": {"type": "bool", "value": true}, "cancelled": {"type": "bool", "value": true}, "timedOut": {"type": "bool", "value": false}}}},
+    {"kind": "dispatch", "event": "CANCEL", "expect": {"code": "EVENT_UNHANDLED", "state": "Cancelled"}},
+    {"kind": "dispatch", "event": "CLOSE", "expect": {"code": "EVENT_UNHANDLED", "state": "Cancelled"}},
+    {"kind": "dispatch", "event": "ERROR", "expect": {"code": "EVENT_UNHANDLED", "state": "Cancelled"}},
+    {"kind": "dispatch", "event": "SPAWN", "expect": {"code": "EVENT_UNHANDLED", "state": "Cancelled"}},
+    {"kind": "dispatch", "event": "TIMEOUT", "expect": {"code": "EVENT_UNHANDLED", "state": "Cancelled"}}
+   ]
+  },
+  {
+   "id": "reject-errored",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Idle"}},
+    {"kind": "dispatch", "event": "SPAWN", "expect": {"code": "OK", "state": "Running"}},
+    {"kind": "dispatch", "event": "ERROR", "expect": {"code": "OK", "state": "Errored", "variables": {"settled": {"type": "bool", "value": true}, "cancelled": {"type": "bool", "value": false}, "timedOut": {"type": "bool", "value": false}}}},
+    {"kind": "dispatch", "event": "CANCEL", "expect": {"code": "EVENT_UNHANDLED", "state": "Errored"}},
+    {"kind": "dispatch", "event": "CLOSE", "expect": {"code": "EVENT_UNHANDLED", "state": "Errored"}},
+    {"kind": "dispatch", "event": "ERROR", "expect": {"code": "EVENT_UNHANDLED", "state": "Errored"}},
+    {"kind": "dispatch", "event": "SPAWN", "expect": {"code": "EVENT_UNHANDLED", "state": "Errored"}},
+    {"kind": "dispatch", "event": "TIMEOUT", "expect": {"code": "EVENT_UNHANDLED", "state": "Errored"}}
+   ]
+  }
+ ]
+}

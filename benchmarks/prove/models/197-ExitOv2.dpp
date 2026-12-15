@@ -1,0 +1,23 @@
+language dpp 1.0;
+model ExitOv2 {
+  input x: int = 0;
+  var v: int = 0;
+  var w: int = 0;
+  event SET;
+  event GO;
+  event BACK;
+  initial S;
+  state S {
+    exit { v = 5000000000000; }
+  }
+  state T { entry { v = 0; } }
+  transition A from S on SET internal priority normal {
+    guard x >= 0 AND x <= 10;
+    action { v = x; }
+  }
+  transition B from S on GO external to T priority normal {
+    guard v >= 0 AND v <= 10;
+    action { w = v * 1000000; }
+  }
+  transition C from T on BACK external to S priority normal { }
+}

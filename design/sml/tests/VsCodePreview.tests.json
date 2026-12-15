@@ -1,0 +1,140 @@
+{
+ "format": "dpp-test-1",
+ "cases": [
+  {
+   "id": "open-stale-and-current-render-then-dispose",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Closed", "variables": {"panelOpen": {"type": "bool", "value": false}}}},
+    {"kind": "dispatch", "event": "OPEN", "expect": {"code": "OK", "state": "Open.Rendering", "variables": {"panelOpen": {"type": "bool", "value": true}}}},
+    {"kind": "dispatch", "event": "RENDER_DONE", "arguments": {"isCurrent": false}, "expect": {"code": "OK", "state": "Open.Rendering"}},
+    {"kind": "dispatch", "event": "RENDER_DONE", "arguments": {"isCurrent": true}, "expect": {"code": "OK", "state": "Open.Idle"}},
+    {"kind": "dispatch", "event": "OPEN", "expect": {"code": "OK", "state": "Open.Rendering"}},
+    {"kind": "dispatch", "event": "DISPOSE", "expect": {"code": "OK", "state": "Closed", "variables": {"panelOpen": {"type": "bool", "value": false}}}},
+    {"kind": "dispatch", "event": "RENDER_DONE", "arguments": {"isCurrent": true}, "expect": {"code": "EVENT_UNHANDLED", "state": "Closed"}}
+   ]
+  },
+  {
+   "id": "edit-debounce-and-refresh",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Closed"}},
+    {"kind": "dispatch", "event": "OPEN", "expect": {"code": "OK", "state": "Open.Rendering"}},
+    {"kind": "dispatch", "event": "EDIT", "expect": {"code": "OK", "state": "Open.Debouncing"}},
+    {"kind": "dispatch", "event": "DEBOUNCE_FIRE", "expect": {"code": "OK", "state": "Open.Rendering"}},
+    {"kind": "dispatch", "event": "RENDER_DONE", "arguments": {"isCurrent": true}, "expect": {"code": "OK", "state": "Open.Idle"}},
+    {"kind": "dispatch", "event": "REFRESH", "expect": {"code": "OK", "state": "Open.Rendering"}},
+    {"kind": "dispatch", "event": "DISPOSE", "expect": {"code": "OK", "state": "Closed"}}
+   ]
+  },
+  {
+   "id": "reject-closed",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Closed", "variables": {"panelOpen": {"type": "bool", "value": false}}}},
+    {"kind": "dispatch", "event": "DEBOUNCE_FIRE", "expect": {"code": "EVENT_UNHANDLED", "state": "Closed"}},
+    {"kind": "dispatch", "event": "DISPOSE", "expect": {"code": "EVENT_UNHANDLED", "state": "Closed"}},
+    {"kind": "dispatch", "event": "EDIT", "expect": {"code": "EVENT_UNHANDLED", "state": "Closed"}},
+    {"kind": "dispatch", "event": "REFRESH", "expect": {"code": "EVENT_UNHANDLED", "state": "Closed"}},
+    {"kind": "dispatch", "event": "RENDER_DONE", "expect": {"code": "EVENT_UNHANDLED", "state": "Closed"}, "arguments": {"isCurrent": true}}
+   ]
+  },
+  {
+   "id": "reject-open-idle",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Closed", "variables": {"panelOpen": {"type": "bool", "value": false}}}},
+    {"kind": "dispatch", "event": "OPEN", "expect": {"code": "OK", "state": "Open.Rendering", "variables": {"panelOpen": {"type": "bool", "value": true}}}},
+    {"kind": "dispatch", "event": "RENDER_DONE", "arguments": {"isCurrent": false}, "expect": {"code": "OK", "state": "Open.Rendering"}},
+    {"kind": "dispatch", "event": "RENDER_DONE", "arguments": {"isCurrent": true}, "expect": {"code": "OK", "state": "Open.Idle"}},
+    {"kind": "dispatch", "event": "DEBOUNCE_FIRE", "expect": {"code": "EVENT_UNHANDLED", "state": "Open.Idle"}},
+    {"kind": "dispatch", "event": "RENDER_DONE", "expect": {"code": "EVENT_UNHANDLED", "state": "Open.Idle"}, "arguments": {"isCurrent": true}}
+   ]
+  },
+  {
+   "id": "reject-open-debouncing",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Closed"}},
+    {"kind": "dispatch", "event": "OPEN", "expect": {"code": "OK", "state": "Open.Rendering"}},
+    {"kind": "dispatch", "event": "EDIT", "expect": {"code": "OK", "state": "Open.Debouncing"}},
+    {"kind": "dispatch", "event": "RENDER_DONE", "expect": {"code": "EVENT_UNHANDLED", "state": "Open.Debouncing"}, "arguments": {"isCurrent": true}}
+   ]
+  },
+  {
+   "id": "reject-open-rendering",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Closed", "variables": {"panelOpen": {"type": "bool", "value": false}}}},
+    {"kind": "dispatch", "event": "OPEN", "expect": {"code": "OK", "state": "Open.Rendering", "variables": {"panelOpen": {"type": "bool", "value": true}}}},
+    {"kind": "dispatch", "event": "DEBOUNCE_FIRE", "expect": {"code": "EVENT_UNHANDLED", "state": "Open.Rendering"}}
+   ]
+  },
+  {
+   "id": "handle-open-debouncing-dispose",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Closed"}},
+    {"kind": "dispatch", "event": "OPEN", "expect": {"code": "OK", "state": "Open.Rendering"}},
+    {"kind": "dispatch", "event": "EDIT", "expect": {"code": "OK", "state": "Open.Debouncing"}},
+    {"kind": "dispatch", "event": "DISPOSE", "expect": {"code": "OK", "state": "Closed"}}
+   ]
+  },
+  {
+   "id": "handle-open-debouncing-edit",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Closed"}},
+    {"kind": "dispatch", "event": "OPEN", "expect": {"code": "OK", "state": "Open.Rendering"}},
+    {"kind": "dispatch", "event": "EDIT", "expect": {"code": "OK", "state": "Open.Debouncing"}},
+    {"kind": "dispatch", "event": "EDIT", "expect": {"code": "OK", "state": "Open.Debouncing"}}
+   ]
+  },
+  {
+   "id": "handle-open-debouncing-open",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Closed"}},
+    {"kind": "dispatch", "event": "OPEN", "expect": {"code": "OK", "state": "Open.Rendering"}},
+    {"kind": "dispatch", "event": "EDIT", "expect": {"code": "OK", "state": "Open.Debouncing"}},
+    {"kind": "dispatch", "event": "OPEN", "expect": {"code": "OK", "state": "Open.Rendering"}}
+   ]
+  },
+  {
+   "id": "handle-open-debouncing-refresh",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Closed"}},
+    {"kind": "dispatch", "event": "OPEN", "expect": {"code": "OK", "state": "Open.Rendering"}},
+    {"kind": "dispatch", "event": "EDIT", "expect": {"code": "OK", "state": "Open.Debouncing"}},
+    {"kind": "dispatch", "event": "REFRESH", "expect": {"code": "OK", "state": "Open.Rendering"}}
+   ]
+  },
+  {
+   "id": "handle-open-idle-dispose",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Closed", "variables": {"panelOpen": {"type": "bool", "value": false}}}},
+    {"kind": "dispatch", "event": "OPEN", "expect": {"code": "OK", "state": "Open.Rendering", "variables": {"panelOpen": {"type": "bool", "value": true}}}},
+    {"kind": "dispatch", "event": "RENDER_DONE", "arguments": {"isCurrent": false}, "expect": {"code": "OK", "state": "Open.Rendering"}},
+    {"kind": "dispatch", "event": "RENDER_DONE", "arguments": {"isCurrent": true}, "expect": {"code": "OK", "state": "Open.Idle"}},
+    {"kind": "dispatch", "event": "DISPOSE", "expect": {"code": "OK", "state": "Closed"}}
+   ]
+  },
+  {
+   "id": "handle-open-idle-edit",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Closed", "variables": {"panelOpen": {"type": "bool", "value": false}}}},
+    {"kind": "dispatch", "event": "OPEN", "expect": {"code": "OK", "state": "Open.Rendering", "variables": {"panelOpen": {"type": "bool", "value": true}}}},
+    {"kind": "dispatch", "event": "RENDER_DONE", "arguments": {"isCurrent": false}, "expect": {"code": "OK", "state": "Open.Rendering"}},
+    {"kind": "dispatch", "event": "RENDER_DONE", "arguments": {"isCurrent": true}, "expect": {"code": "OK", "state": "Open.Idle"}},
+    {"kind": "dispatch", "event": "EDIT", "expect": {"code": "OK", "state": "Open.Debouncing"}}
+   ]
+  },
+  {
+   "id": "handle-open-rendering-open",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Closed", "variables": {"panelOpen": {"type": "bool", "value": false}}}},
+    {"kind": "dispatch", "event": "OPEN", "expect": {"code": "OK", "state": "Open.Rendering", "variables": {"panelOpen": {"type": "bool", "value": true}}}},
+    {"kind": "dispatch", "event": "OPEN", "expect": {"code": "OK", "state": "Open.Rendering"}}
+   ]
+  },
+  {
+   "id": "handle-open-rendering-refresh",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Closed", "variables": {"panelOpen": {"type": "bool", "value": false}}}},
+    {"kind": "dispatch", "event": "OPEN", "expect": {"code": "OK", "state": "Open.Rendering", "variables": {"panelOpen": {"type": "bool", "value": true}}}},
+    {"kind": "dispatch", "event": "REFRESH", "expect": {"code": "OK", "state": "Open.Rendering"}}
+   ]
+  }
+ ]
+}

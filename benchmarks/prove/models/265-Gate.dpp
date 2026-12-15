@@ -1,0 +1,14 @@
+language dpp 1.0;
+model Gate {
+  const LIMIT: int = 100;
+  var opened: int = 0;
+  var hi: bool = false;
+  event REQ(v: int, w: int);
+  event RESET;
+  initial Closed;
+  state Closed { invariant hi == false; }
+  state Open {}
+  transition Grant from Closed on REQ external to Open priority normal { guard v + w > LIMIT AND opened < 3; action { opened = opened + 1; hi = true; } }
+  transition Deny from Closed on REQ internal priority normal { guard v + w <= LIMIT; }
+  transition Close from Open on RESET external to Closed priority normal { action { hi = false; } }
+}

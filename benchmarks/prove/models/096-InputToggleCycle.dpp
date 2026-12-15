@@ -1,0 +1,17 @@
+language dpp 1.0;
+model InputToggleCycle {
+  input linkOk: bool = true;
+  var recoveries: int = 0;
+  event DROP;
+  event RESTORE;
+  initial Run;
+  state Run { invariant recoveries >= 0; }
+  state Rec { invariant recoveries >= 0; }
+  transition ToRec from Run on DROP external to Rec priority normal {
+    guard NOT linkOk;
+    action { recoveries = recoveries + 1; }
+  }
+  transition ToRun from Rec on RESTORE external to Run priority normal {
+    guard linkOk;
+  }
+}

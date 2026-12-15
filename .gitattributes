@@ -1,0 +1,8 @@
+# Generated files are checked by their bytes (digests, --check); keep LF on every platform (core.autocrlf on Windows).
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.vsix binary
+*.png binary
+*.zip binary
+*.jpg binary

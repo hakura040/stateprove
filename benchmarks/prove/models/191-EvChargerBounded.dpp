@@ -1,0 +1,248 @@
+language dpp 1.0;
+
+model EvChargerBounded {
+  enum FaultCode {
+    None;
+    OverTemp;
+    EmergencyStop;
+    AuthTimeout;
+    PreChargeTimeout;
+  }
+
+  const MAX_TEMP_C: int = 75;
+  const DERATE_TEMP_C: int = 60;
+  const TARGET_VOLTAGE_V: int = 400;
+  const CV_SOC_THRESHOLD: int = 80;
+  const FULL_SOC: int = 100;
+  const MAX_RETRIES: int = 3;
+
+  input tempC: int = 25;
+  input voltageV: int = 0;
+  input socPct: int = 20;
+  input cableConnected: bool = false;
+  input emergencyBtn: bool = false;
+
+  var contactorClosed: bool = false;
+  var targetCurrentA: int = 0;
+  var retryCount: int = 0;
+  var faultCode: FaultCode = FaultCode.None;
+  var lastUserId: int = 0;
+
+  event PLUG_IN;
+  event AUTH_OK(userId: int);
+  event AUTH_FAIL;
+  event PRECHARGE_OK;
+  event TICK;
+  event STOP_REQ;
+  event UNPLUG;
+  event ESTOP;
+  event FAULT_RESET;
+
+  initial Standby;
+
+  state Standby {
+    entry {
+      contactorClosed = false;
+      targetCurrentA = 0;
+      retryCount = 0;
+    }
+    invariant contactorClosed == false AND targetCurrentA == 0;
+  }
+
+  state Session {
+    initial Auth;
+
+    state Auth {
+      timer authTimeout;
+      entry {
+        contactorClosed = false;
+        targetCurrentA = 0;
+        start Session.Auth.authTimeout for 30s;
+      }
+      exit {
+        cancel Session.Auth.authTimeout;
+      }
+      invariant contactorClosed == false AND targetCurrentA == 0;
+    }
+
+    state PreCharge {
+      timer preChargeTimeout;
+      entry {
+        contactorClosed = false;
+        targetCurrentA = 0;
+        start Session.PreCharge.preChargeTimeout for 10s;
+      }
+      exit {
+        cancel Session.PreCharge.preChargeTimeout;
+      }
+      invariant contactorClosed == false AND targetCurrentA == 0;
+    }
+
+    state Charging {
+      initial ConstantCurrent;
+
+      entry {
+        contactorClosed = true;
+      }
+      exit {
+        contactorClosed = false;
+        targetCurrentA = 0;
+      }
+      invariant contactorClosed == true AND targetCurrentA > 0;
+
+      state ConstantCurrent {
+        entry {
+          targetCurrentA = 150;
+        }
+      }
+
+      state ConstantVoltage {
+        entry {
+          targetCurrentA = 40;
+        }
+      }
+    }
+
+    state Stopping {
+      timer stopTimeout;
+      entry {
+        contactorClosed = false;
+        targetCurrentA = 0;
+        start Session.Stopping.stopTimeout for 5s;
+      }
+      exit {
+        cancel Session.Stopping.stopTimeout;
+      }
+      invariant contactorClosed == false AND targetCurrentA == 0;
+    }
+  }
+
+  state Fault {
+    entry {
+      contactorClosed = false;
+      targetCurrentA = 0;
+    }
+    invariant contactorClosed == false AND targetCurrentA == 0;
+  }
+
+  transition T_Estop from * on ESTOP external to Fault priority interrupt {
+    action {
+      faultCode = FaultCode.EmergencyStop;
+    }
+  }
+
+  transition T_OverTempPreCharge from Session.PreCharge on auto external to Fault priority high {
+    guard tempC > MAX_TEMP_C;
+    action {
+      faultCode = FaultCode.OverTemp;
+    }
+  }
+
+  transition T_OverTempCharging from Session.Charging on auto external to Fault priority high {
+    guard tempC > MAX_TEMP_C;
+    action {
+      faultCode = FaultCode.OverTemp;
+    }
+  }
+
+  transition T_PlugIn from Standby on PLUG_IN external to Session.Auth priority normal {
+    guard cableConnected == true AND emergencyBtn == false AND tempC >= -40 AND tempC <= MAX_TEMP_C;
+    action {
+      retryCount = 0;
+    }
+  }
+
+  transition T_AuthOk from Session.Auth on AUTH_OK external to Session.PreCharge priority normal {
+    guard userId >= 1 AND userId <= 1000000 AND cableConnected == true;
+    action {
+      lastUserId = userId;
+      retryCount = 0;
+    }
+  }
+
+  transition T_AuthFailRetry from Session.Auth on AUTH_FAIL external to Session.Auth priority normal {
+    guard retryCount < MAX_RETRIES;
+    action {
+      retryCount = retryCount + 1;
+    }
+  }
+
+  transition T_AuthFailAbort from Session.Auth on AUTH_FAIL external to Standby priority low {
+    guard retryCount >= MAX_RETRIES;
+    action {
+      retryCount = 0;
+    }
+  }
+
+  transition T_AuthTimeoutRetry from Session.Auth on timeout(Session.Auth.authTimeout) external to Session.Auth priority normal {
+    guard retryCount < MAX_RETRIES;
+    action {
+      retryCount = retryCount + 1;
+    }
+  }
+
+  transition T_AuthTimeoutFault from Session.Auth on timeout(Session.Auth.authTimeout) external to Fault priority low {
+    action {
+      faultCode = FaultCode.AuthTimeout;
+    }
+  }
+
+  transition T_AuthCancel from Session.Auth on STOP_REQ external to Session.Stopping priority normal {}
+
+  transition T_AuthUnplug from Session.Auth on UNPLUG external to Standby priority normal {
+    guard cableConnected == false;
+  }
+
+  transition T_PreChargeOk from Session.PreCharge on PRECHARGE_OK external to Session.Charging.ConstantCurrent priority normal {
+    guard voltageV >= TARGET_VOLTAGE_V AND voltageV <= 1000 AND cableConnected == true AND tempC >= -40 AND tempC <= MAX_TEMP_C;
+  }
+
+  transition T_PreChargeTimeout from Session.PreCharge on timeout(Session.PreCharge.preChargeTimeout) external to Fault priority normal {
+    action {
+      faultCode = FaultCode.PreChargeTimeout;
+    }
+  }
+
+  transition T_PreChargeStop from Session.PreCharge on STOP_REQ external to Session.Stopping priority normal {}
+
+  transition T_ToConstantVoltage from Session.Charging.ConstantCurrent on auto external to Session.Charging.ConstantVoltage priority normal {
+    guard socPct >= CV_SOC_THRESHOLD AND socPct < FULL_SOC;
+  }
+
+  transition T_FullChargeCC from Session.Charging.ConstantCurrent on auto external to Session.Stopping priority normal {
+    guard socPct >= FULL_SOC;
+  }
+
+  transition T_FullChargeCV from Session.Charging.ConstantVoltage on auto external to Session.Stopping priority normal {
+    guard socPct >= FULL_SOC;
+  }
+
+  transition T_DerateCurrent from Session.Charging.ConstantCurrent on TICK internal priority normal {
+    guard tempC >= DERATE_TEMP_C AND tempC <= MAX_TEMP_C;
+    action {
+      targetCurrentA = 80;
+    }
+  }
+
+  transition T_NormalCurrent from Session.Charging.ConstantCurrent on TICK internal priority low {
+    guard tempC < DERATE_TEMP_C;
+    action {
+      targetCurrentA = 150;
+    }
+  }
+
+  transition T_ChargingStop from Session.Charging on STOP_REQ external to Session.Stopping priority normal {}
+
+  transition T_StoppingUnplug from Session.Stopping on UNPLUG external to Standby priority normal {
+    guard cableConnected == false;
+  }
+
+  transition T_StoppingTimeout from Session.Stopping on timeout(Session.Stopping.stopTimeout) external to Standby priority normal {}
+
+  transition T_FaultReset from Fault on FAULT_RESET external to Standby priority normal {
+    guard tempC <= MAX_TEMP_C AND emergencyBtn == false AND cableConnected == false;
+    action {
+      faultCode = FaultCode.None;
+    }
+  }
+}

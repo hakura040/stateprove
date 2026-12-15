@@ -1,0 +1,56 @@
+language dpp 1.0;
+// Multi-file CLI exit-code aggregation (requirements/cli-batch.md CLI-BATCH-1).
+model CliBatchRun {
+  var exitCode: int = 0;
+  var hasError: bool = false;
+  var hasFail: bool = false;
+  var hasIncomplete: bool = false;
+
+  event START;
+  event RECORD_PASS;
+  event RECORD_FAIL;
+  event RECORD_INCOMPLETE(strictCi: bool);
+  event RECORD_ERROR;
+  event FINISH;
+
+  initial Idle;
+  state Idle { invariant NOT hasError AND NOT hasFail AND NOT hasIncomplete; }
+  state Collecting {}
+  state Done {
+    invariant (hasError AND exitCode == 2)
+      OR (NOT hasError AND (hasFail OR hasIncomplete) AND exitCode == 1)
+      OR (NOT hasError AND NOT hasFail AND NOT hasIncomplete AND exitCode == 0);
+  }
+
+  transition Start from Idle on START external to Collecting priority normal {}
+  transition RecordPass from Collecting on RECORD_PASS internal priority normal {}
+  transition RecordFail from Collecting on RECORD_FAIL internal priority normal {
+    action { hasFail = true; }
+  }
+  transition RecordIncompleteStrict from Collecting on RECORD_INCOMPLETE internal priority normal {
+    guard strictCi;
+    action { hasIncomplete = true; }
+  }
+  transition RecordIncompleteRelaxed from Collecting on RECORD_INCOMPLETE internal priority normal {
+    guard NOT strictCi;
+  }
+  transition RecordError from Collecting on RECORD_ERROR internal priority normal {
+    action { hasError = true; }
+  }
+  transition FinishError from Collecting on FINISH external to Done priority normal {
+    guard hasError;
+    action { exitCode = 2; }
+  }
+  transition FinishFail from Collecting on FINISH external to Done priority normal {
+    guard NOT hasError AND hasFail;
+    action { exitCode = 1; }
+  }
+  transition FinishIncomplete from Collecting on FINISH external to Done priority normal {
+    guard NOT hasError AND NOT hasFail AND hasIncomplete;
+    action { exitCode = 1; }
+  }
+  transition FinishPass from Collecting on FINISH external to Done priority normal {
+    guard NOT hasError AND NOT hasFail AND NOT hasIncomplete;
+    action { exitCode = 0; }
+  }
+}

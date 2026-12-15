@@ -1,0 +1,16 @@
+language dpp 1.0;
+
+model Retry {
+  const MAX_TRIES: int = 50;
+  var tries: int = 0;
+  event BUSY;
+  event OK;
+  initial Calling;
+  state Calling {}
+  state Done {}
+  state Failed {}
+  transition Again from Calling on BUSY internal priority normal { guard tries < MAX_TRIES - 1; action { tries = tries + 1; } }
+  transition GiveUp from Calling on BUSY external to Failed priority normal { guard tries >= MAX_TRIES - 1; action { tries = tries + 1; } }
+  transition Answered from Calling on OK external to Done priority normal { guard tries < 3; }
+  transition LateAnswer from Calling on OK external to Failed priority normal { guard tries >= 3; }
+}

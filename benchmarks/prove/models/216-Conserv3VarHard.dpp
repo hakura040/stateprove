@@ -1,0 +1,39 @@
+language dpp 1.0;
+
+model Conserv3VarHard {
+  var a: int = 0;
+  var b: int = 0;
+  var c: int = 600;
+
+  event A_UP;
+  event B_UP;
+  event C_UP;
+  event CHECK;
+
+  initial Run;
+
+  state Run {
+    invariant a >= 0 AND b >= 0 AND c >= 0;
+  }
+
+  state Done {
+
+    invariant c <= 100;
+  }
+
+  transition DoA from Run on A_UP internal priority normal {
+    guard c >= 3;
+    action { c = c - 3; a = a + 1; }
+  }
+  transition DoB from Run on B_UP internal priority normal {
+    guard c >= 2;
+    action { c = c - 2; b = b + 1; }
+  }
+  transition DoC from Run on C_UP internal priority normal {
+    guard a >= 1 AND b >= 1;
+    action { a = a - 1; b = b - 1; c = c + 5; }
+  }
+  transition GoDone from Run on CHECK external to Done priority normal {
+    guard a >= 100 AND b >= 100;
+  }
+}

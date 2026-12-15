@@ -1,0 +1,414 @@
+{
+ "schema": "sml-logic-contract/0.1",
+ "model": "VsCodeVerify",
+ "glossary": {
+  "events": {
+   "CANCEL": {
+    "meaning": "VS Code cancellation token triggered",
+    "words": [
+     "cancel"
+    ]
+   },
+   "CLOSE": {
+    "meaning": "Child CLI process closed normally",
+    "words": [
+     "close"
+    ]
+   },
+   "ERROR": {
+    "meaning": "Child process emitted spawn/runtime error",
+    "words": [
+     "error"
+    ]
+   },
+   "SPAWN": {
+    "meaning": "Child CLI process spawned",
+    "words": [
+     "spawn"
+    ]
+   },
+   "TIMEOUT": {
+    "meaning": "Execution timeout elapsed",
+    "words": [
+     "timeout"
+    ]
+   }
+  },
+  "states": {
+   "Cancelled": {
+    "meaning": "Cancellation killed subprocess and resolved cancelled",
+    "words": [
+     "cancelled"
+    ]
+   },
+   "Completed": {
+    "meaning": "Subprocess closed and promise resolved",
+    "words": [
+     "completed"
+    ]
+   },
+   "Errored": {
+    "meaning": "Subprocess error resolved promise",
+    "words": [
+     "errored"
+    ]
+   },
+   "Idle": {
+    "meaning": "Subprocess not yet started",
+    "words": [
+     "idle"
+    ]
+   },
+   "Running": {
+    "meaning": "Subprocess running; awaiting single settlement",
+    "words": [
+     "running"
+    ]
+   },
+   "TimedOut": {
+    "meaning": "Timeout killed subprocess and resolved with timeout error",
+    "words": [
+     "timed out"
+    ]
+   }
+  },
+  "values": {
+   "cancelled": {
+    "meaning": "Run terminated via VS Code cancellation token",
+    "words": [
+     "cancelled"
+    ]
+   },
+   "settled": {
+    "meaning": "Promise has been resolved exactly once",
+    "words": [
+     "settled"
+    ]
+   },
+   "timedOut": {
+    "meaning": "Run terminated via timeout timer",
+    "words": [
+     "timed out"
+    ]
+   }
+  }
+ },
+ "basis": {
+  "path": "requirements/vscode.md",
+  "reference": "VSCODE-VERIFY-1"
+ },
+ "contracts": [
+  {
+   "id": "vscodeverify.cancel",
+   "binding": {
+    "kind": "transition",
+    "transition": "Cancel"
+   },
+   "summary": "Kill child and resolve as cancelled",
+   "preconditions": [
+    "Running"
+   ],
+   "postconditions": [
+    "Cancelled",
+    "settled and cancelled true"
+   ],
+   "onFailure": "Late close ignored",
+   "basis": {
+    "path": "requirements/vscode.md",
+    "reference": "VSCODE-VERIFY-1"
+   },
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "ce37740e52641a00873e55216ecba4ba80486424876b81eb65e96271f94beeee",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Running"
+      ]
+     },
+     "target": [
+      "Cancelled"
+     ],
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "CANCEL"
+     },
+     "transitionKind": "external",
+     "priority": "normal",
+     "guardDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "actionDigest": "23056ad108790a2ef682789e04c36fe14bfac8a270c23796297bf4700dec4280",
+     "behaviorDigest": "a9d557cc2e3203e4514565b346d10c451f5c2718ad8e3d8749ac92c53c8722fc"
+    }
+   }
+  },
+  {
+   "id": "vscodeverify.complete",
+   "binding": {
+    "kind": "transition",
+    "transition": "Complete"
+   },
+   "summary": "Resolve with child exit code and output",
+   "preconditions": [
+    "Running"
+   ],
+   "postconditions": [
+    "Completed",
+    "settled is true"
+   ],
+   "onFailure": "Late callbacks ignored",
+   "basis": {
+    "path": "requirements/vscode.md",
+    "reference": "VSCODE-VERIFY-1"
+   },
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "ce37740e52641a00873e55216ecba4ba80486424876b81eb65e96271f94beeee",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Running"
+      ]
+     },
+     "target": [
+      "Completed"
+     ],
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "CLOSE"
+     },
+     "transitionKind": "external",
+     "priority": "normal",
+     "guardDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "actionDigest": "a44622c26254b731b4eddcbf0a6df3efaba6bdd3cd806971a406aba317c451c4",
+     "behaviorDigest": "ad8f7abc5f0c9092af7fac911a0b2184c58727cc9e9affb921385215ec491e99"
+    }
+   }
+  },
+  {
+   "id": "vscodeverify.fail",
+   "binding": {
+    "kind": "transition",
+    "transition": "Fail"
+   },
+   "summary": "Resolve with child spawn/runtime error",
+   "preconditions": [
+    "Running"
+   ],
+   "postconditions": [
+    "Errored",
+    "settled is true"
+   ],
+   "onFailure": "Late callbacks ignored",
+   "basis": {
+    "path": "requirements/vscode.md",
+    "reference": "VSCODE-VERIFY-1"
+   },
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "ce37740e52641a00873e55216ecba4ba80486424876b81eb65e96271f94beeee",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Running"
+      ]
+     },
+     "target": [
+      "Errored"
+     ],
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "ERROR"
+     },
+     "transitionKind": "external",
+     "priority": "normal",
+     "guardDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "actionDigest": "a44622c26254b731b4eddcbf0a6df3efaba6bdd3cd806971a406aba317c451c4",
+     "behaviorDigest": "d5957ca2389276fa20f1fb5c2ae9086aad5d6772229377b7f61dbc9df2c7abb5"
+    }
+   }
+  },
+  {
+   "id": "vscodeverify.spawn",
+   "binding": {
+    "kind": "transition",
+    "transition": "Spawn"
+   },
+   "summary": "Move from Idle to Running after spawning CLI",
+   "preconditions": [
+    "Idle"
+   ],
+   "postconditions": [
+    "Running"
+   ],
+   "onFailure": "Starts timeout and cancel listeners",
+   "basis": {
+    "path": "requirements/vscode.md",
+    "reference": "VSCODE-VERIFY-1"
+   },
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "ce37740e52641a00873e55216ecba4ba80486424876b81eb65e96271f94beeee",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Idle"
+      ]
+     },
+     "target": [
+      "Running"
+     ],
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "SPAWN"
+     },
+     "transitionKind": "external",
+     "priority": "normal",
+     "guardDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "actionDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "behaviorDigest": "498056b7ca3a06b341d20f778e99add6d1b508d3ba481be7e1e08dd19e25f5a3"
+    }
+   }
+  },
+  {
+   "id": "vscodeverify.timeout",
+   "binding": {
+    "kind": "transition",
+    "transition": "Timeout"
+   },
+   "summary": "Kill child and resolve with timeout error",
+   "preconditions": [
+    "Running"
+   ],
+   "postconditions": [
+    "TimedOut",
+    "settled and timedOut true"
+   ],
+   "onFailure": "Late close ignored",
+   "basis": {
+    "path": "requirements/vscode.md",
+    "reference": "VSCODE-VERIFY-1"
+   },
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "ce37740e52641a00873e55216ecba4ba80486424876b81eb65e96271f94beeee",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Running"
+      ]
+     },
+     "target": [
+      "TimedOut"
+     ],
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "TIMEOUT"
+     },
+     "transitionKind": "external",
+     "priority": "normal",
+     "guardDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "actionDigest": "96af459f31cb7f89aeed658eddf6251bf39d9c6171c2e45b280d05a4629135e8",
+     "behaviorDigest": "d6fe213a8fa72cdb3379f709f265f6bc4b1b45f39632f8ea9562206dafca9532"
+    }
+   }
+  }
+ ],
+ "rejects": [
+  {
+   "id": "reject.idle",
+   "state": "Idle",
+   "triggers": [
+    "CANCEL",
+    "CLOSE",
+    "ERROR",
+    "TIMEOUT"
+   ],
+   "reason": "No child has spawned. Its completion, timeout or cancellation cannot settle this request.",
+   "basis": {
+    "path": "requirements/vscode.md",
+    "reference": "VSCODE-VERIFY-1"
+   }
+  },
+  {
+   "id": "reject.running",
+   "state": "Running",
+   "triggers": [
+    "SPAWN"
+   ],
+   "reason": "The first completion owns settlement. Ignore competing callbacks and use a fresh instance for the next request.",
+   "basis": {
+    "path": "requirements/vscode.md",
+    "reference": "VSCODE-VERIFY-1"
+   }
+  },
+  {
+   "id": "reject.completed",
+   "state": "Completed",
+   "triggers": [
+    "CANCEL",
+    "CLOSE",
+    "ERROR",
+    "SPAWN",
+    "TIMEOUT"
+   ],
+   "reason": "The first completion owns settlement. Ignore competing callbacks and use a fresh instance for the next request.",
+   "basis": {
+    "path": "requirements/vscode.md",
+    "reference": "VSCODE-VERIFY-1"
+   }
+  },
+  {
+   "id": "reject.timedout",
+   "state": "TimedOut",
+   "triggers": [
+    "CANCEL",
+    "CLOSE",
+    "ERROR",
+    "SPAWN",
+    "TIMEOUT"
+   ],
+   "reason": "The first completion owns settlement. Ignore competing callbacks and use a fresh instance for the next request.",
+   "basis": {
+    "path": "requirements/vscode.md",
+    "reference": "VSCODE-VERIFY-1"
+   }
+  },
+  {
+   "id": "reject.cancelled",
+   "state": "Cancelled",
+   "triggers": [
+    "CANCEL",
+    "CLOSE",
+    "ERROR",
+    "SPAWN",
+    "TIMEOUT"
+   ],
+   "reason": "The first completion owns settlement. Ignore competing callbacks and use a fresh instance for the next request.",
+   "basis": {
+    "path": "requirements/vscode.md",
+    "reference": "VSCODE-VERIFY-1"
+   }
+  },
+  {
+   "id": "reject.errored",
+   "state": "Errored",
+   "triggers": [
+    "CANCEL",
+    "CLOSE",
+    "ERROR",
+    "SPAWN",
+    "TIMEOUT"
+   ],
+   "reason": "The first completion owns settlement. Ignore competing callbacks and use a fresh instance for the next request.",
+   "basis": {
+    "path": "requirements/vscode.md",
+    "reference": "VSCODE-VERIFY-1"
+   }
+  }
+ ]
+}

@@ -1,0 +1,7 @@
+{
+  "events": [{ "type": "ACCEPT" }],
+  "timeStepMs": 50,
+  "target": "complete",
+  "checkTermination": true,
+  "replayOnActor": true
+}

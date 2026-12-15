@@ -1,0 +1,75 @@
+// Practical AI Workflow Example: Human-in-the-Loop Tool Approval Gate
+// Proves that privileged tool execution can ONLY occur when human approval is granted
+// and never runs after denial or timeout.
+language dpp 1.0;
+
+model AIAgentApproval {
+  input requiresApproval: bool = true;
+  var neededApproval: bool = true;
+  var approved: bool = false;
+  var executed: bool = false;
+  const ApprovalWindow: duration = 30s;
+
+  event PROPOSE_TOOL;
+  event HUMAN_APPROVE;
+  event HUMAN_DENY;
+  event FINISH;
+  event RESET;
+
+  initial Agent;
+  state Agent {
+    initial Planning;
+
+    state Planning {
+      entry {
+        neededApproval = true;
+        approved = false;
+        executed = false;
+      }
+      invariant NOT approved AND NOT executed;
+    }
+
+    state AwaitingHuman {
+      timer approvalTimer;
+      entry { start Agent.AwaitingHuman.approvalTimer for ApprovalWindow; }
+      exit { cancel Agent.AwaitingHuman.approvalTimer; }
+      invariant neededApproval AND NOT approved AND NOT executed;
+    }
+
+    state Executing {
+      entry { executed = true; }
+      invariant executed AND (NOT neededApproval OR approved);
+    }
+
+    state Denied {
+      invariant NOT approved AND NOT executed;
+    }
+
+    state Completed {
+      invariant executed AND (NOT neededApproval OR approved);
+    }
+  }
+
+  transition AskHuman from Agent.Planning on PROPOSE_TOOL external to Agent.AwaitingHuman priority high {
+    guard requiresApproval;
+    action { neededApproval = true; }
+  }
+
+  transition RunSafeTool from Agent.Planning on PROPOSE_TOOL external to Agent.Executing priority normal {
+    guard NOT requiresApproval;
+    action { neededApproval = false; }
+  }
+
+  transition HumanApproved from Agent.AwaitingHuman on HUMAN_APPROVE external to Agent.Executing priority high {
+    action { approved = true; }
+  }
+
+  transition HumanDenied from Agent.AwaitingHuman on HUMAN_DENY external to Agent.Denied priority interrupt { }
+
+  transition ApprovalExpired from Agent.AwaitingHuman on timeout(Agent.AwaitingHuman.approvalTimer) external to Agent.Denied priority interrupt { }
+
+  transition ToolFinished from Agent.Executing on FINISH external to Agent.Completed priority normal { }
+
+  transition ResetFromDone from Agent.Completed on RESET external to Agent.Planning priority normal { }
+  transition ResetFromDenied from Agent.Denied on RESET external to Agent.Planning priority normal { }
+}

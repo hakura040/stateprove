@@ -1,0 +1,19 @@
+{
+ "schema": "sml-io-manifest/2",
+ "model": "VsCodePreview",
+ "completenessClaim": "NONE",
+ "entries": [
+  {
+   "ioId": "vscodepreview.out.panelOpen",
+   "kind": "OUTPUT_SIGNAL",
+   "name": "panelOpen",
+   "bindings": [
+    {
+     "actionRef": "var:panelOpen"
+    }
+   ],
+   "provenance": "MODEL_DERIVED",
+   "notes": "editors/vscode-stateprove/vscode-preview.cjs — Distinguishes a live preview from a disposed panel."
+  }
+ ]
+}

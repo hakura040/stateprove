@@ -1,0 +1,15 @@
+language dpp 1.0;
+model Acc {
+  var x: real = 0.0;
+  var mode: int = 0;
+  event INC; event TOGGLE; event RESET;
+  initial Run;
+  state Run {}
+  state Done {}
+  transition TInc from Run on INC internal priority normal { guard x < 1.0; action { x = x + 0.1; } }
+  transition TIncHi from Run on INC internal priority normal { guard x >= 1.0 AND mode == 0; action { x = x + 0.1; } }
+  transition TFinish from Run on INC external to Done priority normal { guard x >= 1.0 AND mode == 1; action { x = x + 0.1; } }
+  transition TTog0 from Run on TOGGLE internal priority normal { guard mode == 0; action { mode = 1; } }
+  transition TTog1 from Run on TOGGLE internal priority normal { guard mode == 1; action { mode = 0; } }
+  transition TReset from Done on RESET external to Run priority normal { guard true; action { x = 0.0; mode = 0; } }
+}

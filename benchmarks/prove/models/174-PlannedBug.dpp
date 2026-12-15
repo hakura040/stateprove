@@ -1,0 +1,38 @@
+language dpp 1.0;
+
+model PlannedBug {
+  const MAX_ROUNDS: int = 3;
+  var roundNo: int = 0;
+  var items: int = 0;
+  var unresolved: int = 0;
+  event PLANNED(n: int);
+  event ASSESSED(open: int);
+  event CANCEL;
+  initial Working;
+  state Working {
+    invariant roundNo <= MAX_ROUNDS AND unresolved <= items;
+    initial Planning;
+    state Planning {}
+    state Assessing { invariant roundNo >= 1; }
+    state Complete {}
+    state Short {}
+  }
+  state Stopped {}
+  transition Plan from Working.Planning on PLANNED external to Working.Assessing priority normal {
+    guard n >= 1;
+    action { items = n; unresolved = n; roundNo = 1; }
+  }
+  transition AllResolved from Working.Assessing on ASSESSED external to Working.Complete priority high {
+    guard open == 0;
+    action { unresolved = 0; }
+  }
+  transition OutOfRounds from Working.Assessing on ASSESSED external to Working.Short priority normal {
+    guard open > 0 AND open <= items AND roundNo >= MAX_ROUNDS;
+    action { unresolved = open; }
+  }
+  transition NextRound from Working.Assessing on ASSESSED external to Working.Assessing priority low {
+    guard open > 0 AND roundNo < MAX_ROUNDS;
+    action { unresolved = open; roundNo = roundNo + 1; }
+  }
+  transition Cancel from Working on CANCEL external to Stopped priority interrupt {}
+}

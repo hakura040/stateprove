@@ -1,0 +1,297 @@
+language dpp 1.0;
+
+model ReliableSessionProtocol {
+  enum LastError {
+    None;
+    HandshakeTimeout;
+    AckTimeout;
+    HeartbeatLost;
+    PeerReset;
+    LinkDown;
+    CloseTimeout;
+  }
+
+  input linkUp: bool = true;
+
+  var txSeq: int = 0;
+  var expectedRxSeq: int = 0;
+  var inFlightSeq: int = 0;
+  var retryCount: int = 0;
+  var missedHeartbeats: int = 0;
+  var lastError: LastError = LastError.None;
+
+  const SeqMod: int = 4;
+  const MaxRetries: int = 3;
+  const MaxMissedHeartbeats: int = 2;
+  const MaxPayloadBytes: int = 1024;
+  const SynTimeout: duration = 2s;
+  const AckTimeout: duration = 1s;
+  const KeepaliveInterval: duration = 5s;
+  const PongTimeout: duration = 2s;
+  const CloseTimeout: duration = 2s;
+  const TimeWaitDuration: duration = 4s;
+
+  event CONNECT;
+  event SYN_ACK;
+  event SEND(payloadBytes: int);
+  event ACK(ackSeq: int);
+  event RECV_DATA(seq: int, crcOk: bool);
+  event PONG;
+  event CLOSE;
+  event FIN;
+  event FIN_ACK;
+  event RESET;
+  event RECOVER;
+
+  initial Disconnected;
+
+  state Disconnected {
+    entry {
+      retryCount = 0;
+      missedHeartbeats = 0;
+    }
+    invariant retryCount == 0 AND missedHeartbeats == 0;
+  }
+
+  state Connecting {
+    timer synTimer;
+    entry {
+      start Connecting.synTimer for SynTimeout;
+    }
+    exit {
+      cancel Connecting.synTimer;
+    }
+    invariant linkUp == true AND retryCount >= 0 AND retryCount <= MaxRetries;
+  }
+
+  state Connected {
+    invariant linkUp == true
+      AND txSeq >= 0 AND txSeq < SeqMod
+      AND expectedRxSeq >= 0 AND expectedRxSeq < SeqMod
+      AND inFlightSeq >= 0 AND inFlightSeq < SeqMod
+      AND retryCount >= 0 AND retryCount <= MaxRetries
+      AND missedHeartbeats >= 0 AND missedHeartbeats <= MaxMissedHeartbeats;
+
+    initial Idle;
+
+    state Idle {
+      timer keepaliveTimer;
+      entry {
+        retryCount = 0;
+        start Connected.Idle.keepaliveTimer for KeepaliveInterval;
+      }
+      exit {
+        cancel Connected.Idle.keepaliveTimer;
+      }
+    }
+
+    state AwaitAck {
+      timer ackTimer;
+      entry {
+        start Connected.AwaitAck.ackTimer for AckTimeout;
+      }
+      exit {
+        cancel Connected.AwaitAck.ackTimer;
+      }
+    }
+
+    state AwaitPong {
+      timer pongTimer;
+      entry {
+        start Connected.AwaitPong.pongTimer for PongTimeout;
+      }
+      exit {
+        cancel Connected.AwaitPong.pongTimer;
+      }
+    }
+  }
+
+  state Closing {
+    initial FinWait;
+
+    state FinWait {
+      timer closeTimer;
+      entry {
+        start Closing.FinWait.closeTimer for CloseTimeout;
+      }
+      exit {
+        cancel Closing.FinWait.closeTimer;
+      }
+    }
+
+    state TimeWait {
+      timer timeWaitTimer;
+      entry {
+        start Closing.TimeWait.timeWaitTimer for TimeWaitDuration;
+      }
+      exit {
+        cancel Closing.TimeWait.timeWaitTimer;
+      }
+    }
+  }
+
+  state Fault {
+    entry {
+      retryCount = 0;
+      missedHeartbeats = 0;
+    }
+    invariant lastError != LastError.None;
+  }
+
+  transition StartConnect from Disconnected on CONNECT external to Connecting priority normal {
+    guard linkUp;
+    action {
+      lastError = LastError.None;
+      txSeq = 0;
+      expectedRxSeq = 0;
+      inFlightSeq = 0;
+      retryCount = 0;
+      missedHeartbeats = 0;
+    }
+  }
+
+  transition HandshakeComplete from Connecting on SYN_ACK external to Connected.Idle priority normal {
+    action {
+      retryCount = 0;
+      missedHeartbeats = 0;
+    }
+  }
+
+  transition SynRetry from Connecting on timeout(Connecting.synTimer) external to Connecting priority high {
+    guard retryCount < MaxRetries;
+    action {
+      retryCount = retryCount + 1;
+    }
+  }
+
+  transition SynGiveUp from Connecting on timeout(Connecting.synTimer) external to Fault priority normal {
+    action {
+      lastError = LastError.HandshakeTimeout;
+    }
+  }
+
+  transition ConnectingLinkDrop from Connecting on auto external to Fault priority interrupt {
+    guard NOT linkUp;
+    action {
+      lastError = LastError.LinkDown;
+    }
+  }
+
+  transition ConnectingReset from Connecting on RESET external to Fault priority high {
+    action {
+      lastError = LastError.PeerReset;
+    }
+  }
+
+  transition ConnectingAbortClose from Connecting on CLOSE external to Disconnected priority normal {}
+
+  transition SendFrame from Connected.Idle on SEND external to Connected.AwaitAck priority normal {
+    guard payloadBytes > 0 AND payloadBytes <= MaxPayloadBytes;
+    action {
+      inFlightSeq = txSeq;
+      retryCount = 0;
+      missedHeartbeats = 0;
+    }
+  }
+
+  transition AckValid from Connected.AwaitAck on ACK external to Connected.Idle priority normal {
+    guard ackSeq == inFlightSeq;
+    action {
+      txSeq = (txSeq + 1) % SeqMod;
+      retryCount = 0;
+      missedHeartbeats = 0;
+    }
+  }
+
+  transition AckDuplicateOrStale from Connected.AwaitAck on ACK internal priority low {
+    guard ackSeq != inFlightSeq;
+  }
+
+  transition DataRetransmit from Connected.AwaitAck on timeout(Connected.AwaitAck.ackTimer) external to Connected.AwaitAck priority high {
+    guard retryCount < MaxRetries;
+    action {
+      retryCount = retryCount + 1;
+    }
+  }
+
+  transition DataAckGiveUp from Connected.AwaitAck on timeout(Connected.AwaitAck.ackTimer) external to Fault priority normal {
+    action {
+      lastError = LastError.AckTimeout;
+    }
+  }
+
+  transition RecvInOrder from Connected on RECV_DATA internal priority normal {
+    guard crcOk AND seq == expectedRxSeq;
+    action {
+      expectedRxSeq = (expectedRxSeq + 1) % SeqMod;
+      missedHeartbeats = 0;
+    }
+  }
+
+  transition RecvDuplicateOrCorrupt from Connected on RECV_DATA internal priority low {
+    guard (NOT crcOk) OR seq != expectedRxSeq;
+  }
+
+  transition SendPing from Connected.Idle on timeout(Connected.Idle.keepaliveTimer) external to Connected.AwaitPong priority normal {}
+
+  transition PongReceived from Connected.AwaitPong on PONG external to Connected.Idle priority normal {
+    action {
+      missedHeartbeats = 0;
+    }
+  }
+
+  transition PongRetry from Connected.AwaitPong on timeout(Connected.AwaitPong.pongTimer) external to Connected.AwaitPong priority high {
+    guard missedHeartbeats + 1 < MaxMissedHeartbeats;
+    action {
+      missedHeartbeats = missedHeartbeats + 1;
+    }
+  }
+
+  transition HeartbeatGiveUp from Connected.AwaitPong on timeout(Connected.AwaitPong.pongTimer) external to Fault priority normal {
+    action {
+      lastError = LastError.HeartbeatLost;
+    }
+  }
+
+  transition ConnectedLinkDrop from Connected on auto external to Fault priority interrupt {
+    guard NOT linkUp;
+    action {
+      lastError = LastError.LinkDown;
+    }
+  }
+
+  transition ConnectedReset from Connected on RESET external to Fault priority high {
+    action {
+      lastError = LastError.PeerReset;
+    }
+  }
+
+  transition ActiveClose from Connected on CLOSE external to Closing.FinWait priority normal {}
+
+  transition PassiveClose from Connected on FIN external to Closing.TimeWait priority normal {}
+
+  transition FinAckReceived from Closing.FinWait on FIN_ACK external to Closing.TimeWait priority normal {}
+
+  transition SimultaneousClose from Closing.FinWait on FIN external to Closing.TimeWait priority normal {}
+
+  transition CloseTimedOut from Closing.FinWait on timeout(Closing.FinWait.closeTimer) external to Fault priority normal {
+    action {
+      lastError = LastError.CloseTimeout;
+    }
+  }
+
+  transition ClosingReset from Closing on RESET external to Disconnected priority high {
+    action {
+      lastError = LastError.PeerReset;
+    }
+  }
+
+  transition TimeWaitExpired from Closing.TimeWait on timeout(Closing.TimeWait.timeWaitTimer) external to Disconnected priority normal {}
+
+  transition RecoverFromFault from Fault on RECOVER external to Disconnected priority normal {
+    guard linkUp;
+    action {
+      lastError = LastError.None;
+    }
+  }
+}

@@ -1,0 +1,21 @@
+language dpp 1.0;
+model CallLimitTwo {
+  input limit: duration = 30ms;
+  var calls: int = 0;
+  event CALL;
+  event REPLY;
+  initial Idle;
+  state Idle {
+    timer tick;
+    entry { start Idle.tick for 5ms; }
+  }
+  transition Tick from Idle on timeout(Idle.tick) external to Idle priority normal {}
+  state Busy {
+    timer deadline;
+    entry { start Busy.deadline for limit; }
+    invariant calls >= 0;
+  }
+  transition Call from Idle on CALL external to Busy priority normal { action { calls = 1; } }
+  transition Reply from Busy on REPLY external to Idle priority normal { action { calls = 0; } }
+  transition Hung from Busy on timeout(Busy.deadline) external to Idle priority normal { action { calls = 0; } }
+}

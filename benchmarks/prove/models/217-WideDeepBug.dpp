@@ -1,0 +1,37 @@
+language dpp 1.0;
+
+model WideDeepBug {
+  var steps: int = 0;
+  var m1: int = 0;
+  var m2: int = 0;
+  var m3: int = 0;
+  var m4: int = 0;
+  var tripped: bool = false;
+
+  event STEP;
+  event N1;
+  event N2;
+  event N3;
+  event N4;
+  event FIRE;
+
+  initial Run;
+
+  state Run {
+    invariant NOT tripped AND steps >= 0 AND steps <= 30;
+  }
+
+  transition DoStep from Run on STEP internal priority normal {
+    guard steps < 30;
+    action { steps = steps + 1; }
+  }
+  transition Noise1 from Run on N1 internal priority normal { action { m1 = (m1 + 1) % 8; } }
+  transition Noise2 from Run on N2 internal priority normal { action { m2 = (m2 + 1) % 8; } }
+  transition Noise3 from Run on N3 internal priority normal { action { m3 = (m3 + 1) % 8; } }
+  transition Noise4 from Run on N4 internal priority normal { action { m4 = (m4 + 1) % 8; } }
+
+  transition TriggerBug from Run on FIRE internal priority normal {
+    guard steps >= 25;
+    action { tripped = true; }
+  }
+}

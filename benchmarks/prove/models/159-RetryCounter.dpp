@@ -1,0 +1,27 @@
+language dpp 1.0;
+model RetryCounter {
+  const MAX: int = 5;
+  var tries: int = 0;
+  event TRY(ok: bool);
+  event RESET;
+  initial Active;
+  state Active {
+    invariant tries >= 0;
+  }
+  state Failed {}
+  transition Succeed from Active on TRY internal priority normal {
+    guard ok == true;
+    action { tries = 0; }
+  }
+  transition Retry from Active on TRY internal priority normal {
+    guard ok == false AND tries + 1 < MAX;
+    action { tries = tries + 1; }
+  }
+  transition GiveUp from Active on TRY external to Failed priority normal {
+    guard ok == false AND tries + 1 >= MAX;
+    action { tries = MAX; }
+  }
+  transition DoReset from Failed on RESET external to Active priority normal {
+    action { tries = 0; }
+  }
+}

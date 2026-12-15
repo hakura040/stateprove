@@ -1,0 +1,11 @@
+language dpp 1.0;
+model Linear2x {
+  var x: int = 0;
+  var y: int = 0;
+  var z: int = 0;
+  event TICK;
+  event MOVE;
+  initial A;
+  state A { invariant y == x + x; }
+  transition T from A on TICK external to A priority normal { action { x = x + 1; y = y + 2; } }
+}

@@ -1,0 +1,48 @@
+{
+  "name": "@stateprove/cli",
+  "version": "0.1.0",
+  "license": "MIT OR Apache-2.0",
+  "description": "CLI, CI output (JSON/SARIF/CHC/SMT2/Lean), and MCP server for Stateprove",
+  "main": "./src/cli.cjs",
+  "bin": {
+    "stateprove": "./bin/stateprove.cjs"
+  },
+  "dependencies": {
+    "@stateprove/core": "0.1.0",
+    "@stateprove/dpp": "0.1.0",
+    "@stateprove/xstate": "0.1.0",
+    "typescript": "^5.9.3"
+  },
+  "author": "Stateprove Contributors",
+  "homepage": "https://github.com/hakura040/stateprove#readme",
+  "bugs": {
+    "url": "https://github.com/hakura040/stateprove/issues"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hakura040/stateprove.git",
+    "directory": "packages/cli"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "README.md",
+    "LICENSE-MIT",
+    "LICENSE-APACHE"
+  ],
+  "keywords": [
+    "stateprove",
+    "formal-verification",
+    "cli",
+    "sarif",
+    "mcp",
+    "xstate",
+    "lean4"
+  ]
+}

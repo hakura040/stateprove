@@ -1,0 +1,17 @@
+language dpp 1.0;
+
+
+model Keep {
+  var level: int = 0;
+  var feed: int = 1;
+  var log: int = 0;
+  var count: int = 0;
+  event UP;
+  event DOWN;
+  initial Low;
+  state Low { invariant level >= 0 AND level <= 2; }
+  state High { invariant level >= 3 AND level <= 5; }
+  transition Up from Low on UP internal priority normal { guard level < 2; action { level = level + feed; log = log + level; count = count + 1; } }
+  transition Go from Low on UP external to High priority high { guard level == 2; action { level = 3; count = count + 1; } }
+  transition Down from High on DOWN external to Low priority normal { action { level = 0; log = 0; } }
+}

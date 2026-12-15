@@ -1,0 +1,46 @@
+language dpp 1.0;
+model Shapes {
+  const MaxProbe: int = 40;
+  const MaxSync: int = 60;
+  const Credit: int = 50;
+  var tries: int = 0;
+  var credits: int = 0;
+  var backoff: int = 0;
+  var armed: bool = false;
+  event GO;
+  event OK;
+  initial Idle;
+  state Idle { }
+  state Probe {
+    invariant tries >= 0 AND tries <= MaxProbe;
+    timer t;
+    entry { start Probe.t for 10ms; }
+  }
+  state Sync {
+    invariant tries >= 0 AND tries <= MaxSync;
+    timer t;
+    entry { start Sync.t for 20ms; }
+  }
+  state Drain {
+    invariant credits >= 0 AND credits <= Credit;
+    timer t;
+    entry { start Drain.t for 5ms; }
+  }
+  state Back {
+    invariant backoff >= 0 AND backoff <= 81;
+    timer t;
+    entry { start Back.t for 5ms; }
+  }
+  state Done { }
+  transition Go from Idle on GO external to Probe priority normal { action { tries = 0; armed = true; } }
+  transition ProbeAgain from Probe on timeout(Probe.t) external to Probe priority high { guard tries < MaxProbe AND armed; action { tries = tries + 1; } }
+  transition ProbeOut from Probe on timeout(Probe.t) external to Sync priority normal { action { tries = 0; } }
+  transition SyncAgain from Sync on timeout(Sync.t) internal priority high { guard MaxSync > tries; action { tries = 1 + tries; start Sync.t for 20ms; } }
+  transition SyncOut from Sync on timeout(Sync.t) external to Drain priority normal { action { credits = Credit; } }
+  transition DrainOne from Drain on timeout(Drain.t) external to Drain priority high { guard credits > 0; action { credits = credits - 1; } }
+  transition DrainOut from Drain on timeout(Drain.t) external to Back priority normal { action { backoff = 0; } }
+  transition BackStep from Back on timeout(Back.t) external to Back priority high { guard backoff <= 79; action { backoff = backoff + 2; } }
+  transition BackOut from Back on timeout(Back.t) external to Done priority normal { }
+  transition Ok from Probe on OK external to Idle priority normal { action { armed = false; } }
+  transition Again from Done on GO external to Probe priority normal { action { tries = 0; armed = true; } }
+}

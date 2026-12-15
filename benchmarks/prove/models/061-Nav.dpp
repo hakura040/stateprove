@@ -1,0 +1,14 @@
+language dpp 1.0;
+
+model Nav {
+  var at: int = 0;
+  var count: int = 1;
+  event GO;
+  event BACK;
+  event FWD;
+  initial S;
+  state S { invariant at >= 0 AND at < count; }
+  transition Go from S on GO internal priority normal { action { at = at + 1; count = at + 1; } }
+  transition Back from S on BACK internal priority normal { guard at > 0; action { at = at - 1; } }
+  transition Fwd from S on FWD internal priority normal { guard at < count - 1; action { at = at + 1; } }
+}

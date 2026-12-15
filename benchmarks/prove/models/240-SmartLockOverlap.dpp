@@ -1,0 +1,112 @@
+language dpp 1.0;
+
+model SmartLockOverlap {
+  const MAX_FAILS: int = 3;
+  const AUTO_RELOCK_TIME: duration = 10s;
+  const DOOR_ALARM_TIME: duration = 30s;
+  const LOCKOUT_TIME: duration = 30s;
+
+  input pinOk: bool = false;
+
+  var failedCount: int = 0;
+  var boltLocked: bool = true;
+  var alarmOn: bool = false;
+
+  event ENTER_PIN;
+  event DOOR_OPEN;
+  event DOOR_CLOSE;
+  event LOCK_BTN;
+  event EMERGENCY_UNLOCK;
+
+  initial Locked;
+
+  state Locked {
+    entry {
+      boltLocked = true;
+      alarmOn = false;
+    }
+    invariant boltLocked == true AND alarmOn == false;
+  }
+
+  state Unlocked {
+    initial Closed;
+    entry {
+      boltLocked = false;
+      failedCount = 0;
+    }
+    state Closed {
+      timer autoRelock;
+      entry {
+        alarmOn = false;
+        start Unlocked.Closed.autoRelock for AUTO_RELOCK_TIME;
+      }
+    }
+    state Open {
+      timer doorAlarm;
+      entry {
+        start Unlocked.Open.doorAlarm for DOOR_ALARM_TIME;
+      }
+      exit {
+        alarmOn = false;
+      }
+    }
+  }
+
+  state Lockout {
+    timer cooldown;
+    entry {
+      boltLocked = true;
+      alarmOn = false;
+      start Lockout.cooldown for LOCKOUT_TIME;
+    }
+    invariant boltLocked == true AND alarmOn == false;
+  }
+
+  transition UnlockSuccess from Locked on ENTER_PIN external to Unlocked.Closed priority normal {
+    guard pinOk == true;
+    action {
+      failedCount = 0;
+    }
+  }
+
+  transition PinFailRetry from Locked on ENTER_PIN internal priority normal {
+    guard pinOk == false AND failedCount + 1 < MAX_FAILS;
+    action {
+      failedCount = failedCount + 1;
+    }
+  }
+
+  transition PinFailLockout from Locked on ENTER_PIN external to Lockout priority normal {
+    guard pinOk == false AND failedCount + 1 >= 1;
+    action {
+      failedCount = failedCount + 1;
+    }
+  }
+
+  transition LockoutRecover from Lockout on timeout(Lockout.cooldown) external to Locked priority normal {
+    action {
+      failedCount = 0;
+    }
+  }
+
+  transition AutoRelock from Unlocked.Closed on timeout(Unlocked.Closed.autoRelock) external to Locked priority normal {}
+
+  transition OpenDoor from Unlocked.Closed on DOOR_OPEN external to Unlocked.Open priority normal {}
+
+  transition CloseDoor from Unlocked.Open on DOOR_CLOSE external to Unlocked.Closed priority normal {}
+
+  transition DoorOpenAlarm from Unlocked.Open on timeout(Unlocked.Open.doorAlarm) internal priority normal {
+    action {
+      alarmOn = true;
+    }
+  }
+
+  transition ManualLock from Unlocked.Closed on LOCK_BTN external to Locked priority normal {}
+
+  transition EmergencyUnlock from * on EMERGENCY_UNLOCK external to Unlocked.Closed priority interrupt {
+    action {
+      alarmOn = false;
+      failedCount = 0;
+    }
+  }
+}

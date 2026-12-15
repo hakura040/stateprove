@@ -1,0 +1,7 @@
+{
+  "replayOnActor": true,
+  "timeStepMs": 100,
+  "events": [{ "type": "CANCEL" }, { "type": "RETRY" }],
+  "target": "expired",
+  "checkTermination": true
+}

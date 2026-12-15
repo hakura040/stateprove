@@ -1,0 +1,15 @@
+language dpp 1.0;
+
+model Deep {
+  var x: int = 0;
+  var n: int = 0;
+  event GO;
+  event BACK;
+  initial Idle;
+  state Idle { invariant x == 0; }
+  state Busy { }
+  state Done { invariant x == 2 AND n <= 9; }
+  transition Go from Idle on GO external to Busy priority normal { action { x = 1; } }
+  transition Fin from Busy on auto external to Done priority normal { guard x >= 1; action { x = x + 1; n = n + 1; } }
+  transition Back from Done on BACK external to Idle priority normal { action { x = 0; } }
+}

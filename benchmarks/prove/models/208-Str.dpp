@@ -1,0 +1,9 @@
+language dpp 1.0;
+model Str {
+  input mode: string = "go";
+  event GO;
+  initial Idle;
+  state Idle {}
+  state Done {}
+  transition T from Idle on GO external to Done priority normal { guard mode == "go"; }
+}

@@ -1,0 +1,15 @@
+language dpp 1.0;
+
+model Depth {
+  const MAX: int = 12;
+  var depth: int = 0;
+  var n: int = 0;
+  event PUSH;
+  event POP;
+  event TICK;
+  initial S;
+  state S { invariant depth >= 0 AND depth <= MAX; }
+  transition Push from S on PUSH internal priority normal { guard depth < MAX; action { depth = depth + 1; } }
+  transition Pop from S on POP internal priority normal { guard depth > 0; action { depth = depth - 1; } }
+  transition Tick from S on TICK internal priority normal { action { n = n + 1; } }
+}

@@ -1,0 +1,83 @@
+[
+  {
+    "model": "benchmarks/smt-unsat/models/Ratio.dpp",
+    "file": "Ratio.json",
+    "result": "PROVED",
+    "records": 3,
+    "of": 3,
+    "ok": 3,
+    "maxLog": 378
+  },
+  {
+    "model": "benchmarks/smt-unsat/models/ModVar.dpp",
+    "file": "ModVar.json",
+    "result": "PROVED",
+    "records": 3,
+    "of": 3,
+    "ok": 3,
+    "maxLog": 719
+  },
+  {
+    "model": "benchmarks/smt-unsat/models/VarProduct.dpp",
+    "file": "VarProduct.json",
+    "result": "PROVED",
+    "records": 3,
+    "of": 3,
+    "ok": 3,
+    "maxLog": 342
+  },
+  {
+    "model": "benchmarks/smt-unsat/models/Doubling.dpp",
+    "file": "Doubling.json",
+    "result": "PROVED",
+    "records": 3,
+    "of": 3,
+    "ok": 3,
+    "maxLog": 308
+  },
+  {
+    "model": "benchmarks/smt-unsat/models/SignModSafe.dpp",
+    "file": "SignModSafe.json",
+    "result": "PROVED",
+    "records": 3,
+    "of": 3,
+    "ok": 3,
+    "maxLog": 452
+  },
+  {
+    "model": "benchmarks/smt-unsat/models/Acc.dpp",
+    "file": "Acc.json",
+    "result": "PROVED",
+    "records": 3,
+    "of": 3,
+    "ok": 3,
+    "maxLog": 1406
+  },
+  {
+    "model": "benchmarks/smt-unsat/models/MinMaxPair.dpp",
+    "file": "MinMaxPair.json",
+    "result": "PROVED",
+    "records": 3,
+    "of": 3,
+    "ok": 3,
+    "maxLog": 305
+  },
+  {
+    "model": "benchmarks/smt-unsat/models/MulBounded.dpp",
+    "file": "MulBounded.json",
+    "result": "PROVED",
+    "records": 3,
+    "of": 3,
+    "ok": 3,
+    "maxLog": 439
+  },
+  {
+    "model": "benchmarks/smt-unsat/models/Steps.dpp",
+    "file": "Steps.json",
+    "result": "PROVED",
+    "records": 3,
+    "of": 3,
+    "ok": 3,
+    "maxLog": 1098
+  }
+]

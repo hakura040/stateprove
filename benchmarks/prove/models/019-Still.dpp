@@ -1,0 +1,6 @@
+language dpp 1.0;
+model Still {
+ var x: int = 0;
+ initial A;
+ state A {}
+}

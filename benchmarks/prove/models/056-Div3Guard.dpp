@@ -1,0 +1,11 @@
+language dpp 1.0;
+model Div3Guard {
+  var x: int = 0;
+  event INC(k: int);
+  initial Run;
+  state Run { invariant x >= 0 AND x != 301; }
+  transition T1 from Run on INC internal priority normal {
+    guard k >= 1 AND k <= 100 AND x + 3 * k <= 600;
+    action { x = x + 3 * k; }
+  }
+}

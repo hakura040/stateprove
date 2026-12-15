@@ -1,0 +1,31 @@
+language dpp 1.0;
+model Kinds {
+  const N: int = 8;
+  var slot: int = 0;
+  var mode: int = 0;
+  var level: int = 3;
+  var hits: int = 0;
+  var busy: bool = false;
+  event GO;
+  event TICK;
+  event HALT;
+  initial Idle;
+  state Idle { invariant hits >= 0; }
+  state Run {
+    invariant level >= 1 AND level <= 5;
+    timer w;
+    timer k;
+    entry { mode = 2; busy = true; start Run.w for 50ms; start Run.k for 80ms; }
+    exit { busy = false; }
+  }
+  state Hold {
+    entry { level = 4; }
+  }
+  transition Go from Idle on GO external to Run priority normal { action { hits = hits + 1; } }
+  transition Tick from Run on TICK internal priority normal { action { slot = (slot + 1) % N; cancel Run.k; } }
+  transition Up from Run on GO internal priority normal { guard level < 5; action { level = level + 1; } }
+  transition Down from Run on HALT internal priority normal { guard level > 1; action { level = level - 1; } }
+  transition Late from Run on timeout(Run.w) external to Hold priority normal { }
+  transition Tock from Run on timeout(Run.k) external to Idle priority normal { }
+  transition Back from Hold on GO external to Idle priority normal { action { level = 3; } }
+}

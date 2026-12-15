@@ -1,0 +1,12 @@
+language dpp 1.0;
+model CondBound {
+  input en: bool = false;
+  var x: int = 0;
+  event INC;
+  initial S;
+  state S { invariant x >= 0; }
+  transition T from S on INC external to S priority normal {
+    guard en AND x < 50;
+    action { x = x + 1; }
+  }
+}

@@ -1,0 +1,69 @@
+language dpp 1.0;
+model Chain30 {
+  const LIMIT: int = 10;
+  event NEXT(step: int); event RESET;
+  var acc: int = 0;
+  initial S1;
+  state S1 { entry { acc = 0; } invariant acc >= 0; }
+  state S2 { invariant acc >= 0; }
+  state S3 { invariant acc >= 0; }
+  state S4 { invariant acc >= 0; }
+  state S5 { invariant acc >= 0; }
+  state S6 { invariant acc >= 0; }
+  state S7 { invariant acc >= 0; }
+  state S8 { invariant acc >= 0; }
+  state S9 { invariant acc >= 0; }
+  state S10 { invariant acc >= 0; }
+  state S11 { invariant acc >= 0; }
+  state S12 { invariant acc >= 0; }
+  state S13 { invariant acc >= 0; }
+  state S14 { invariant acc >= 0; }
+  state S15 { invariant acc >= 0; }
+  state S16 { invariant acc >= 0; }
+  state S17 { invariant acc >= 0; }
+  state S18 { invariant acc >= 0; }
+  state S19 { invariant acc >= 0; }
+  state S20 { invariant acc >= 0; }
+  state S21 { invariant acc >= 0; }
+  state S22 { invariant acc >= 0; }
+  state S23 { invariant acc >= 0; }
+  state S24 { invariant acc >= 0; }
+  state S25 { invariant acc >= 0; }
+  state S26 { invariant acc >= 0; }
+  state S27 { invariant acc >= 0; }
+  state S28 { invariant acc >= 0; }
+  state S29 { invariant acc >= 0; }
+  state S30 { invariant acc >= 0; }
+  state Done { invariant acc >= 0; }
+  transition T1 from S1 on NEXT external to S2 priority normal { guard step >= 1 AND step <= LIMIT; action { acc = acc + step; } }
+  transition T2 from S2 on NEXT external to S3 priority normal { guard step >= 1 AND step <= LIMIT; action { acc = acc + step; } }
+  transition T3 from S3 on NEXT external to S4 priority normal { guard step >= 1 AND step <= LIMIT; action { acc = acc + step; } }
+  transition T4 from S4 on NEXT external to S5 priority normal { guard step >= 1 AND step <= LIMIT; action { acc = acc + step; } }
+  transition T5 from S5 on NEXT external to S6 priority normal { guard step >= 1 AND step <= LIMIT; action { acc = acc + step; } }
+  transition T6 from S6 on NEXT external to S7 priority normal { guard step >= 1 AND step <= LIMIT; action { acc = acc + step; } }
+  transition T7 from S7 on NEXT external to S8 priority normal { guard step >= 1 AND step <= LIMIT; action { acc = acc + step; } }
+  transition T8 from S8 on NEXT external to S9 priority normal { guard step >= 1 AND step <= LIMIT; action { acc = acc + step; } }
+  transition T9 from S9 on NEXT external to S10 priority normal { guard step >= 1 AND step <= LIMIT; action { acc = acc + step; } }
+  transition T10 from S10 on NEXT external to S11 priority normal { guard step >= 1 AND step <= LIMIT; action { acc = acc + step; } }
+  transition T11 from S11 on NEXT external to S12 priority normal { guard step >= 1 AND step <= LIMIT; action { acc = acc + step; } }
+  transition T12 from S12 on NEXT external to S13 priority normal { guard step >= 1 AND step <= LIMIT; action { acc = acc + step; } }
+  transition T13 from S13 on NEXT external to S14 priority normal { guard step >= 1 AND step <= LIMIT; action { acc = acc + step; } }
+  transition T14 from S14 on NEXT external to S15 priority normal { guard step >= 1 AND step <= LIMIT; action { acc = acc + step; } }
+  transition T15 from S15 on NEXT external to S16 priority normal { guard step >= 1 AND step <= LIMIT; action { acc = acc + step; } }
+  transition T16 from S16 on NEXT external to S17 priority normal { guard step >= 1 AND step <= LIMIT; action { acc = acc + step; } }
+  transition T17 from S17 on NEXT external to S18 priority normal { guard step >= 1 AND step <= LIMIT; action { acc = acc + step; } }
+  transition T18 from S18 on NEXT external to S19 priority normal { guard step >= 1 AND step <= LIMIT; action { acc = acc + step; } }
+  transition T19 from S19 on NEXT external to S20 priority normal { guard step >= 1 AND step <= LIMIT; action { acc = acc + step; } }
+  transition T20 from S20 on NEXT external to S21 priority normal { guard step >= 1 AND step <= LIMIT; action { acc = acc + step; } }
+  transition T21 from S21 on NEXT external to S22 priority normal { guard step >= 1 AND step <= LIMIT; action { acc = acc + step; } }
+  transition T22 from S22 on NEXT external to S23 priority normal { guard step >= 1 AND step <= LIMIT; action { acc = acc + step; } }
+  transition T23 from S23 on NEXT external to S24 priority normal { guard step >= 1 AND step <= LIMIT; action { acc = acc + step; } }
+  transition T24 from S24 on NEXT external to S25 priority normal { guard step >= 1 AND step <= LIMIT; action { acc = acc + step; } }
+  transition T25 from S25 on NEXT external to S26 priority normal { guard step >= 1 AND step <= LIMIT; action { acc = acc + step; } }
+  transition T26 from S26 on NEXT external to S27 priority normal { guard step >= 1 AND step <= LIMIT; action { acc = acc + step; } }
+  transition T27 from S27 on NEXT external to S28 priority normal { guard step >= 1 AND step <= LIMIT; action { acc = acc + step; } }
+  transition T28 from S28 on NEXT external to S29 priority normal { guard step >= 1 AND step <= LIMIT; action { acc = acc + step; } }
+  transition T29 from S29 on NEXT external to S30 priority normal { guard step >= 1 AND step <= LIMIT; action { acc = acc + step; } }
+  transition T30 from S30 on NEXT external to Done priority normal { }
+  transition Again from * on RESET external to S1 priority high { }
+}

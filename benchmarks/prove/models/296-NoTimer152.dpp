@@ -1,0 +1,473 @@
+language dpp 1.0;
+model NoTimer152 {
+  const MaxRetry: int = 3;
+  input okFlag: bool = true;
+  var retryCount: int = 0;
+  var activeFlag: bool = false;
+  var alarmOn: bool = false;
+  event NEXT;
+  event FAIL_STEP;
+  event ACK;
+  event HW_FAULT;
+  event RESET;
+  initial Operational;
+  state Operational {
+    initial StageAA_Wait;
+    invariant retryCount >= 0 AND retryCount <= MaxRetry;
+    state StageAA_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageAA_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageAB_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageAB_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageAC_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageAC_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageAD_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageAD_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageAE_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageAE_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageAF_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageAF_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageAG_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageAG_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageAH_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageAH_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageAI_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageAI_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageAJ_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageAJ_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageAK_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageAK_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageAL_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageAL_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageAM_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageAM_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageAN_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageAN_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageAO_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageAO_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageAP_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageAP_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageAQ_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageAQ_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageAR_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageAR_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageAS_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageAS_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageAT_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageAT_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageAU_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageAU_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageAV_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageAV_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageAW_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageAW_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageAX_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageAX_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageAY_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageAY_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageAZ_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageAZ_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageBA_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageBA_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageBB_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageBB_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageBC_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageBC_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageBD_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageBD_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageBE_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageBE_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageBF_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageBF_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageBG_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageBG_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageBH_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageBH_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageBI_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageBI_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageBJ_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageBJ_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageBK_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageBK_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageBL_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageBL_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageBM_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageBM_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageBN_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageBN_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageBO_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageBO_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageBP_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageBP_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageBQ_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageBQ_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageBR_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageBR_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageBS_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageBS_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageBT_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageBT_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageBU_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageBU_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageBV_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageBV_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageBW_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageBW_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageBX_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageBX_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageBY_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageBY_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageBZ_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageBZ_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageCA_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageCA_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageCB_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageCB_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageCC_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageCC_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageCD_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageCD_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageCE_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageCE_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageCF_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageCF_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageCG_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageCG_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageCH_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageCH_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageCI_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageCI_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageCJ_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageCJ_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageCK_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageCK_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageCL_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageCL_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageCM_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageCM_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageCN_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageCN_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageCO_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageCO_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageCP_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageCP_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageCQ_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageCQ_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageCR_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageCR_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageCS_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageCS_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageCT_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageCT_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageCU_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageCU_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageCV_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageCV_Run { entry { activeFlag = true; alarmOn = false; } }
+    state StageCW_Wait { entry { activeFlag = false; alarmOn = false; } }
+    state StageCW_Run { entry { activeFlag = true; alarmOn = false; } }
+    state AlarmHold { entry { activeFlag = false; alarmOn = true; retryCount = 0; } exit { alarmOn = false; } }
+  }
+  state Fault { entry { activeFlag = false; alarmOn = true; retryCount = 0; } exit { alarmOn = false; } }
+  transition StartAA from Operational.StageAA_Wait on NEXT external to Operational.StageAA_Run priority normal { guard okFlag; }
+  transition DoneAA from Operational.StageAA_Run on NEXT external to Operational.StageAB_Wait priority normal { action { retryCount = 0; } }
+  transition RetryAA from Operational.StageAA_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripAA from Operational.StageAA_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartAB from Operational.StageAB_Wait on NEXT external to Operational.StageAB_Run priority normal { guard okFlag; }
+  transition DoneAB from Operational.StageAB_Run on NEXT external to Operational.StageAC_Wait priority normal { action { retryCount = 0; } }
+  transition RetryAB from Operational.StageAB_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripAB from Operational.StageAB_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartAC from Operational.StageAC_Wait on NEXT external to Operational.StageAC_Run priority normal { guard okFlag; }
+  transition DoneAC from Operational.StageAC_Run on NEXT external to Operational.StageAD_Wait priority normal { action { retryCount = 0; } }
+  transition RetryAC from Operational.StageAC_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripAC from Operational.StageAC_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartAD from Operational.StageAD_Wait on NEXT external to Operational.StageAD_Run priority normal { guard okFlag; }
+  transition DoneAD from Operational.StageAD_Run on NEXT external to Operational.StageAE_Wait priority normal { action { retryCount = 0; } }
+  transition RetryAD from Operational.StageAD_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripAD from Operational.StageAD_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartAE from Operational.StageAE_Wait on NEXT external to Operational.StageAE_Run priority normal { guard okFlag; }
+  transition DoneAE from Operational.StageAE_Run on NEXT external to Operational.StageAF_Wait priority normal { action { retryCount = 0; } }
+  transition RetryAE from Operational.StageAE_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripAE from Operational.StageAE_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartAF from Operational.StageAF_Wait on NEXT external to Operational.StageAF_Run priority normal { guard okFlag; }
+  transition DoneAF from Operational.StageAF_Run on NEXT external to Operational.StageAG_Wait priority normal { action { retryCount = 0; } }
+  transition RetryAF from Operational.StageAF_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripAF from Operational.StageAF_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartAG from Operational.StageAG_Wait on NEXT external to Operational.StageAG_Run priority normal { guard okFlag; }
+  transition DoneAG from Operational.StageAG_Run on NEXT external to Operational.StageAH_Wait priority normal { action { retryCount = 0; } }
+  transition RetryAG from Operational.StageAG_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripAG from Operational.StageAG_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartAH from Operational.StageAH_Wait on NEXT external to Operational.StageAH_Run priority normal { guard okFlag; }
+  transition DoneAH from Operational.StageAH_Run on NEXT external to Operational.StageAI_Wait priority normal { action { retryCount = 0; } }
+  transition RetryAH from Operational.StageAH_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripAH from Operational.StageAH_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartAI from Operational.StageAI_Wait on NEXT external to Operational.StageAI_Run priority normal { guard okFlag; }
+  transition DoneAI from Operational.StageAI_Run on NEXT external to Operational.StageAJ_Wait priority normal { action { retryCount = 0; } }
+  transition RetryAI from Operational.StageAI_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripAI from Operational.StageAI_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartAJ from Operational.StageAJ_Wait on NEXT external to Operational.StageAJ_Run priority normal { guard okFlag; }
+  transition DoneAJ from Operational.StageAJ_Run on NEXT external to Operational.StageAK_Wait priority normal { action { retryCount = 0; } }
+  transition RetryAJ from Operational.StageAJ_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripAJ from Operational.StageAJ_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartAK from Operational.StageAK_Wait on NEXT external to Operational.StageAK_Run priority normal { guard okFlag; }
+  transition DoneAK from Operational.StageAK_Run on NEXT external to Operational.StageAL_Wait priority normal { action { retryCount = 0; } }
+  transition RetryAK from Operational.StageAK_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripAK from Operational.StageAK_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartAL from Operational.StageAL_Wait on NEXT external to Operational.StageAL_Run priority normal { guard okFlag; }
+  transition DoneAL from Operational.StageAL_Run on NEXT external to Operational.StageAM_Wait priority normal { action { retryCount = 0; } }
+  transition RetryAL from Operational.StageAL_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripAL from Operational.StageAL_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartAM from Operational.StageAM_Wait on NEXT external to Operational.StageAM_Run priority normal { guard okFlag; }
+  transition DoneAM from Operational.StageAM_Run on NEXT external to Operational.StageAN_Wait priority normal { action { retryCount = 0; } }
+  transition RetryAM from Operational.StageAM_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripAM from Operational.StageAM_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartAN from Operational.StageAN_Wait on NEXT external to Operational.StageAN_Run priority normal { guard okFlag; }
+  transition DoneAN from Operational.StageAN_Run on NEXT external to Operational.StageAO_Wait priority normal { action { retryCount = 0; } }
+  transition RetryAN from Operational.StageAN_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripAN from Operational.StageAN_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartAO from Operational.StageAO_Wait on NEXT external to Operational.StageAO_Run priority normal { guard okFlag; }
+  transition DoneAO from Operational.StageAO_Run on NEXT external to Operational.StageAP_Wait priority normal { action { retryCount = 0; } }
+  transition RetryAO from Operational.StageAO_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripAO from Operational.StageAO_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartAP from Operational.StageAP_Wait on NEXT external to Operational.StageAP_Run priority normal { guard okFlag; }
+  transition DoneAP from Operational.StageAP_Run on NEXT external to Operational.StageAQ_Wait priority normal { action { retryCount = 0; } }
+  transition RetryAP from Operational.StageAP_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripAP from Operational.StageAP_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartAQ from Operational.StageAQ_Wait on NEXT external to Operational.StageAQ_Run priority normal { guard okFlag; }
+  transition DoneAQ from Operational.StageAQ_Run on NEXT external to Operational.StageAR_Wait priority normal { action { retryCount = 0; } }
+  transition RetryAQ from Operational.StageAQ_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripAQ from Operational.StageAQ_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartAR from Operational.StageAR_Wait on NEXT external to Operational.StageAR_Run priority normal { guard okFlag; }
+  transition DoneAR from Operational.StageAR_Run on NEXT external to Operational.StageAS_Wait priority normal { action { retryCount = 0; } }
+  transition RetryAR from Operational.StageAR_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripAR from Operational.StageAR_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartAS from Operational.StageAS_Wait on NEXT external to Operational.StageAS_Run priority normal { guard okFlag; }
+  transition DoneAS from Operational.StageAS_Run on NEXT external to Operational.StageAT_Wait priority normal { action { retryCount = 0; } }
+  transition RetryAS from Operational.StageAS_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripAS from Operational.StageAS_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartAT from Operational.StageAT_Wait on NEXT external to Operational.StageAT_Run priority normal { guard okFlag; }
+  transition DoneAT from Operational.StageAT_Run on NEXT external to Operational.StageAU_Wait priority normal { action { retryCount = 0; } }
+  transition RetryAT from Operational.StageAT_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripAT from Operational.StageAT_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartAU from Operational.StageAU_Wait on NEXT external to Operational.StageAU_Run priority normal { guard okFlag; }
+  transition DoneAU from Operational.StageAU_Run on NEXT external to Operational.StageAV_Wait priority normal { action { retryCount = 0; } }
+  transition RetryAU from Operational.StageAU_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripAU from Operational.StageAU_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartAV from Operational.StageAV_Wait on NEXT external to Operational.StageAV_Run priority normal { guard okFlag; }
+  transition DoneAV from Operational.StageAV_Run on NEXT external to Operational.StageAW_Wait priority normal { action { retryCount = 0; } }
+  transition RetryAV from Operational.StageAV_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripAV from Operational.StageAV_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartAW from Operational.StageAW_Wait on NEXT external to Operational.StageAW_Run priority normal { guard okFlag; }
+  transition DoneAW from Operational.StageAW_Run on NEXT external to Operational.StageAX_Wait priority normal { action { retryCount = 0; } }
+  transition RetryAW from Operational.StageAW_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripAW from Operational.StageAW_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartAX from Operational.StageAX_Wait on NEXT external to Operational.StageAX_Run priority normal { guard okFlag; }
+  transition DoneAX from Operational.StageAX_Run on NEXT external to Operational.StageAY_Wait priority normal { action { retryCount = 0; } }
+  transition RetryAX from Operational.StageAX_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripAX from Operational.StageAX_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartAY from Operational.StageAY_Wait on NEXT external to Operational.StageAY_Run priority normal { guard okFlag; }
+  transition DoneAY from Operational.StageAY_Run on NEXT external to Operational.StageAZ_Wait priority normal { action { retryCount = 0; } }
+  transition RetryAY from Operational.StageAY_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripAY from Operational.StageAY_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartAZ from Operational.StageAZ_Wait on NEXT external to Operational.StageAZ_Run priority normal { guard okFlag; }
+  transition DoneAZ from Operational.StageAZ_Run on NEXT external to Operational.StageBA_Wait priority normal { action { retryCount = 0; } }
+  transition RetryAZ from Operational.StageAZ_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripAZ from Operational.StageAZ_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartBA from Operational.StageBA_Wait on NEXT external to Operational.StageBA_Run priority normal { guard okFlag; }
+  transition DoneBA from Operational.StageBA_Run on NEXT external to Operational.StageBB_Wait priority normal { action { retryCount = 0; } }
+  transition RetryBA from Operational.StageBA_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripBA from Operational.StageBA_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartBB from Operational.StageBB_Wait on NEXT external to Operational.StageBB_Run priority normal { guard okFlag; }
+  transition DoneBB from Operational.StageBB_Run on NEXT external to Operational.StageBC_Wait priority normal { action { retryCount = 0; } }
+  transition RetryBB from Operational.StageBB_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripBB from Operational.StageBB_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartBC from Operational.StageBC_Wait on NEXT external to Operational.StageBC_Run priority normal { guard okFlag; }
+  transition DoneBC from Operational.StageBC_Run on NEXT external to Operational.StageBD_Wait priority normal { action { retryCount = 0; } }
+  transition RetryBC from Operational.StageBC_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripBC from Operational.StageBC_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartBD from Operational.StageBD_Wait on NEXT external to Operational.StageBD_Run priority normal { guard okFlag; }
+  transition DoneBD from Operational.StageBD_Run on NEXT external to Operational.StageBE_Wait priority normal { action { retryCount = 0; } }
+  transition RetryBD from Operational.StageBD_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripBD from Operational.StageBD_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartBE from Operational.StageBE_Wait on NEXT external to Operational.StageBE_Run priority normal { guard okFlag; }
+  transition DoneBE from Operational.StageBE_Run on NEXT external to Operational.StageBF_Wait priority normal { action { retryCount = 0; } }
+  transition RetryBE from Operational.StageBE_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripBE from Operational.StageBE_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartBF from Operational.StageBF_Wait on NEXT external to Operational.StageBF_Run priority normal { guard okFlag; }
+  transition DoneBF from Operational.StageBF_Run on NEXT external to Operational.StageBG_Wait priority normal { action { retryCount = 0; } }
+  transition RetryBF from Operational.StageBF_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripBF from Operational.StageBF_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartBG from Operational.StageBG_Wait on NEXT external to Operational.StageBG_Run priority normal { guard okFlag; }
+  transition DoneBG from Operational.StageBG_Run on NEXT external to Operational.StageBH_Wait priority normal { action { retryCount = 0; } }
+  transition RetryBG from Operational.StageBG_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripBG from Operational.StageBG_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartBH from Operational.StageBH_Wait on NEXT external to Operational.StageBH_Run priority normal { guard okFlag; }
+  transition DoneBH from Operational.StageBH_Run on NEXT external to Operational.StageBI_Wait priority normal { action { retryCount = 0; } }
+  transition RetryBH from Operational.StageBH_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripBH from Operational.StageBH_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartBI from Operational.StageBI_Wait on NEXT external to Operational.StageBI_Run priority normal { guard okFlag; }
+  transition DoneBI from Operational.StageBI_Run on NEXT external to Operational.StageBJ_Wait priority normal { action { retryCount = 0; } }
+  transition RetryBI from Operational.StageBI_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripBI from Operational.StageBI_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartBJ from Operational.StageBJ_Wait on NEXT external to Operational.StageBJ_Run priority normal { guard okFlag; }
+  transition DoneBJ from Operational.StageBJ_Run on NEXT external to Operational.StageBK_Wait priority normal { action { retryCount = 0; } }
+  transition RetryBJ from Operational.StageBJ_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripBJ from Operational.StageBJ_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartBK from Operational.StageBK_Wait on NEXT external to Operational.StageBK_Run priority normal { guard okFlag; }
+  transition DoneBK from Operational.StageBK_Run on NEXT external to Operational.StageBL_Wait priority normal { action { retryCount = 0; } }
+  transition RetryBK from Operational.StageBK_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripBK from Operational.StageBK_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartBL from Operational.StageBL_Wait on NEXT external to Operational.StageBL_Run priority normal { guard okFlag; }
+  transition DoneBL from Operational.StageBL_Run on NEXT external to Operational.StageBM_Wait priority normal { action { retryCount = 0; } }
+  transition RetryBL from Operational.StageBL_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripBL from Operational.StageBL_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartBM from Operational.StageBM_Wait on NEXT external to Operational.StageBM_Run priority normal { guard okFlag; }
+  transition DoneBM from Operational.StageBM_Run on NEXT external to Operational.StageBN_Wait priority normal { action { retryCount = 0; } }
+  transition RetryBM from Operational.StageBM_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripBM from Operational.StageBM_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartBN from Operational.StageBN_Wait on NEXT external to Operational.StageBN_Run priority normal { guard okFlag; }
+  transition DoneBN from Operational.StageBN_Run on NEXT external to Operational.StageBO_Wait priority normal { action { retryCount = 0; } }
+  transition RetryBN from Operational.StageBN_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripBN from Operational.StageBN_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartBO from Operational.StageBO_Wait on NEXT external to Operational.StageBO_Run priority normal { guard okFlag; }
+  transition DoneBO from Operational.StageBO_Run on NEXT external to Operational.StageBP_Wait priority normal { action { retryCount = 0; } }
+  transition RetryBO from Operational.StageBO_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripBO from Operational.StageBO_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartBP from Operational.StageBP_Wait on NEXT external to Operational.StageBP_Run priority normal { guard okFlag; }
+  transition DoneBP from Operational.StageBP_Run on NEXT external to Operational.StageBQ_Wait priority normal { action { retryCount = 0; } }
+  transition RetryBP from Operational.StageBP_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripBP from Operational.StageBP_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartBQ from Operational.StageBQ_Wait on NEXT external to Operational.StageBQ_Run priority normal { guard okFlag; }
+  transition DoneBQ from Operational.StageBQ_Run on NEXT external to Operational.StageBR_Wait priority normal { action { retryCount = 0; } }
+  transition RetryBQ from Operational.StageBQ_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripBQ from Operational.StageBQ_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartBR from Operational.StageBR_Wait on NEXT external to Operational.StageBR_Run priority normal { guard okFlag; }
+  transition DoneBR from Operational.StageBR_Run on NEXT external to Operational.StageBS_Wait priority normal { action { retryCount = 0; } }
+  transition RetryBR from Operational.StageBR_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripBR from Operational.StageBR_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartBS from Operational.StageBS_Wait on NEXT external to Operational.StageBS_Run priority normal { guard okFlag; }
+  transition DoneBS from Operational.StageBS_Run on NEXT external to Operational.StageBT_Wait priority normal { action { retryCount = 0; } }
+  transition RetryBS from Operational.StageBS_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripBS from Operational.StageBS_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartBT from Operational.StageBT_Wait on NEXT external to Operational.StageBT_Run priority normal { guard okFlag; }
+  transition DoneBT from Operational.StageBT_Run on NEXT external to Operational.StageBU_Wait priority normal { action { retryCount = 0; } }
+  transition RetryBT from Operational.StageBT_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripBT from Operational.StageBT_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartBU from Operational.StageBU_Wait on NEXT external to Operational.StageBU_Run priority normal { guard okFlag; }
+  transition DoneBU from Operational.StageBU_Run on NEXT external to Operational.StageBV_Wait priority normal { action { retryCount = 0; } }
+  transition RetryBU from Operational.StageBU_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripBU from Operational.StageBU_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartBV from Operational.StageBV_Wait on NEXT external to Operational.StageBV_Run priority normal { guard okFlag; }
+  transition DoneBV from Operational.StageBV_Run on NEXT external to Operational.StageBW_Wait priority normal { action { retryCount = 0; } }
+  transition RetryBV from Operational.StageBV_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripBV from Operational.StageBV_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartBW from Operational.StageBW_Wait on NEXT external to Operational.StageBW_Run priority normal { guard okFlag; }
+  transition DoneBW from Operational.StageBW_Run on NEXT external to Operational.StageBX_Wait priority normal { action { retryCount = 0; } }
+  transition RetryBW from Operational.StageBW_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripBW from Operational.StageBW_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartBX from Operational.StageBX_Wait on NEXT external to Operational.StageBX_Run priority normal { guard okFlag; }
+  transition DoneBX from Operational.StageBX_Run on NEXT external to Operational.StageBY_Wait priority normal { action { retryCount = 0; } }
+  transition RetryBX from Operational.StageBX_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripBX from Operational.StageBX_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartBY from Operational.StageBY_Wait on NEXT external to Operational.StageBY_Run priority normal { guard okFlag; }
+  transition DoneBY from Operational.StageBY_Run on NEXT external to Operational.StageBZ_Wait priority normal { action { retryCount = 0; } }
+  transition RetryBY from Operational.StageBY_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripBY from Operational.StageBY_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartBZ from Operational.StageBZ_Wait on NEXT external to Operational.StageBZ_Run priority normal { guard okFlag; }
+  transition DoneBZ from Operational.StageBZ_Run on NEXT external to Operational.StageCA_Wait priority normal { action { retryCount = 0; } }
+  transition RetryBZ from Operational.StageBZ_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripBZ from Operational.StageBZ_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartCA from Operational.StageCA_Wait on NEXT external to Operational.StageCA_Run priority normal { guard okFlag; }
+  transition DoneCA from Operational.StageCA_Run on NEXT external to Operational.StageCB_Wait priority normal { action { retryCount = 0; } }
+  transition RetryCA from Operational.StageCA_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripCA from Operational.StageCA_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartCB from Operational.StageCB_Wait on NEXT external to Operational.StageCB_Run priority normal { guard okFlag; }
+  transition DoneCB from Operational.StageCB_Run on NEXT external to Operational.StageCC_Wait priority normal { action { retryCount = 0; } }
+  transition RetryCB from Operational.StageCB_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripCB from Operational.StageCB_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartCC from Operational.StageCC_Wait on NEXT external to Operational.StageCC_Run priority normal { guard okFlag; }
+  transition DoneCC from Operational.StageCC_Run on NEXT external to Operational.StageCD_Wait priority normal { action { retryCount = 0; } }
+  transition RetryCC from Operational.StageCC_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripCC from Operational.StageCC_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartCD from Operational.StageCD_Wait on NEXT external to Operational.StageCD_Run priority normal { guard okFlag; }
+  transition DoneCD from Operational.StageCD_Run on NEXT external to Operational.StageCE_Wait priority normal { action { retryCount = 0; } }
+  transition RetryCD from Operational.StageCD_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripCD from Operational.StageCD_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartCE from Operational.StageCE_Wait on NEXT external to Operational.StageCE_Run priority normal { guard okFlag; }
+  transition DoneCE from Operational.StageCE_Run on NEXT external to Operational.StageCF_Wait priority normal { action { retryCount = 0; } }
+  transition RetryCE from Operational.StageCE_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripCE from Operational.StageCE_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartCF from Operational.StageCF_Wait on NEXT external to Operational.StageCF_Run priority normal { guard okFlag; }
+  transition DoneCF from Operational.StageCF_Run on NEXT external to Operational.StageCG_Wait priority normal { action { retryCount = 0; } }
+  transition RetryCF from Operational.StageCF_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripCF from Operational.StageCF_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartCG from Operational.StageCG_Wait on NEXT external to Operational.StageCG_Run priority normal { guard okFlag; }
+  transition DoneCG from Operational.StageCG_Run on NEXT external to Operational.StageCH_Wait priority normal { action { retryCount = 0; } }
+  transition RetryCG from Operational.StageCG_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripCG from Operational.StageCG_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartCH from Operational.StageCH_Wait on NEXT external to Operational.StageCH_Run priority normal { guard okFlag; }
+  transition DoneCH from Operational.StageCH_Run on NEXT external to Operational.StageCI_Wait priority normal { action { retryCount = 0; } }
+  transition RetryCH from Operational.StageCH_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripCH from Operational.StageCH_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartCI from Operational.StageCI_Wait on NEXT external to Operational.StageCI_Run priority normal { guard okFlag; }
+  transition DoneCI from Operational.StageCI_Run on NEXT external to Operational.StageCJ_Wait priority normal { action { retryCount = 0; } }
+  transition RetryCI from Operational.StageCI_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripCI from Operational.StageCI_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartCJ from Operational.StageCJ_Wait on NEXT external to Operational.StageCJ_Run priority normal { guard okFlag; }
+  transition DoneCJ from Operational.StageCJ_Run on NEXT external to Operational.StageCK_Wait priority normal { action { retryCount = 0; } }
+  transition RetryCJ from Operational.StageCJ_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripCJ from Operational.StageCJ_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartCK from Operational.StageCK_Wait on NEXT external to Operational.StageCK_Run priority normal { guard okFlag; }
+  transition DoneCK from Operational.StageCK_Run on NEXT external to Operational.StageCL_Wait priority normal { action { retryCount = 0; } }
+  transition RetryCK from Operational.StageCK_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripCK from Operational.StageCK_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartCL from Operational.StageCL_Wait on NEXT external to Operational.StageCL_Run priority normal { guard okFlag; }
+  transition DoneCL from Operational.StageCL_Run on NEXT external to Operational.StageCM_Wait priority normal { action { retryCount = 0; } }
+  transition RetryCL from Operational.StageCL_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripCL from Operational.StageCL_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartCM from Operational.StageCM_Wait on NEXT external to Operational.StageCM_Run priority normal { guard okFlag; }
+  transition DoneCM from Operational.StageCM_Run on NEXT external to Operational.StageCN_Wait priority normal { action { retryCount = 0; } }
+  transition RetryCM from Operational.StageCM_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripCM from Operational.StageCM_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartCN from Operational.StageCN_Wait on NEXT external to Operational.StageCN_Run priority normal { guard okFlag; }
+  transition DoneCN from Operational.StageCN_Run on NEXT external to Operational.StageCO_Wait priority normal { action { retryCount = 0; } }
+  transition RetryCN from Operational.StageCN_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripCN from Operational.StageCN_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartCO from Operational.StageCO_Wait on NEXT external to Operational.StageCO_Run priority normal { guard okFlag; }
+  transition DoneCO from Operational.StageCO_Run on NEXT external to Operational.StageCP_Wait priority normal { action { retryCount = 0; } }
+  transition RetryCO from Operational.StageCO_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripCO from Operational.StageCO_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartCP from Operational.StageCP_Wait on NEXT external to Operational.StageCP_Run priority normal { guard okFlag; }
+  transition DoneCP from Operational.StageCP_Run on NEXT external to Operational.StageCQ_Wait priority normal { action { retryCount = 0; } }
+  transition RetryCP from Operational.StageCP_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripCP from Operational.StageCP_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartCQ from Operational.StageCQ_Wait on NEXT external to Operational.StageCQ_Run priority normal { guard okFlag; }
+  transition DoneCQ from Operational.StageCQ_Run on NEXT external to Operational.StageCR_Wait priority normal { action { retryCount = 0; } }
+  transition RetryCQ from Operational.StageCQ_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripCQ from Operational.StageCQ_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartCR from Operational.StageCR_Wait on NEXT external to Operational.StageCR_Run priority normal { guard okFlag; }
+  transition DoneCR from Operational.StageCR_Run on NEXT external to Operational.StageCS_Wait priority normal { action { retryCount = 0; } }
+  transition RetryCR from Operational.StageCR_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripCR from Operational.StageCR_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartCS from Operational.StageCS_Wait on NEXT external to Operational.StageCS_Run priority normal { guard okFlag; }
+  transition DoneCS from Operational.StageCS_Run on NEXT external to Operational.StageCT_Wait priority normal { action { retryCount = 0; } }
+  transition RetryCS from Operational.StageCS_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripCS from Operational.StageCS_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartCT from Operational.StageCT_Wait on NEXT external to Operational.StageCT_Run priority normal { guard okFlag; }
+  transition DoneCT from Operational.StageCT_Run on NEXT external to Operational.StageCU_Wait priority normal { action { retryCount = 0; } }
+  transition RetryCT from Operational.StageCT_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripCT from Operational.StageCT_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartCU from Operational.StageCU_Wait on NEXT external to Operational.StageCU_Run priority normal { guard okFlag; }
+  transition DoneCU from Operational.StageCU_Run on NEXT external to Operational.StageCV_Wait priority normal { action { retryCount = 0; } }
+  transition RetryCU from Operational.StageCU_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripCU from Operational.StageCU_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartCV from Operational.StageCV_Wait on NEXT external to Operational.StageCV_Run priority normal { guard okFlag; }
+  transition DoneCV from Operational.StageCV_Run on NEXT external to Operational.StageCW_Wait priority normal { action { retryCount = 0; } }
+  transition RetryCV from Operational.StageCV_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripCV from Operational.StageCV_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition StartCW from Operational.StageCW_Wait on NEXT external to Operational.StageCW_Run priority normal { guard okFlag; }
+  transition DoneCW from Operational.StageCW_Run on NEXT external to Operational.StageAA_Wait priority normal { action { retryCount = 0; } }
+  transition RetryCW from Operational.StageCW_Run on FAIL_STEP internal priority normal { guard retryCount + 1 < MaxRetry; action { retryCount = retryCount + 1; } }
+  transition TripCW from Operational.StageCW_Run on FAIL_STEP external to Operational.AlarmHold priority normal { guard retryCount + 1 >= MaxRetry; action { retryCount = retryCount + 1; } }
+  transition AckAlarm from Operational.AlarmHold on ACK external to Operational.StageAA_Wait priority normal {}
+  transition ToFault from Operational on HW_FAULT external to Fault priority interrupt {}
+  transition Recover from Fault on RESET external to Operational.StageAA_Wait priority high {}
+}

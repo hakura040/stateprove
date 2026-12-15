@@ -1,0 +1,12 @@
+language dpp 1.0;
+model BoundedCounter {
+  var x: int = 0;
+  var y: int = 0;
+  event INC;
+  initial S;
+  state S { invariant x >= 0 AND x == y; }
+  transition T from S on INC external to S priority normal {
+    guard x < 1000000;
+    action { x = x + 1; y = y + 1; }
+  }
+}

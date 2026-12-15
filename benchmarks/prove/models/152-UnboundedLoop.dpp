@@ -1,0 +1,13 @@
+language dpp 1.0;
+model UnboundedLoop {
+  const LIMIT: int = 10;
+  input stepVal: int = 1;
+  var acc: int = 0;
+  event INC;
+  initial Run;
+  state Run { invariant acc >= 0; }
+  transition T1 from Run on INC external to Run priority normal {
+    guard stepVal >= 0 AND stepVal <= LIMIT;
+    action { acc = acc + stepVal; }
+  }
+}

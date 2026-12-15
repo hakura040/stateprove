@@ -1,0 +1,8 @@
+language dpp 1.0;
+model Numeric2 {
+  event GO;
+  initial A;
+  state A {}
+  state B { invariant 0.1 + 0.2 == 0.3; }
+  transition T from A on GO external to B priority normal {}
+}

@@ -1,0 +1,357 @@
+{
+ "format": "dpp-test-1",
+ "cases": [
+  {
+   "id": "prove-1-not-supported-not-searched",
+   "operations": [
+    {"kind": "start", "inputs": {}},
+    {"kind": "dispatch", "event": "START", "arguments": {"supported": false}, "expect": {"state": "NotSupported"}},
+    {"kind": "dispatch", "event": "INVARIANT", "expect": {"code": "EVENT_UNHANDLED"}}
+   ]
+  },
+  {
+   "id": "prove-1-supported-searches",
+   "operations": [
+    {"kind": "start", "inputs": {}},
+    {"kind": "dispatch", "event": "START", "arguments": {"supported": true}, "expect": {"state": "Running.Searching"}},
+    {"kind": "dispatch", "event": "START", "arguments": {"supported": true}, "expect": {"code": "EVENT_UNHANDLED"}}
+   ]
+  },
+  {
+   "id": "prove-2-certified-then-proved",
+   "operations": [
+    {"kind": "start", "inputs": {}},
+    {"kind": "dispatch", "event": "START", "arguments": {"supported": true}},
+    {"kind": "dispatch", "event": "INVARIANT", "expect": {"state": "Running.Certifying"}},
+    {"kind": "dispatch", "event": "CERTIFIED", "arguments": {"init": true, "step": true, "safe": true}, "expect": {"state": "Running.Bounding"}},
+    {"kind": "dispatch", "event": "BOUNDED", "arguments": {"all": true}, "expect": {"state": "Proved"}}
+   ]
+  },
+  {
+   "id": "prove-2-unbounded-integer-still-proved",
+   "operations": [
+    {"kind": "start", "inputs": {}},
+    {"kind": "dispatch", "event": "START", "arguments": {"supported": true}},
+    {"kind": "dispatch", "event": "INVARIANT"},
+    {"kind": "dispatch", "event": "CERTIFIED", "arguments": {"init": true, "step": true, "safe": true}},
+    {"kind": "dispatch", "event": "BOUNDED", "arguments": {"all": false}, "expect": {"state": "Proved"}}
+   ]
+  },
+  {
+   "id": "prove-2-init-check-fails-not-proved",
+   "operations": [
+    {"kind": "start", "inputs": {}},
+    {"kind": "dispatch", "event": "START", "arguments": {"supported": true}},
+    {"kind": "dispatch", "event": "INVARIANT"},
+    {"kind": "dispatch", "event": "CERTIFIED", "arguments": {"init": false, "step": true, "safe": true}, "expect": {"state": "NotCertified"}},
+    {"kind": "dispatch", "event": "BOUNDED", "arguments": {"all": true}, "expect": {"code": "EVENT_UNHANDLED"}}
+   ]
+  },
+  {
+   "id": "prove-2-step-check-fails-not-proved",
+   "operations": [
+    {"kind": "start", "inputs": {}},
+    {"kind": "dispatch", "event": "START", "arguments": {"supported": true}},
+    {"kind": "dispatch", "event": "INVARIANT"},
+    {"kind": "dispatch", "event": "CERTIFIED", "arguments": {"init": true, "step": false, "safe": true}, "expect": {"state": "NotCertified"}}
+   ]
+  },
+  {
+   "id": "prove-2-safety-check-fails-not-proved",
+   "operations": [
+    {"kind": "start", "inputs": {}},
+    {"kind": "dispatch", "event": "START", "arguments": {"supported": true}},
+    {"kind": "dispatch", "event": "INVARIANT"},
+    {"kind": "dispatch", "event": "CERTIFIED", "arguments": {"init": true, "step": true, "safe": false}, "expect": {"state": "NotCertified"}}
+   ]
+  },
+  {
+   "id": "prove-2-no-bounds-before-certificate",
+   "operations": [
+    {"kind": "start", "inputs": {}},
+    {"kind": "dispatch", "event": "START", "arguments": {"supported": true}},
+    {"kind": "dispatch", "event": "INVARIANT"},
+    {"kind": "dispatch", "event": "BOUNDED", "arguments": {"all": true}, "expect": {"code": "EVENT_UNHANDLED"}}
+   ]
+  },
+  {
+   "id": "prove-3-replayed-fails",
+   "operations": [
+    {"kind": "start", "inputs": {}},
+    {"kind": "dispatch", "event": "START", "arguments": {"supported": true}},
+    {"kind": "dispatch", "event": "TRACE", "arguments": {"found": true}, "expect": {"state": "Running.Replaying"}},
+    {"kind": "dispatch", "event": "REPLAYED", "arguments": {"failed": true}, "expect": {"state": "Fails"}}
+   ]
+  },
+  {
+   "id": "prove-3-engine-did-not-fail-not-confirmed",
+   "operations": [
+    {"kind": "start", "inputs": {}},
+    {"kind": "dispatch", "event": "START", "arguments": {"supported": true}},
+    {"kind": "dispatch", "event": "TRACE", "arguments": {"found": true}},
+    {"kind": "dispatch", "event": "REPLAYED", "arguments": {"failed": false}, "expect": {"state": "NotConfirmed"}}
+   ]
+  },
+  {
+   "id": "prove-3-no-run-within-depth",
+   "operations": [
+    {"kind": "start", "inputs": {}},
+    {"kind": "dispatch", "event": "START", "arguments": {"supported": true}},
+    {"kind": "dispatch", "event": "TRACE", "arguments": {"found": false}, "expect": {"state": "BeyondDepth"}},
+    {"kind": "dispatch", "event": "REPLAYED", "arguments": {"failed": true}, "expect": {"code": "EVENT_UNHANDLED"}}
+   ]
+  },
+  {
+   "id": "prove-4-budget-unknown",
+   "operations": [
+    {"kind": "start", "inputs": {}},
+    {"kind": "dispatch", "event": "START", "arguments": {"supported": true}},
+    {"kind": "dispatch", "event": "BUDGET", "expect": {"state": "Unknown"}}
+   ]
+  },
+  {
+   "id": "prove-4-budget-while-certifying-unknown",
+   "operations": [
+    {"kind": "start", "inputs": {}},
+    {"kind": "dispatch", "event": "START", "arguments": {"supported": true}},
+    {"kind": "dispatch", "event": "INVARIANT"},
+    {"kind": "dispatch", "event": "BUDGET", "expect": {"state": "Unknown"}}
+   ]
+  },
+  {
+   "id": "prove-4-error-stops",
+   "operations": [
+    {"kind": "start", "inputs": {}},
+    {"kind": "dispatch", "event": "START", "arguments": {"supported": true}},
+    {"kind": "dispatch", "event": "INVARIANT"},
+    {"kind": "dispatch", "event": "ERROR", "expect": {"state": "Failed"}}
+   ]
+  },
+  {
+   "id": "prove-4-error-while-replaying-stops",
+   "operations": [
+    {"kind": "start", "inputs": {}},
+    {"kind": "dispatch", "event": "START", "arguments": {"supported": true}},
+    {"kind": "dispatch", "event": "TRACE", "arguments": {"found": true}},
+    {"kind": "dispatch", "event": "ERROR", "expect": {"state": "Failed"}}
+   ]
+  },
+  {
+   "id": "reject-idle",
+   "operations": [
+    {"kind": "start", "inputs": {}},
+    {"kind": "dispatch", "event": "BOUNDED", "expect": {"code": "EVENT_UNHANDLED", "state": "Idle"}, "arguments": {"all": true}},
+    {"kind": "dispatch", "event": "BUDGET", "expect": {"code": "EVENT_UNHANDLED", "state": "Idle"}},
+    {"kind": "dispatch", "event": "CERTIFIED", "expect": {"code": "EVENT_UNHANDLED", "state": "Idle"}, "arguments": {"init": true, "step": true, "safe": true}},
+    {"kind": "dispatch", "event": "ERROR", "expect": {"code": "EVENT_UNHANDLED", "state": "Idle"}},
+    {"kind": "dispatch", "event": "INVARIANT", "expect": {"code": "EVENT_UNHANDLED", "state": "Idle"}},
+    {"kind": "dispatch", "event": "REPLAYED", "expect": {"code": "EVENT_UNHANDLED", "state": "Idle"}, "arguments": {"failed": true}},
+    {"kind": "dispatch", "event": "TRACE", "expect": {"code": "EVENT_UNHANDLED", "state": "Idle"}, "arguments": {"found": true}}
+   ]
+  },
+  {
+   "id": "reject-running-searching",
+   "operations": [
+    {"kind": "start", "inputs": {}},
+    {"kind": "dispatch", "event": "START", "arguments": {"supported": true}, "expect": {"state": "Running.Searching"}},
+    {"kind": "dispatch", "event": "BOUNDED", "expect": {"code": "EVENT_UNHANDLED", "state": "Running.Searching"}, "arguments": {"all": true}},
+    {"kind": "dispatch", "event": "CERTIFIED", "expect": {"code": "EVENT_UNHANDLED", "state": "Running.Searching"}, "arguments": {"init": true, "step": true, "safe": true}},
+    {"kind": "dispatch", "event": "REPLAYED", "expect": {"code": "EVENT_UNHANDLED", "state": "Running.Searching"}, "arguments": {"failed": true}},
+    {"kind": "dispatch", "event": "START", "expect": {"code": "EVENT_UNHANDLED", "state": "Running.Searching"}, "arguments": {"supported": true}}
+   ]
+  },
+  {
+   "id": "reject-running-certifying",
+   "operations": [
+    {"kind": "start", "inputs": {}},
+    {"kind": "dispatch", "event": "START", "arguments": {"supported": true}},
+    {"kind": "dispatch", "event": "INVARIANT", "expect": {"state": "Running.Certifying"}},
+    {"kind": "dispatch", "event": "BOUNDED", "expect": {"code": "EVENT_UNHANDLED", "state": "Running.Certifying"}, "arguments": {"all": true}},
+    {"kind": "dispatch", "event": "INVARIANT", "expect": {"code": "EVENT_UNHANDLED", "state": "Running.Certifying"}},
+    {"kind": "dispatch", "event": "REPLAYED", "expect": {"code": "EVENT_UNHANDLED", "state": "Running.Certifying"}, "arguments": {"failed": true}},
+    {"kind": "dispatch", "event": "START", "expect": {"code": "EVENT_UNHANDLED", "state": "Running.Certifying"}, "arguments": {"supported": true}},
+    {"kind": "dispatch", "event": "TRACE", "expect": {"code": "EVENT_UNHANDLED", "state": "Running.Certifying"}, "arguments": {"found": true}}
+   ]
+  },
+  {
+   "id": "reject-running-bounding",
+   "operations": [
+    {"kind": "start", "inputs": {}},
+    {"kind": "dispatch", "event": "START", "arguments": {"supported": true}},
+    {"kind": "dispatch", "event": "INVARIANT", "expect": {"state": "Running.Certifying"}},
+    {"kind": "dispatch", "event": "CERTIFIED", "arguments": {"init": true, "step": true, "safe": true}, "expect": {"state": "Running.Bounding"}},
+    {"kind": "dispatch", "event": "BUDGET", "expect": {"code": "EVENT_UNHANDLED", "state": "Running.Bounding"}},
+    {"kind": "dispatch", "event": "CERTIFIED", "expect": {"code": "EVENT_UNHANDLED", "state": "Running.Bounding"}, "arguments": {"init": true, "step": true, "safe": true}},
+    {"kind": "dispatch", "event": "INVARIANT", "expect": {"code": "EVENT_UNHANDLED", "state": "Running.Bounding"}},
+    {"kind": "dispatch", "event": "REPLAYED", "expect": {"code": "EVENT_UNHANDLED", "state": "Running.Bounding"}, "arguments": {"failed": true}},
+    {"kind": "dispatch", "event": "START", "expect": {"code": "EVENT_UNHANDLED", "state": "Running.Bounding"}, "arguments": {"supported": true}},
+    {"kind": "dispatch", "event": "TRACE", "expect": {"code": "EVENT_UNHANDLED", "state": "Running.Bounding"}, "arguments": {"found": true}}
+   ]
+  },
+  {
+   "id": "reject-running-replaying",
+   "operations": [
+    {"kind": "start", "inputs": {}},
+    {"kind": "dispatch", "event": "START", "arguments": {"supported": true}},
+    {"kind": "dispatch", "event": "TRACE", "arguments": {"found": true}, "expect": {"state": "Running.Replaying"}},
+    {"kind": "dispatch", "event": "BOUNDED", "expect": {"code": "EVENT_UNHANDLED", "state": "Running.Replaying"}, "arguments": {"all": true}},
+    {"kind": "dispatch", "event": "BUDGET", "expect": {"code": "EVENT_UNHANDLED", "state": "Running.Replaying"}},
+    {"kind": "dispatch", "event": "CERTIFIED", "expect": {"code": "EVENT_UNHANDLED", "state": "Running.Replaying"}, "arguments": {"init": true, "step": true, "safe": true}},
+    {"kind": "dispatch", "event": "INVARIANT", "expect": {"code": "EVENT_UNHANDLED", "state": "Running.Replaying"}},
+    {"kind": "dispatch", "event": "START", "expect": {"code": "EVENT_UNHANDLED", "state": "Running.Replaying"}, "arguments": {"supported": true}},
+    {"kind": "dispatch", "event": "TRACE", "expect": {"code": "EVENT_UNHANDLED", "state": "Running.Replaying"}, "arguments": {"found": true}}
+   ]
+  },
+  {
+   "id": "reject-proved",
+   "operations": [
+    {"kind": "start", "inputs": {}},
+    {"kind": "dispatch", "event": "START", "arguments": {"supported": true}},
+    {"kind": "dispatch", "event": "INVARIANT", "expect": {"state": "Running.Certifying"}},
+    {"kind": "dispatch", "event": "CERTIFIED", "arguments": {"init": true, "step": true, "safe": true}, "expect": {"state": "Running.Bounding"}},
+    {"kind": "dispatch", "event": "BOUNDED", "arguments": {"all": true}, "expect": {"state": "Proved"}},
+    {"kind": "dispatch", "event": "BOUNDED", "expect": {"code": "EVENT_UNHANDLED", "state": "Proved"}, "arguments": {"all": true}},
+    {"kind": "dispatch", "event": "BUDGET", "expect": {"code": "EVENT_UNHANDLED", "state": "Proved"}},
+    {"kind": "dispatch", "event": "CERTIFIED", "expect": {"code": "EVENT_UNHANDLED", "state": "Proved"}, "arguments": {"init": true, "step": true, "safe": true}},
+    {"kind": "dispatch", "event": "ERROR", "expect": {"code": "EVENT_UNHANDLED", "state": "Proved"}},
+    {"kind": "dispatch", "event": "INVARIANT", "expect": {"code": "EVENT_UNHANDLED", "state": "Proved"}},
+    {"kind": "dispatch", "event": "REPLAYED", "expect": {"code": "EVENT_UNHANDLED", "state": "Proved"}, "arguments": {"failed": true}},
+    {"kind": "dispatch", "event": "START", "expect": {"code": "EVENT_UNHANDLED", "state": "Proved"}, "arguments": {"supported": true}},
+    {"kind": "dispatch", "event": "TRACE", "expect": {"code": "EVENT_UNHANDLED", "state": "Proved"}, "arguments": {"found": true}}
+   ]
+  },
+  {
+   "id": "reject-fails",
+   "operations": [
+    {"kind": "start", "inputs": {}},
+    {"kind": "dispatch", "event": "START", "arguments": {"supported": true}},
+    {"kind": "dispatch", "event": "TRACE", "arguments": {"found": true}, "expect": {"state": "Running.Replaying"}},
+    {"kind": "dispatch", "event": "REPLAYED", "arguments": {"failed": true}, "expect": {"state": "Fails"}},
+    {"kind": "dispatch", "event": "BOUNDED", "expect": {"code": "EVENT_UNHANDLED", "state": "Fails"}, "arguments": {"all": true}},
+    {"kind": "dispatch", "event": "BUDGET", "expect": {"code": "EVENT_UNHANDLED", "state": "Fails"}},
+    {"kind": "dispatch", "event": "CERTIFIED", "expect": {"code": "EVENT_UNHANDLED", "state": "Fails"}, "arguments": {"init": true, "step": true, "safe": true}},
+    {"kind": "dispatch", "event": "ERROR", "expect": {"code": "EVENT_UNHANDLED", "state": "Fails"}},
+    {"kind": "dispatch", "event": "INVARIANT", "expect": {"code": "EVENT_UNHANDLED", "state": "Fails"}},
+    {"kind": "dispatch", "event": "REPLAYED", "expect": {"code": "EVENT_UNHANDLED", "state": "Fails"}, "arguments": {"failed": true}},
+    {"kind": "dispatch", "event": "START", "expect": {"code": "EVENT_UNHANDLED", "state": "Fails"}, "arguments": {"supported": true}},
+    {"kind": "dispatch", "event": "TRACE", "expect": {"code": "EVENT_UNHANDLED", "state": "Fails"}, "arguments": {"found": true}}
+   ]
+  },
+  {
+   "id": "reject-notconfirmed",
+   "operations": [
+    {"kind": "start", "inputs": {}},
+    {"kind": "dispatch", "event": "START", "arguments": {"supported": true}},
+    {"kind": "dispatch", "event": "TRACE", "arguments": {"found": true}},
+    {"kind": "dispatch", "event": "REPLAYED", "arguments": {"failed": false}, "expect": {"state": "NotConfirmed"}},
+    {"kind": "dispatch", "event": "BOUNDED", "expect": {"code": "EVENT_UNHANDLED", "state": "NotConfirmed"}, "arguments": {"all": true}},
+    {"kind": "dispatch", "event": "BUDGET", "expect": {"code": "EVENT_UNHANDLED", "state": "NotConfirmed"}},
+    {"kind": "dispatch", "event": "CERTIFIED", "expect": {"code": "EVENT_UNHANDLED", "state": "NotConfirmed"}, "arguments": {"init": true, "step": true, "safe": true}},
+    {"kind": "dispatch", "event": "ERROR", "expect": {"code": "EVENT_UNHANDLED", "state": "NotConfirmed"}},
+    {"kind": "dispatch", "event": "INVARIANT", "expect": {"code": "EVENT_UNHANDLED", "state": "NotConfirmed"}},
+    {"kind": "dispatch", "event": "REPLAYED", "expect": {"code": "EVENT_UNHANDLED", "state": "NotConfirmed"}, "arguments": {"failed": true}},
+    {"kind": "dispatch", "event": "START", "expect": {"code": "EVENT_UNHANDLED", "state": "NotConfirmed"}, "arguments": {"supported": true}},
+    {"kind": "dispatch", "event": "TRACE", "expect": {"code": "EVENT_UNHANDLED", "state": "NotConfirmed"}, "arguments": {"found": true}}
+   ]
+  },
+  {
+   "id": "reject-beyonddepth",
+   "operations": [
+    {"kind": "start", "inputs": {}},
+    {"kind": "dispatch", "event": "START", "arguments": {"supported": true}},
+    {"kind": "dispatch", "event": "TRACE", "arguments": {"found": false}, "expect": {"state": "BeyondDepth"}},
+    {"kind": "dispatch", "event": "BOUNDED", "expect": {"code": "EVENT_UNHANDLED", "state": "BeyondDepth"}, "arguments": {"all": true}},
+    {"kind": "dispatch", "event": "BUDGET", "expect": {"code": "EVENT_UNHANDLED", "state": "BeyondDepth"}},
+    {"kind": "dispatch", "event": "CERTIFIED", "expect": {"code": "EVENT_UNHANDLED", "state": "BeyondDepth"}, "arguments": {"init": true, "step": true, "safe": true}},
+    {"kind": "dispatch", "event": "ERROR", "expect": {"code": "EVENT_UNHANDLED", "state": "BeyondDepth"}},
+    {"kind": "dispatch", "event": "INVARIANT", "expect": {"code": "EVENT_UNHANDLED", "state": "BeyondDepth"}},
+    {"kind": "dispatch", "event": "REPLAYED", "expect": {"code": "EVENT_UNHANDLED", "state": "BeyondDepth"}, "arguments": {"failed": true}},
+    {"kind": "dispatch", "event": "START", "expect": {"code": "EVENT_UNHANDLED", "state": "BeyondDepth"}, "arguments": {"supported": true}},
+    {"kind": "dispatch", "event": "TRACE", "expect": {"code": "EVENT_UNHANDLED", "state": "BeyondDepth"}, "arguments": {"found": true}}
+   ]
+  },
+  {
+   "id": "reject-notcertified",
+   "operations": [
+    {"kind": "start", "inputs": {}},
+    {"kind": "dispatch", "event": "START", "arguments": {"supported": true}},
+    {"kind": "dispatch", "event": "INVARIANT"},
+    {"kind": "dispatch", "event": "CERTIFIED", "arguments": {"init": false, "step": true, "safe": true}, "expect": {"state": "NotCertified"}},
+    {"kind": "dispatch", "event": "BOUNDED", "expect": {"code": "EVENT_UNHANDLED", "state": "NotCertified"}, "arguments": {"all": true}},
+    {"kind": "dispatch", "event": "BUDGET", "expect": {"code": "EVENT_UNHANDLED", "state": "NotCertified"}},
+    {"kind": "dispatch", "event": "CERTIFIED", "expect": {"code": "EVENT_UNHANDLED", "state": "NotCertified"}, "arguments": {"init": true, "step": true, "safe": true}},
+    {"kind": "dispatch", "event": "ERROR", "expect": {"code": "EVENT_UNHANDLED", "state": "NotCertified"}},
+    {"kind": "dispatch", "event": "INVARIANT", "expect": {"code": "EVENT_UNHANDLED", "state": "NotCertified"}},
+    {"kind": "dispatch", "event": "REPLAYED", "expect": {"code": "EVENT_UNHANDLED", "state": "NotCertified"}, "arguments": {"failed": true}},
+    {"kind": "dispatch", "event": "START", "expect": {"code": "EVENT_UNHANDLED", "state": "NotCertified"}, "arguments": {"supported": true}},
+    {"kind": "dispatch", "event": "TRACE", "expect": {"code": "EVENT_UNHANDLED", "state": "NotCertified"}, "arguments": {"found": true}}
+   ]
+  },
+  {
+   "id": "reject-unknown",
+   "operations": [
+    {"kind": "start", "inputs": {}},
+    {"kind": "dispatch", "event": "START", "arguments": {"supported": true}},
+    {"kind": "dispatch", "event": "BUDGET", "expect": {"state": "Unknown"}},
+    {"kind": "dispatch", "event": "BOUNDED", "expect": {"code": "EVENT_UNHANDLED", "state": "Unknown"}, "arguments": {"all": true}},
+    {"kind": "dispatch", "event": "BUDGET", "expect": {"code": "EVENT_UNHANDLED", "state": "Unknown"}},
+    {"kind": "dispatch", "event": "CERTIFIED", "expect": {"code": "EVENT_UNHANDLED", "state": "Unknown"}, "arguments": {"init": true, "step": true, "safe": true}},
+    {"kind": "dispatch", "event": "ERROR", "expect": {"code": "EVENT_UNHANDLED", "state": "Unknown"}},
+    {"kind": "dispatch", "event": "INVARIANT", "expect": {"code": "EVENT_UNHANDLED", "state": "Unknown"}},
+    {"kind": "dispatch", "event": "REPLAYED", "expect": {"code": "EVENT_UNHANDLED", "state": "Unknown"}, "arguments": {"failed": true}},
+    {"kind": "dispatch", "event": "START", "expect": {"code": "EVENT_UNHANDLED", "state": "Unknown"}, "arguments": {"supported": true}},
+    {"kind": "dispatch", "event": "TRACE", "expect": {"code": "EVENT_UNHANDLED", "state": "Unknown"}, "arguments": {"found": true}}
+   ]
+  },
+  {
+   "id": "reject-notsupported",
+   "operations": [
+    {"kind": "start", "inputs": {}},
+    {"kind": "dispatch", "event": "START", "arguments": {"supported": false}, "expect": {"state": "NotSupported"}},
+    {"kind": "dispatch", "event": "BOUNDED", "expect": {"code": "EVENT_UNHANDLED", "state": "NotSupported"}, "arguments": {"all": true}},
+    {"kind": "dispatch", "event": "BUDGET", "expect": {"code": "EVENT_UNHANDLED", "state": "NotSupported"}},
+    {"kind": "dispatch", "event": "CERTIFIED", "expect": {"code": "EVENT_UNHANDLED", "state": "NotSupported"}, "arguments": {"init": true, "step": true, "safe": true}},
+    {"kind": "dispatch", "event": "ERROR", "expect": {"code": "EVENT_UNHANDLED", "state": "NotSupported"}},
+    {"kind": "dispatch", "event": "INVARIANT", "expect": {"code": "EVENT_UNHANDLED", "state": "NotSupported"}},
+    {"kind": "dispatch", "event": "REPLAYED", "expect": {"code": "EVENT_UNHANDLED", "state": "NotSupported"}, "arguments": {"failed": true}},
+    {"kind": "dispatch", "event": "START", "expect": {"code": "EVENT_UNHANDLED", "state": "NotSupported"}, "arguments": {"supported": true}},
+    {"kind": "dispatch", "event": "TRACE", "expect": {"code": "EVENT_UNHANDLED", "state": "NotSupported"}, "arguments": {"found": true}}
+   ]
+  },
+  {
+   "id": "reject-failed",
+   "operations": [
+    {"kind": "start", "inputs": {}},
+    {"kind": "dispatch", "event": "START", "arguments": {"supported": true}},
+    {"kind": "dispatch", "event": "INVARIANT"},
+    {"kind": "dispatch", "event": "ERROR", "expect": {"state": "Failed"}},
+    {"kind": "dispatch", "event": "BOUNDED", "expect": {"code": "EVENT_UNHANDLED", "state": "Failed"}, "arguments": {"all": true}},
+    {"kind": "dispatch", "event": "BUDGET", "expect": {"code": "EVENT_UNHANDLED", "state": "Failed"}},
+    {"kind": "dispatch", "event": "CERTIFIED", "expect": {"code": "EVENT_UNHANDLED", "state": "Failed"}, "arguments": {"init": true, "step": true, "safe": true}},
+    {"kind": "dispatch", "event": "ERROR", "expect": {"code": "EVENT_UNHANDLED", "state": "Failed"}},
+    {"kind": "dispatch", "event": "INVARIANT", "expect": {"code": "EVENT_UNHANDLED", "state": "Failed"}},
+    {"kind": "dispatch", "event": "REPLAYED", "expect": {"code": "EVENT_UNHANDLED", "state": "Failed"}, "arguments": {"failed": true}},
+    {"kind": "dispatch", "event": "START", "expect": {"code": "EVENT_UNHANDLED", "state": "Failed"}, "arguments": {"supported": true}},
+    {"kind": "dispatch", "event": "TRACE", "expect": {"code": "EVENT_UNHANDLED", "state": "Failed"}, "arguments": {"found": true}}
+   ]
+  },
+  {
+   "id": "handle-running-bounding-error",
+   "operations": [
+    {"kind": "start", "inputs": {}},
+    {"kind": "dispatch", "event": "START", "arguments": {"supported": true}},
+    {"kind": "dispatch", "event": "INVARIANT", "expect": {"state": "Running.Certifying"}},
+    {"kind": "dispatch", "event": "CERTIFIED", "arguments": {"init": true, "step": true, "safe": true}, "expect": {"state": "Running.Bounding"}},
+    {"kind": "dispatch", "event": "ERROR", "expect": {"code": "OK", "state": "Failed"}}
+   ]
+  },
+  {
+   "id": "handle-running-searching-error",
+   "operations": [
+    {"kind": "start", "inputs": {}},
+    {"kind": "dispatch", "event": "START", "arguments": {"supported": true}, "expect": {"state": "Running.Searching"}},
+    {"kind": "dispatch", "event": "ERROR", "expect": {"code": "OK", "state": "Failed"}}
+   ]
+  }
+ ]
+}

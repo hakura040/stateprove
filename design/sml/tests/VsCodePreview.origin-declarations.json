@@ -1,0 +1,90 @@
+{
+ "schema": "sml-test-origin-declarations/1",
+ "suiteId": "VsCodePreview",
+ "cases": {
+  "open-stale-and-current-render-then-dispose": {
+   "kind": "REQUIREMENT",
+   "reference": "VSCODE-PREVIEW-1",
+   "sourcePath": "requirements/vscode-preview.md",
+   "note": "Derived directly from requirements/vscode-preview.md (VSCODE-PREVIEW-1)"
+  },
+  "edit-debounce-and-refresh": {
+   "kind": "REQUIREMENT",
+   "reference": "VSCODE-PREVIEW-1",
+   "sourcePath": "requirements/vscode-preview.md",
+   "note": "Derived directly from requirements/vscode-preview.md (VSCODE-PREVIEW-1)"
+  },
+  "reject-closed": {
+   "kind": "REQUIREMENT",
+   "reference": "VSCODE-PREVIEW-1",
+   "sourcePath": "requirements/vscode-preview.md",
+   "note": "Checks reject-closed under VSCODE-PREVIEW-1"
+  },
+  "reject-open-idle": {
+   "kind": "REQUIREMENT",
+   "reference": "VSCODE-PREVIEW-1",
+   "sourcePath": "requirements/vscode-preview.md",
+   "note": "Checks reject-open-idle under VSCODE-PREVIEW-1"
+  },
+  "reject-open-debouncing": {
+   "kind": "REQUIREMENT",
+   "reference": "VSCODE-PREVIEW-1",
+   "sourcePath": "requirements/vscode-preview.md",
+   "note": "Checks reject-open-debouncing under VSCODE-PREVIEW-1"
+  },
+  "reject-open-rendering": {
+   "kind": "REQUIREMENT",
+   "reference": "VSCODE-PREVIEW-1",
+   "sourcePath": "requirements/vscode-preview.md",
+   "note": "Checks reject-open-rendering under VSCODE-PREVIEW-1"
+  },
+  "handle-open-debouncing-dispose": {
+   "kind": "REQUIREMENT",
+   "reference": "VSCODE-PREVIEW-1",
+   "sourcePath": "requirements/vscode-preview.md",
+   "note": "Checks handle-open-debouncing-dispose under VSCODE-PREVIEW-1"
+  },
+  "handle-open-debouncing-edit": {
+   "kind": "REQUIREMENT",
+   "reference": "VSCODE-PREVIEW-1",
+   "sourcePath": "requirements/vscode-preview.md",
+   "note": "Checks handle-open-debouncing-edit under VSCODE-PREVIEW-1"
+  },
+  "handle-open-debouncing-open": {
+   "kind": "REQUIREMENT",
+   "reference": "VSCODE-PREVIEW-1",
+   "sourcePath": "requirements/vscode-preview.md",
+   "note": "Checks handle-open-debouncing-open under VSCODE-PREVIEW-1"
+  },
+  "handle-open-debouncing-refresh": {
+   "kind": "REQUIREMENT",
+   "reference": "VSCODE-PREVIEW-1",
+   "sourcePath": "requirements/vscode-preview.md",
+   "note": "Checks handle-open-debouncing-refresh under VSCODE-PREVIEW-1"
+  },
+  "handle-open-idle-dispose": {
+   "kind": "REQUIREMENT",
+   "reference": "VSCODE-PREVIEW-1",
+   "sourcePath": "requirements/vscode-preview.md",
+   "note": "Checks handle-open-idle-dispose under VSCODE-PREVIEW-1"
+  },
+  "handle-open-idle-edit": {
+   "kind": "REQUIREMENT",
+   "reference": "VSCODE-PREVIEW-1",
+   "sourcePath": "requirements/vscode-preview.md",
+   "note": "Checks handle-open-idle-edit under VSCODE-PREVIEW-1"
+  },
+  "handle-open-rendering-open": {
+   "kind": "REQUIREMENT",
+   "reference": "VSCODE-PREVIEW-1",
+   "sourcePath": "requirements/vscode-preview.md",
+   "note": "Checks handle-open-rendering-open under VSCODE-PREVIEW-1"
+  },
+  "handle-open-rendering-refresh": {
+   "kind": "REQUIREMENT",
+   "reference": "VSCODE-PREVIEW-1",
+   "sourcePath": "requirements/vscode-preview.md",
+   "note": "Checks handle-open-rendering-refresh under VSCODE-PREVIEW-1"
+  }
+ }
+}

@@ -1,0 +1,123 @@
+language dpp 1.0;
+
+model EVCharger {
+  const MAX_CURRENT: int = 32;
+  const MAX_TEMP: int = 80;
+  const CHARGE_TIMEOUT: duration = 60s;
+  const COOL_TIME: duration = 15s;
+
+  input plugConnected: bool = false;
+  input reqCurrent: int = 16;
+  input tempC: int = 25;
+  input voltage: real = 230.0;
+
+  var setCurrent: int = 0;
+  var powerW: real = 0.0;
+  var faultCount: int = 0;
+  var relayClosed: bool = false;
+
+  event PLUG_IN;
+  event PLUG_OUT;
+  event START_CHARGE;
+  event STOP_CHARGE;
+  event TICK;
+  event RESET;
+
+  initial Idle;
+
+  state Idle {
+    entry {
+      relayClosed = false;
+      setCurrent = 0;
+      powerW = 0.0;
+    }
+    invariant relayClosed == false AND setCurrent == 0;
+  }
+
+  state Connected {
+    initial Ready;
+    state Ready {
+      entry {
+        relayClosed = false;
+        setCurrent = 0;
+        powerW = 0.0;
+      }
+      invariant relayClosed == false;
+    }
+    state Charging {
+      timer sessionLimit;
+      entry {
+        relayClosed = true;
+        start Connected.Charging.sessionLimit for CHARGE_TIMEOUT;
+      }
+      invariant relayClosed == true AND setCurrent >= 0 AND setCurrent <= MAX_CURRENT;
+    }
+    state Complete {
+      entry {
+        relayClosed = false;
+        setCurrent = 0;
+        powerW = 0.0;
+      }
+      invariant relayClosed == false;
+    }
+  }
+
+  state OverTemp {
+    timer coolDown;
+    entry {
+      relayClosed = false;
+      setCurrent = 0;
+      powerW = 0.0;
+      start OverTemp.coolDown for COOL_TIME;
+    }
+    invariant relayClosed == false;
+  }
+
+  state FaultLocked {
+    entry {
+      relayClosed = false;
+      setCurrent = 0;
+      powerW = 0.0;
+    }
+    invariant relayClosed == false;
+  }
+
+  transition OnPlugIn from Idle on PLUG_IN external to Connected.Ready priority normal {
+    guard plugConnected == true;
+  }
+  transition OnPlugOut from Connected on PLUG_OUT external to Idle priority high {}
+  transition BeginCharge from Connected.Ready on START_CHARGE external to Connected.Charging priority normal {
+    guard reqCurrent >= 6 AND reqCurrent <= MAX_CURRENT AND tempC < MAX_TEMP AND voltage >= 200.0 AND voltage <= 250.0;
+    action {
+      setCurrent = reqCurrent;
+      powerW = to_real(reqCurrent) * voltage;
+    }
+  }
+  transition UpdateCharge from Connected.Charging on TICK internal priority normal {
+    guard tempC < MAX_TEMP AND reqCurrent >= 6 AND reqCurrent <= MAX_CURRENT AND voltage >= 200.0 AND voltage <= 250.0;
+    action {
+      setCurrent = reqCurrent;
+      powerW = to_real(reqCurrent) * voltage;
+    }
+  }
+  transition TripOverTemp from Connected.Charging on TICK external to OverTemp priority high {
+    guard tempC >= MAX_TEMP AND faultCount < 2;
+    action {
+      faultCount = faultCount + 1;
+    }
+  }
+  transition TripFaultLock from Connected.Charging on TICK external to FaultLocked priority high {
+    guard tempC >= MAX_TEMP AND faultCount >= 2;
+    action {
+      faultCount = faultCount + 1;
+    }
+  }
+  transition StopCharge from Connected.Charging on STOP_CHARGE external to Connected.Complete priority normal {}
+  transition SessionDone from Connected.Charging on timeout(Connected.Charging.sessionLimit) external to Connected.Complete priority normal {}
+  transition CoolDone from OverTemp on timeout(OverTemp.coolDown) external to Idle priority normal {}
+  transition ResetFault from FaultLocked on RESET external to Idle priority normal {
+    action {
+      faultCount = 0;
+    }
+  }
+}

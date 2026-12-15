@@ -1,0 +1,112 @@
+{
+ "format": "dpp-test-1",
+ "cases": [
+  {
+   "id": "unchanged",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Waiting"}},
+    {"kind": "dispatch", "event": "BASELINE", "arguments": {"complete": true}, "expect": {"code": "OK", "state": "Ready"}},
+    {"kind": "dispatch", "event": "CURRENT", "arguments": {"violation": false, "complete": true, "changed": false}, "expect": {"code": "OK", "state": "Passed"}},
+    {"kind": "dispatch", "event": "CURRENT", "arguments": {"violation": false, "complete": true, "changed": false}, "expect": {"code": "EVENT_UNHANDLED", "state": "Passed"}}
+   ]
+  },
+  {
+   "id": "changed",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Waiting"}},
+    {"kind": "dispatch", "event": "BASELINE", "arguments": {"complete": true}, "expect": {"code": "OK", "state": "Ready"}},
+    {"kind": "dispatch", "event": "CURRENT", "arguments": {"violation": false, "complete": true, "changed": true}, "expect": {"code": "OK", "state": "Blocked"}},
+    {"kind": "dispatch", "event": "CURRENT", "arguments": {"violation": false, "complete": true, "changed": true}, "expect": {"code": "EVENT_UNHANDLED", "state": "Blocked"}}
+   ]
+  },
+  {
+   "id": "unknown",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Waiting"}},
+    {"kind": "dispatch", "event": "BASELINE", "arguments": {"complete": true}, "expect": {"code": "OK", "state": "Ready"}},
+    {"kind": "dispatch", "event": "CURRENT", "arguments": {"violation": false, "complete": false, "changed": false}, "expect": {"code": "OK", "state": "Blocked"}},
+    {"kind": "dispatch", "event": "CURRENT", "arguments": {"violation": false, "complete": false, "changed": false}, "expect": {"code": "EVENT_UNHANDLED", "state": "Blocked"}}
+   ]
+  },
+  {
+   "id": "violation",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Waiting"}},
+    {"kind": "dispatch", "event": "BASELINE", "arguments": {"complete": true}, "expect": {"code": "OK", "state": "Ready"}},
+    {"kind": "dispatch", "event": "CURRENT", "arguments": {"violation": true, "complete": false, "changed": true}, "expect": {"code": "OK", "state": "Failed"}},
+    {"kind": "dispatch", "event": "CURRENT", "arguments": {"violation": true, "complete": false, "changed": true}, "expect": {"code": "EVENT_UNHANDLED", "state": "Failed"}}
+   ]
+  },
+  {
+   "id": "invalid",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Waiting"}},
+    {"kind": "dispatch", "event": "BASELINE", "arguments": {"complete": false}, "expect": {"code": "OK", "state": "Invalid"}},
+    {"kind": "dispatch", "event": "CURRENT", "arguments": {"violation": false, "complete": true, "changed": false}, "expect": {"code": "OK", "state": "Blocked"}},
+    {"kind": "dispatch", "event": "CURRENT", "arguments": {"violation": false, "complete": true, "changed": false}, "expect": {"code": "EVENT_UNHANDLED", "state": "Blocked"}}
+   ]
+  },
+  {
+   "id": "invalid-violation",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Waiting"}},
+    {"kind": "dispatch", "event": "BASELINE", "arguments": {"complete": false}, "expect": {"code": "OK", "state": "Invalid"}},
+    {"kind": "dispatch", "event": "CURRENT", "arguments": {"violation": true, "complete": false, "changed": true}, "expect": {"code": "OK", "state": "Failed"}},
+    {"kind": "dispatch", "event": "CURRENT", "arguments": {"violation": true, "complete": false, "changed": true}, "expect": {"code": "EVENT_UNHANDLED", "state": "Failed"}}
+   ]
+  },
+  {
+   "id": "reject-waiting",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Waiting"}},
+    {"kind": "dispatch", "event": "CURRENT", "expect": {"code": "EVENT_UNHANDLED", "state": "Waiting"}, "arguments": {"violation": true, "complete": true, "changed": true}}
+   ]
+  },
+  {
+   "id": "reject-ready",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Waiting"}},
+    {"kind": "dispatch", "event": "BASELINE", "arguments": {"complete": true}, "expect": {"code": "OK", "state": "Ready"}},
+    {"kind": "dispatch", "event": "BASELINE", "expect": {"code": "EVENT_UNHANDLED", "state": "Ready"}, "arguments": {"complete": true}}
+   ]
+  },
+  {
+   "id": "reject-invalid",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Waiting"}},
+    {"kind": "dispatch", "event": "BASELINE", "arguments": {"complete": false}, "expect": {"code": "OK", "state": "Invalid"}},
+    {"kind": "dispatch", "event": "BASELINE", "expect": {"code": "EVENT_UNHANDLED", "state": "Invalid"}, "arguments": {"complete": true}}
+   ]
+  },
+  {
+   "id": "reject-passed",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Waiting"}},
+    {"kind": "dispatch", "event": "BASELINE", "arguments": {"complete": true}, "expect": {"code": "OK", "state": "Ready"}},
+    {"kind": "dispatch", "event": "CURRENT", "arguments": {"violation": false, "complete": true, "changed": false}, "expect": {"code": "OK", "state": "Passed"}},
+    {"kind": "dispatch", "event": "BASELINE", "expect": {"code": "EVENT_UNHANDLED", "state": "Passed"}, "arguments": {"complete": true}},
+    {"kind": "dispatch", "event": "CURRENT", "expect": {"code": "EVENT_UNHANDLED", "state": "Passed"}, "arguments": {"violation": true, "complete": true, "changed": true}}
+   ]
+  },
+  {
+   "id": "reject-failed",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Waiting"}},
+    {"kind": "dispatch", "event": "BASELINE", "arguments": {"complete": true}, "expect": {"code": "OK", "state": "Ready"}},
+    {"kind": "dispatch", "event": "CURRENT", "arguments": {"violation": true, "complete": false, "changed": true}, "expect": {"code": "OK", "state": "Failed"}},
+    {"kind": "dispatch", "event": "BASELINE", "expect": {"code": "EVENT_UNHANDLED", "state": "Failed"}, "arguments": {"complete": true}},
+    {"kind": "dispatch", "event": "CURRENT", "expect": {"code": "EVENT_UNHANDLED", "state": "Failed"}, "arguments": {"violation": true, "complete": true, "changed": true}}
+   ]
+  },
+  {
+   "id": "reject-blocked",
+   "operations": [
+    {"kind": "start", "inputs": {}, "expect": {"code": "OK", "state": "Waiting"}},
+    {"kind": "dispatch", "event": "BASELINE", "arguments": {"complete": true}, "expect": {"code": "OK", "state": "Ready"}},
+    {"kind": "dispatch", "event": "CURRENT", "arguments": {"violation": false, "complete": true, "changed": true}, "expect": {"code": "OK", "state": "Blocked"}},
+    {"kind": "dispatch", "event": "BASELINE", "expect": {"code": "EVENT_UNHANDLED", "state": "Blocked"}, "arguments": {"complete": true}},
+    {"kind": "dispatch", "event": "CURRENT", "expect": {"code": "EVENT_UNHANDLED", "state": "Blocked"}, "arguments": {"violation": true, "complete": true, "changed": true}}
+   ]
+  }
+ ]
+}

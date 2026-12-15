@@ -1,0 +1,28 @@
+language dpp 1.0;
+
+
+model Shifted {
+  var tries: int = 0;
+  var n: int = 0;
+  event GO;
+  event RESET;
+  initial Idle;
+  state Idle { invariant tries == 0 AND n == 0; }
+  state Probe {
+    timer t;
+    entry { start Probe.t for 10ms; }
+    invariant tries >= 0 AND tries <= 4;
+  }
+  state Wait {
+    timer w;
+    entry { start Wait.w for 20ms; }
+    invariant n >= 0 AND n <= 8;
+  }
+  state Down { }
+  transition Go from Idle on GO external to Probe priority normal { action { tries = 0; n = 0; } }
+  transition ProbeAgain from Probe on timeout(Probe.t) external to Probe priority high { guard tries + 1 < 5; action { tries = tries + 1; } }
+  transition ProbeGiveUp from Probe on timeout(Probe.t) external to Wait priority normal { }
+  transition WaitAgain from Wait on timeout(Wait.w) external to Wait priority high { guard 3 + n <= 10; action { n = n + 1; } }
+  transition WaitGiveUp from Wait on timeout(Wait.w) external to Down priority normal { }
+  transition Reset from Down on RESET external to Idle priority normal { action { tries = 0; n = 0; } }
+}
