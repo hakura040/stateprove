@@ -1,16 +1,16 @@
 {
   "name": "@stateprove/cli",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "license": "MIT OR Apache-2.0",
-  "description": "CLI, CI output (JSON/SARIF/CHC/SMT2/Lean), and MCP server for Stateprove",
+  "description": "Verify XState and DPP state machines, find counterexamples and replay bugs with the Stateprove CLI and MCP server.",
   "main": "./src/cli.cjs",
   "bin": {
     "stateprove": "./bin/stateprove.cjs"
   },
   "dependencies": {
-    "@stateprove/core": "0.2.0",
-    "@stateprove/dpp": "0.2.0",
-    "@stateprove/xstate": "0.2.0",
+    "@stateprove/core": "0.2.1",
+    "@stateprove/dpp": "0.2.1",
+    "@stateprove/xstate": "0.2.1",
     "typescript": "^5.9.3"
   },
   "author": "Stateprove Contributors",
@@ -43,6 +43,10 @@
     "sarif",
     "mcp",
     "xstate",
-    "lean4"
+    "lean4",
+    "state-machine",
+    "model-checking",
+    "mcp-server",
+    "typescript"
   ]
 }

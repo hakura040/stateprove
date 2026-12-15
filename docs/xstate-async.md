@@ -1,6 +1,6 @@
 # Promise・タイマー・アクターの探索
 
-[English](xstate-async.en.md) · [ガイド一覧](index.md) · [導入](../README.md#初めての導入) · [保証範囲](compatibility.md)
+[English](xstate-async.en.md) · [ガイド一覧](index.md) · [導入](../README.ja.md#初めての導入) · [保証範囲](compatibility.md)
 
 ## Promise の成功・失敗・キャンセルを探索する
 

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ja"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stateprove · XState の形式検証</title>
+<meta name="description" content="XState v5・v6 ベータの状態遷移を検証。反例を再生し、対応モデルでは何回操作しても条件が守られることを証明できます。">
+<meta property="og:title" content="Stateprove · XState">
+<meta property="og:description" content="XState v5・v6 ベータの状態遷移を検証。反例を再生し、対応モデルでは何回操作しても条件が守られることを証明できます。">
+<meta property="og:image" content="https://hakura040.github.io/stateprove/social.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" hreflang="en" href="https://hakura040.github.io/stateprove/">
+<link rel="alternate" hreflang="ja" href="https://hakura040.github.io/stateprove/ja.html">
+<link rel="stylesheet" href="style.css"></head><body>
+<nav><strong>Stateprove</strong><a href="index.html">English</a><a href="https://github.com/hakura040/stateprove">GitHub</a></nav>
+<main><h1>テストで見逃したバグを探そう。</h1>
+<p>XState v5・v6 ベータの状態遷移を検証。反例を再生し、対応モデルでは何回操作しても条件が守られることを証明できます。</p>
+<div class="actions"><a href="playground/?lang=ja#demo=stock">ブラウザで試す →</a>
+<a href="https://github.com/hakura040/stateprove/blob/main/docs/install.md">導入手順</a></div>
+<section><h2>在庫は3個。4件目の注文は通ってしまう？</h2>
+<p><code>3 → 2 → 1 → 0 → <b>−1</b></code></p>
+デモの <code>stock &gt;= 0</code> を <code>stock &gt; 0</code> に変更して再検証してください。</section></main>
+<footer><a href="https://github.com/hakura040/stateprove/blob/main/docs/index.md">ガイド</a><a href="https://github.com/hakura040/stateprove/blob/main/docs/compatibility.md">XState v5 / v6</a>
+<a href="https://github.com/hakura040/stateprove/blob/main/docs/mcp.md">MCP</a><a href="https://www.npmjs.com/package/@stateprove/cli">npm</a><a href="https://github.com/hakura040/stateprove/releases">Releases</a></footer></body></html>

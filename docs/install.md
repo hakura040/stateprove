@@ -5,7 +5,7 @@
 ## npm から導入する
 
 ~~~sh
-npm install -D -E @stateprove/cli@0.2.0
+npm install -D -E @stateprove/cli@0.2.1
 npx stateprove init
 npx stateprove ts stateprove/stock.ts.txt
 ~~~
@@ -14,7 +14,7 @@ npx stateprove ts stateprove/stock.ts.txt
 
 ## ソースから配布物を作る
 
-[ソースからの導入](../README.md#初めての導入)を済ませ、リポジトリ直下で実行します。配布物が手元にある方は[配布版の手順](../packages/cli/README.md#日本語)へ進んでください。
+[ソースからの導入](../README.ja.md#初めての導入)を済ませ、リポジトリ直下で実行します。配布物が手元にある方は[配布版の手順](../packages/cli/README.md#日本語)へ進んでください。
 
 以下は Bash で一時プロジェクトを作る例です。5つの配布物は同じ版で揃え、別の端末や CI でも参照できるようプロジェクト内に保管します。
 
