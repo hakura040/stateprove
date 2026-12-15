@@ -1085,6 +1085,19 @@ ${safeBundle}
   const translateMessage = (${require('../packages/cli/src/display-message.cjs').createDisplay})(${JSON.stringify(require('../packages/cli/src/diagnostics-en.json')).replace(/<\/script/gi, '<\\/script')});
   const messageFor = text => translateMessage(text,document.documentElement.lang);
   const EXTRA_SAMPLES = {
+    'stock.dpp': [
+      'language dpp 1.0;',
+      'model Stock {',
+      '  var stock: int = 3;',
+      '  event TAKE;',
+      '  initial Store;',
+      '  state Store { invariant stock >= 0; }',
+      '  transition Order from Store on TAKE internal priority normal {',
+      '    guard stock >= 0;',
+      '    action { stock = stock - 1; }',
+      '  }',
+      '}'
+    ].join('\\n'),
     'new-template.dpp': [
       'language dpp 1.0;',
       'model MyStateMachine {',
@@ -1141,6 +1154,7 @@ ${safeBundle}
   const ALL_SAMPLES = Object.assign({}, EXTRA_SAMPLES, ${practicalJson}, dpp.SAMPLES);
 
   const SAMPLE_CATALOG = [
+    { key: 'stock.dpp', label: '📦 在庫管理 — 4回目の注文 (stock.dpp)' },
     { key: 'pump.dpp', label: '❌ ポンプ制御 — 反例リプレイ体験 (pump.dpp)' },
     { key: 'new-template.dpp', label: '📝 新規作成 — 最小テンプレート (3状態 + 1変数)' },
     { key: 'payment-checkout.dpp', label: '💳 決済チェックアウト — 二重課金防止証明 (payment-checkout.dpp)' },
@@ -1858,6 +1872,11 @@ ${safeBundle}
 
   async function loadFromHashAsync() {
     const h = location.hash || '';
+    // Only the exact built-in demo may auto-run from a link.
+    if (h === '#demo=stock') {
+      editor.value = EXTRA_SAMPLES['stock.dpp'];
+      return 'demo';
+    }
     const wantEmbed = /[&#]view=embed\\b/.test(h);
     const wantWide = /[&#]view=wide\\b/.test(h);
     const wantDark = /[&#]theme=dark\\b/.test(h);
@@ -2807,7 +2826,10 @@ ${safeBundle}
     if (loaded === 'draft') {
       dockLeft.innerHTML = ui('<span class="pill pill-neutral">復元済</span><span class="dock-msg">前回の編集内容を自動復元しました。形式検証を実行します...</span>');
     }
-    if (loaded !== 'hash' && cachedModel) setTimeout(() => { if (!proveBtn.disabled) proveBtn.click(); }, 120);
+    const initialSource = editor.value;
+    if (loaded !== 'hash' && cachedModel) setTimeout(() => {
+      if (editor.value === initialSource && !proveBtn.disabled) proveBtn.click();
+    }, 120);
   })();
 })();
 </script>
