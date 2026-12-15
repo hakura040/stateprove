@@ -60,7 +60,7 @@ JSON
 
 ## ソース版で XState を検証する
 
-npm 0.1.0 には未収録です。次の内容を tools/call の params に指定します。受信した TypeScript は実行せず、対応する構文を静的に証明します。4回目の TAKE で FAILS になります。ガードだけを context.units > 0 に直すと PROVED になります。
+@stateprove/cli 0.2.0 以降では `npx stateprove --mcp --lang ja` で起動できます。次の内容を tools/call の params に指定します。受信した TypeScript は実行せず、対応する構文を静的に証明します。4回目の TAKE で FAILS になります。ガードだけを context.units > 0 に直すと PROVED になります。
 
 ~~~json
 {"name":"prove_xstate_v6","arguments":{"typescript":"import { createMachine } from 'xstate-v6'; export const machine = createMachine({ id:'stock', initial:'open', context:{units:3}, states:{ open:{ on:{ TAKE:({context})=>{ if(context.units>=0) return {context:{units:context.units-1}}; return {context:{units:context.units}}; } } } } }); export const invariant = ({context})=>context.units>=0;"}}

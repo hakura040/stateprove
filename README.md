@@ -18,6 +18,16 @@ Stateprove は、XState や独自のDSL（DPP）で書いた状態遷移を検�
 
 **実行前の注意**　TypeScript の静的解析には `ts` を使います。`verify`、`v6`、実機再生はプロジェクトのコードを実行するため、信頼できる入力に限定してください。
 
+## npm から導入する
+
+~~~sh
+npm install -D -E @stateprove/cli@0.2.0
+npx stateprove init
+npx stateprove ts stateprove/stock.ts.txt
+~~~
+
+`PROVED` が表示されれば成功です。[XState](docs/compatibility.md)・[MCP](docs/mcp.md) の使い方も参照してください。
+
 ## 初めての導入
 
 Node.js 22 と npm を使います。[配布ファイルをお持ちの方はこちら](packages/cli/README.md#日本語)。

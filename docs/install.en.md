@@ -2,6 +2,18 @@
 
 [日本語](install.md) · [Guides](index.en.md)
 
+## Install from npm
+
+~~~sh
+npm install -D -E @stateprove/cli@0.2.0
+npx stateprove init
+npx stateprove ts stateprove/stock.ts.txt
+~~~
+
+Expect `PROVED`. See [XState](compatibility.en.md) and [MCP](mcp.en.md).
+
+## Build local archives
+
 Start at the root of a [source checkout](../README.en.md#run-from-source). If you already have the five archives, use the [package guide](../packages/cli/README.md).
 
 This Bash example creates a temporary consumer project. Keep the five tarballs together in your project so CI can resolve the same versions. For the v6 examples also install the [runtime alias](xstate-v6.en.md).

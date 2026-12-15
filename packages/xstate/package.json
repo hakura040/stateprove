@@ -1,12 +1,12 @@
 {
   "name": "@stateprove/xstate",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "license": "MIT OR Apache-2.0",
   "description": "XState v5 machine to TransitionSystemIR compiler and StepEngine adapter for Stateprove",
   "main": "./src/index.cjs",
   "types": "./index.d.ts",
   "dependencies": {
-    "@stateprove/core": "0.1.0",
+    "@stateprove/core": "0.2.0",
     "acorn": "8.15.0"
   },
   "peerDependencies": {

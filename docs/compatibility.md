@@ -21,7 +21,7 @@ PROVED はモデルと仮定に対する証明です。EXHAUSTED は設定した
 
 ## XState 共通コマンド（ソース版）
 
-リポジトリ直下で npm ci の後に実行します。npm 0.1.0 には未収録です。
+リポジトリ直下で npm ci の後に実行します。npm 版は @stateprove/cli 0.2.0 以降で利用できます。
 
 ~~~sh
 node packages/cli/bin/stateprove.cjs xstate examples/check/payment-v5.cjs --actor

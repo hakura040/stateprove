@@ -2,6 +2,18 @@
 
 [English](install.en.md) · [ガイド一覧](index.md)
 
+## npm から導入する
+
+~~~sh
+npm install -D -E @stateprove/cli@0.2.0
+npx stateprove init
+npx stateprove ts stateprove/stock.ts.txt
+~~~
+
+`PROVED` が表示されれば成功です。[XState](compatibility.md)・[MCP](mcp.md) の使い方も参照してください。
+
+## ソースから配布物を作る
+
 [ソースからの導入](../README.md#初めての導入)を済ませ、リポジトリ直下で実行します。配布物が手元にある方は[配布版の手順](../packages/cli/README.md#日本語)へ進んでください。
 
 以下は Bash で一時プロジェクトを作る例です。5つの配布物は同じ版で揃え、別の端末や CI でも参照できるようプロジェクト内に保管します。

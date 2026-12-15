@@ -21,7 +21,7 @@ PROVED holds for the model under its assumptions. EXHAUSTED covers the configure
 
 ## One XState command (source checkout)
 
-Run from the repository root after npm ci. These commands are not in npm 0.1.0.
+Run from the repository root after npm ci. These commands require @stateprove/cli 0.2.0 or later.
 
 ~~~sh
 node packages/cli/bin/stateprove.cjs xstate examples/check/payment-v5.cjs --actor
