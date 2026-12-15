@@ -2,7 +2,7 @@
 
 **日本語** · [English](README.md)　｜　[使い方](docs/index.md) · [CLI](docs/cli.md) · [CI](docs/ci.md)
 
-**[▶ Playgroundで試す（インストール不要）](https://raw.githack.com/hakura040/stateprove/4280c8bc9c699aab784fe4c55f25800fc2b854c6/packages/playground/index.html?lang=ja#demo=stock)** · [オフライン版](docs/index.md#ブラウザで試す)
+**[▶ Playgroundで試す（インストール不要）](https://hakura040.github.io/stateprove/playground/?lang=ja#demo=stock)** · [オフライン版](docs/index.md#ブラウザで試す)
 
 Stateprove は、XState や独自のDSL（DPP）で書いた状態遷移を検証する JavaScript ツールです。条件を破るイベント列を見つけ、対応するモデルでは、何回操作しても条件が保たれることを証明できます。
 

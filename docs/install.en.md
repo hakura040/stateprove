@@ -5,7 +5,7 @@
 ## Install from npm
 
 ~~~sh
-npm install -D -E @stateprove/cli@0.2.0
+npm install -D -E @stateprove/cli@0.2.1
 npx stateprove init
 npx stateprove ts stateprove/stock.ts.txt
 ~~~

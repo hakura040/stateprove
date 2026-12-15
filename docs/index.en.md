@@ -2,7 +2,7 @@
 
 [Home](../README.md) · [日本語](index.md)
 
-**[▶ Try the Playground — no install](https://raw.githack.com/hakura040/stateprove/4280c8bc9c699aab784fe4c55f25800fc2b854c6/packages/playground/index.html?lang=en#demo=stock)**
+**[▶ Try the Playground — no install](https://hakura040.github.io/stateprove/playground/?lang=en#demo=stock)**
 
 ## Get started
 

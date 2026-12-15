@@ -2,7 +2,7 @@
 
 [トップ](../README.ja.md) · [English](index.en.md)
 
-**[▶ Playgroundで試す（インストール不要）](https://raw.githack.com/hakura040/stateprove/4280c8bc9c699aab784fe4c55f25800fc2b854c6/packages/playground/index.html?lang=ja#demo=stock)**
+**[▶ Playgroundで試す（インストール不要）](https://hakura040.github.io/stateprove/playground/?lang=ja#demo=stock)**
 
 ## はじめに
 

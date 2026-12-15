@@ -2,7 +2,7 @@
 
 [日本語](README.ja.md) · **English**　｜　[Guides](docs/index.en.md) · [CLI](docs/cli.en.md) · [CI](docs/ci.en.md)
 
-**[▶ Try the Playground — no install](https://raw.githack.com/hakura040/stateprove/4280c8bc9c699aab784fe4c55f25800fc2b854c6/packages/playground/index.html?lang=en#demo=stock)** · [Offline version](docs/index.en.md#browser)
+**[▶ Try the Playground — no install](https://hakura040.github.io/stateprove/playground/?lang=en#demo=stock)** · [Offline version](docs/index.en.md#browser)
 
 Stateprove checks state machines written in XState or DPP, a custom domain-specific language (DSL). It can find a sequence of events that breaks a rule. For supported models, it can also prove that the rule holds for any number of steps.
 
