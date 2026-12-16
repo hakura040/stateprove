@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How large a model can I check? · Stateprove</title><meta name="description" content="CLI timings and memory for XState v5, XState v6 beta and DPP. Compare proof, counterexample search and finite exploration.">
+<link rel="canonical" href="https://hakura040.github.io/stateprove/capacity.html">
+<link rel="alternate" hreflang="en" href="https://hakura040.github.io/stateprove/capacity.html">
+<link rel="alternate" hreflang="ja" href="https://hakura040.github.io/stateprove/capacity-ja.html">
+<link rel="stylesheet" href="style.css">
+<style>
+h1{max-width:22ch;font-size:clamp(2rem,5vw,4rem)}
+p{max-width:75ch}.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:1rem;font-variant-numeric:tabular-nums}
+th,td{padding:.6rem;text-align:right;white-space:nowrap;border-bottom:1px solid #354761}th:first-child{text-align:left}
+tbody tr:hover{background:#213657}summary{cursor:pointer;color:#afffcf;padding:1em 0}
+</style></head><body>
+<nav><strong><a href="index.html">Stateprove</a></strong><a href="capacity-ja.html">日本語</a><a href="https://github.com/hakura040/stateprove/tree/main/benchmarks/capacity">GitHub</a></nav>
+<main><h1>How large a model can I check?</h1><p>CLI timings and memory for XState v5, XState v6 beta and DPP. Compare proof, counterexample search and finite exploration.</p>
+<p>Stateprove 0.2.2 · Node 24.22.3 · XState 5.33.5 / 6.0.0-beta.12 · TypeScript 5.9.3</p>
+<p>For a 5 s check, all three inputs proved the 128-state ring in every trial. At 256 states only DPP met that budget consistently. A 512-step violation was easier to find than proving safety for the same size.</p>
+<section><h2>Largest tested size within each time budget</h2>
+<p>Read the first two tasks in control states and the last in reachable snapshots. An example with 14 bits has 16,384 snapshots even with one control state. Each cell requires three correct runs within budget at this size and every smaller size tested. A dash means no qualifying sample. These are planning examples, not engine limits.</p>
+<div class="scroll" tabindex="0"><table><thead><tr><th scope="col">Task</th><th scope="col">Input</th><th scope="col">1 s</th><th scope="col">5 s</th><th scope="col">10 s</th></tr></thead><tbody><tr><th scope="row">Safety proof</th><td>XState v5</td><td>64</td><td>128</td><td>256</td></tr>
+<tr><th scope="row">Safety proof</th><td>XState v6 β</td><td>16</td><td>128</td><td>128</td></tr>
+<tr><th scope="row">Safety proof</th><td>DPP</td><td>64</td><td>256</td><td>256</td></tr>
+<tr><th scope="row">Counterexample</th><td>XState v5</td><td>64</td><td>256</td><td>512</td></tr>
+<tr><th scope="row">Counterexample</th><td>XState v6 β</td><td>512</td><td>512</td><td>512</td></tr>
+<tr><th scope="row">Counterexample</th><td>DPP</td><td>64</td><td>256</td><td>512</td></tr>
+<tr><th scope="row">Finite exploration</th><td>XState v5</td><td>1,024</td><td>16,384</td><td>16,384</td></tr>
+<tr><th scope="row">Finite exploration</th><td>XState v6 β</td><td>1,024</td><td>16,384</td><td>16,384</td></tr></tbody></table></div></section>
+<h2>Proof and counterexample search</h2>
+<p>N states form a ring. One NEXT edge per state writes the next index to a single integer. The invariant requires x ≥ 0. The buggy last edge writes −1. Each FAILS trace must contain exactly N steps. Inputs are v5 JSON, v6 TypeScript and DPP. The v6 front end requests a 5 s solver budget. The proof pipeline may find bugs by concrete search.</p>
+<details><summary>Safety proof</summary><div class="scroll" tabindex="0"><table><thead><tr><th scope="col">States</th><th scope="col">Input</th><th scope="col">Outcome</th><th scope="col">Median ms</th><th scope="col">Max ms</th><th scope="col">RSS MiB</th></tr></thead><tbody><tr><th scope="row">4</th><td>DPP</td><td><code>PROVED ×3</code></td><td>209</td><td>231</td><td>74</td></tr>
+<tr><th scope="row">4</th><td>XState v5</td><td><code>PROVED ×3</code></td><td>189</td><td>201</td><td>66</td></tr>
+<tr><th scope="row">4</th><td>XState v6 β</td><td><code>PROVED ×3</code></td><td>401</td><td>406</td><td>123</td></tr>
+<tr><th scope="row">16</th><td>DPP</td><td><code>PROVED ×3</code></td><td>339</td><td>370</td><td>98</td></tr>
+<tr><th scope="row">16</th><td>XState v5</td><td><code>PROVED ×3</code></td><td>287</td><td>320</td><td>95</td></tr>
+<tr><th scope="row">16</th><td>XState v6 β</td><td><code>PROVED ×3</code></td><td>573</td><td>616</td><td>153</td></tr>
+<tr><th scope="row">64</th><td>DPP</td><td><code>PROVED ×3</code></td><td>666</td><td>740</td><td>155</td></tr>
+<tr><th scope="row">64</th><td>XState v5</td><td><code>PROVED ×3</code></td><td>614</td><td>701</td><td>154</td></tr>
+<tr><th scope="row">64</th><td>XState v6 β</td><td><code>PROVED ×3</code></td><td>1230</td><td>1549</td><td>273</td></tr>
+<tr><th scope="row">128</th><td>DPP</td><td><code>PROVED ×3</code></td><td>1390</td><td>1400</td><td>263</td></tr>
+<tr><th scope="row">128</th><td>XState v5</td><td><code>PROVED ×3</code></td><td>1271</td><td>1336</td><td>285</td></tr>
+<tr><th scope="row">128</th><td>XState v6 β</td><td><code>PROVED ×3</code></td><td>3411</td><td>3513</td><td>393</td></tr>
+<tr><th scope="row">256</th><td>DPP</td><td><code>PROVED ×3</code></td><td>4577</td><td>4691</td><td>432</td></tr>
+<tr><th scope="row">256</th><td>XState v5</td><td><code>PROVED ×3</code></td><td>6238</td><td>6387</td><td>429</td></tr>
+<tr><th scope="row">256</th><td>XState v6 β</td><td><b>PROVED ×2 / UNKNOWN ×1</b></td><td>8865</td><td>9233</td><td>881</td></tr>
+<tr><th scope="row">512</th><td>DPP</td><td><b>TIMEOUT ×3</b></td><td>10032</td><td>10032</td><td>—</td></tr>
+<tr><th scope="row">512</th><td>XState v5</td><td><b>TIMEOUT ×3</b></td><td>10028</td><td>10032</td><td>—</td></tr>
+<tr><th scope="row">512</th><td>XState v6 β</td><td><b>UNKNOWN ×3</b></td><td>5204</td><td>5292</td><td>525</td></tr></tbody></table></div></details><details><summary>Counterexample</summary><div class="scroll" tabindex="0"><table><thead><tr><th scope="col">States</th><th scope="col">Input</th><th scope="col">Outcome</th><th scope="col">Median ms</th><th scope="col">Max ms</th><th scope="col">RSS MiB</th></tr></thead><tbody><tr><th scope="row">4</th><td>DPP</td><td><code>FAILS ×3</code></td><td>243</td><td>247</td><td>73</td></tr>
+<tr><th scope="row">4</th><td>XState v5</td><td><code>FAILS ×3</code></td><td>214</td><td>231</td><td>79</td></tr>
+<tr><th scope="row">4</th><td>XState v6 β</td><td><code>FAILS ×3</code></td><td>254</td><td>317</td><td>86</td></tr>
+<tr><th scope="row">16</th><td>DPP</td><td><code>FAILS ×3</code></td><td>642</td><td>666</td><td>130</td></tr>
+<tr><th scope="row">16</th><td>XState v5</td><td><code>FAILS ×3</code></td><td>530</td><td>565</td><td>131</td></tr>
+<tr><th scope="row">16</th><td>XState v6 β</td><td><code>FAILS ×3</code></td><td>271</td><td>276</td><td>90</td></tr>
+<tr><th scope="row">64</th><td>DPP</td><td><code>FAILS ×3</code></td><td>981</td><td>984</td><td>167</td></tr>
+<tr><th scope="row">64</th><td>XState v5</td><td><code>FAILS ×3</code></td><td>868</td><td>874</td><td>183</td></tr>
+<tr><th scope="row">64</th><td>XState v6 β</td><td><code>FAILS ×3</code></td><td>254</td><td>275</td><td>99</td></tr>
+<tr><th scope="row">128</th><td>DPP</td><td><code>FAILS ×3</code></td><td>1238</td><td>1345</td><td>290</td></tr>
+<tr><th scope="row">128</th><td>XState v5</td><td><code>FAILS ×3</code></td><td>1138</td><td>1331</td><td>300</td></tr>
+<tr><th scope="row">128</th><td>XState v6 β</td><td><code>FAILS ×3</code></td><td>265</td><td>278</td><td>109</td></tr>
+<tr><th scope="row">256</th><td>DPP</td><td><code>FAILS ×3</code></td><td>3206</td><td>3360</td><td>458</td></tr>
+<tr><th scope="row">256</th><td>XState v5</td><td><code>FAILS ×3</code></td><td>2354</td><td>2515</td><td>329</td></tr>
+<tr><th scope="row">256</th><td>XState v6 β</td><td><code>FAILS ×3</code></td><td>320</td><td>355</td><td>115</td></tr>
+<tr><th scope="row">512</th><td>DPP</td><td><code>FAILS ×3</code></td><td>8437</td><td>8628</td><td>472</td></tr>
+<tr><th scope="row">512</th><td>XState v5</td><td><code>FAILS ×3</code></td><td>6364</td><td>6770</td><td>500</td></tr>
+<tr><th scope="row">512</th><td>XState v6 β</td><td><code>FAILS ×3</code></td><td>379</td><td>391</td><td>139</td></tr></tbody></table></div></details>
+<h2>Finite exploration</h2>
+<p>A single control state toggles one independent bit per event. With b bits there are 2ᵇ snapshots and b × 2ᵇ transitions. EXHAUSTED requires both counts to match. Both runtimes use maxStates 32,768. The 16-bit sample deliberately exceeds it. v5 also has a 5 s internal limit, v6 a depth limit of 100. DPP is excluded from this runtime comparison.</p>
+<div class="scroll" tabindex="0"><table><thead><tr><th scope="col">Bits / possible</th><th scope="col">Input</th><th scope="col">Outcome</th><th scope="col">Median ms</th><th scope="col">Max ms</th><th scope="col">RSS MiB</th></tr></thead><tbody><tr><th scope="row">6 / 64</th><td>XState v5</td><td><code>EXHAUSTED ×3</code></td><td>126</td><td>229</td><td>55</td></tr>
+<tr><th scope="row">6 / 64</th><td>XState v6 β</td><td><code>EXHAUSTED ×3</code></td><td>115</td><td>143</td><td>52</td></tr>
+<tr><th scope="row">8 / 256</th><td>XState v5</td><td><code>EXHAUSTED ×3</code></td><td>173</td><td>173</td><td>89</td></tr>
+<tr><th scope="row">8 / 256</th><td>XState v6 β</td><td><code>EXHAUSTED ×3</code></td><td>159</td><td>175</td><td>75</td></tr>
+<tr><th scope="row">10 / 1,024</th><td>XState v5</td><td><code>EXHAUSTED ×3</code></td><td>348</td><td>398</td><td>211</td></tr>
+<tr><th scope="row">10 / 1,024</th><td>XState v6 β</td><td><code>EXHAUSTED ×3</code></td><td>333</td><td>333</td><td>149</td></tr>
+<tr><th scope="row">12 / 4,096</th><td>XState v5</td><td><code>EXHAUSTED ×3</code></td><td>905</td><td>1114</td><td>297</td></tr>
+<tr><th scope="row">12 / 4,096</th><td>XState v6 β</td><td><code>EXHAUSTED ×3</code></td><td>921</td><td>1195</td><td>281</td></tr>
+<tr><th scope="row">14 / 16,384</th><td>XState v5</td><td><code>EXHAUSTED ×3</code></td><td>3751</td><td>3751</td><td>344</td></tr>
+<tr><th scope="row">14 / 16,384</th><td>XState v6 β</td><td><code>EXHAUSTED ×3</code></td><td>3493</td><td>3535</td><td>439</td></tr>
+<tr><th scope="row">16 / 65,536</th><td>XState v5</td><td><b>UNKNOWN ×3</b></td><td>4715</td><td>5006</td><td>408</td></tr>
+<tr><th scope="row">16 / 65,536</th><td>XState v6 β</td><td><b>UNKNOWN ×3</b></td><td>8387</td><td>8930</td><td>608</td></tr></tbody></table></div>
+<h2>How to interpret the measurements</h2>
+<p>Linux, AMD EPYC 9V74, 2 CPU quota, 8 GiB. Three separate CLI processes per case, one at a time. Wall time includes Node startup, loading, checking and JSON output. It excludes model generation. RSS is the largest main-process peak across trials. Missing readings are marked —.</p>
+<p>TIMEOUT is an external 10 s cutoff. UNKNOWN is inconclusive. Timings for either are time spent, not time to a solution. Branching, guards, history, timers and concurrent actors can change the result substantially. Benchmark your own models before setting CI limits.</p>
+<a href="https://github.com/hakura040/stateprove/tree/main/benchmarks/capacity">Reproduce the runs</a> · <a href="https://github.com/hakura040/stateprove/blob/main/benchmarks/capacity/samples.jsonl">Raw samples</a>
+</main></body></html>
