@@ -4,7 +4,7 @@
 
 [トップ](../README.ja.md) · [English](index.en.md)
 
-**[▶ Playgroundで試す（インストール不要）](https://hakura040.github.io/stateprove/playground/?lang=ja#demo=stock)**
+**[▶ Playgroundで試す（インストール不要）](https://hakura040.github.io/stateprove/playground/?lang=ja#demo=stock)** · [モデル規模と実測値](https://hakura040.github.io/stateprove/capacity-ja.html)
 
 ## はじめに
 

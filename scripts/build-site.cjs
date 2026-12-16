@@ -8,3 +8,8 @@ for (const file of ['index.html','ja.html','social.png','style.css','demo.gif','
   fs.copyFileSync('site/'+file,path.join(out,file));
 fs.copyFileSync('packages/playground/index.html',path.join(out,'playground/index.html'));
 fs.writeFileSync(path.join(out,'.nojekyll'),'');
+
+const capacity = require('../benchmarks/capacity/page.cjs');
+for (const ja of [true,false]) {
+  fs.writeFileSync(path.join(out,ja?'capacity-ja.html':'capacity.html'),capacity(ja));
+}
