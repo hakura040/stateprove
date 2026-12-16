@@ -4,7 +4,7 @@
 
 [Home](../README.md) · [日本語](index.md)
 
-**[▶ Try the Playground — no install](https://hakura040.github.io/stateprove/playground/?lang=en#demo=stock)**
+**[▶ Try the Playground — no install](https://hakura040.github.io/stateprove/playground/?lang=en#demo=stock)** · [Model size and performance](https://hakura040.github.io/stateprove/capacity.html)
 
 ## Get started
 
