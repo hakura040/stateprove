@@ -18,14 +18,14 @@ function runTypeScript(args,io,ja,{actor=false,check=false}={}) {
   io.stdout.write(JSON.stringify(report,null,2)+'\n');
   return report.result==='PROVED'?0:report.result==='FAILS'?1:2;
 }
-function analyzeSource(source,{timeoutMs=5000,replayFile}={}) {
+function analyzeSource(source,{timeoutMs=5000,replayFile,eventParameters}={}) {
   let report;
   try {
     const api=require('@stateprove/xstate/typescript.cjs');
-    report=api.prove(source,{timeoutMs});
+    report=api.prove(source,{timeoutMs,eventParameters});
     if (replayFile && report.result==='FAILS') {
       const runtime=require('node:module').createRequire(require('node:path').resolve(replayFile))('xstate-v6');
-      report.confirmation=api.replayTrusted(source,runtime,report);
+      report.confirmation=api.replayTrusted(source,runtime,report,{eventParameters});
       if (!report.confirmation.confirmed) {
         report.result='UNKNOWN';
         report.code='REPLAY_MISMATCH';
@@ -36,7 +36,7 @@ function analyzeSource(source,{timeoutMs=5000,replayFile}={}) {
       const ts=require('typescript');
       const printer=ts.createPrinter({removeComments:true,newLine:ts.NewLineKind.LineFeed});
       const fingerprint=node=>digest(printer.printNode(ts.EmitHint.Unspecified,node,node.getSourceFile()));
-      report.scope={kind:'ts',machine:digest(JSON.stringify(Object.entries(config).map(([key,node])=>[key,fingerprint(node)]))),
+      report.scope={kind:'ts',...(eventParameters?{eventParameters:digest(JSON.stringify(eventParameters))}:{}),machine:digest(JSON.stringify(Object.entries(config).map(([key,node])=>[key,fingerprint(node)]))),
         invariant:fingerprint(invariant)};
       if (ts.isArrowFunction(invariant) && invariant.body.kind===ts.SyntaxKind.TrueKeyword) {
         report.warnings=[...(report.warnings||[]),{code:'TRIVIAL_INVARIANT'}];

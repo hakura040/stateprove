@@ -8,6 +8,7 @@ const tools = [
     inputSchema: {
       type:'object', additionalProperties:false, required:['typescript'],
       properties:{
+        eventParameters:require('./mcp-repair.cjs').eventParameters,
         typescript:{type:'string', minLength:1, description:'TypeScript source using createMachine from xstate-v6'},
         timeoutMs:{type:'integer', minimum:1, maximum:30000, description:'Proof timeout in milliseconds (default 5000)'}
       }
@@ -28,11 +29,11 @@ const tools = [
 
 function proveText(args) {
   const {typescript,timeoutMs=5000} = args;
-  if (Object.keys(args).some(k=>!['typescript','timeoutMs'].includes(k)) ||
+  if (Object.keys(args).some(k=>!['typescript','timeoutMs','eventParameters'].includes(k)) ||
       typeof typescript!=='string' || !typescript.trim() ||
       !Number.isSafeInteger(timeoutMs) || timeoutMs<1 || timeoutMs>30000)
     throw Error('Expected TypeScript text and optional timeoutMs in 1..30000');
-  const report = require('./typescript.cjs').analyzeSource(typescript,{timeoutMs});
+  const report = require('./typescript.cjs').analyzeSource(typescript,{timeoutMs,eventParameters:args.eventParameters});
   return {...report,analysis:'symbolic'};
 }
 

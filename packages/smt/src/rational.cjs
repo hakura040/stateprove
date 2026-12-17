@@ -16,10 +16,34 @@ function q(n, d = ONE_N) {
   return g > ONE_N ? { n: n / g, d: d / g } : { n, d };
 }
 const ZERO = q(0), ONE = q(1), MINUS_ONE = q(-1);
-const add = (a, b) => (a.d === b.d ? q(a.n + b.n, a.d) : q(a.n * b.d + b.n * a.d, a.d * b.d));
-const sub = (a, b) => (a.d === b.d ? q(a.n - b.n, a.d) : q(a.n * b.d - b.n * a.d, a.d * b.d));
-const mul = (a, b) => (a.d === ONE_N && b.d === ONE_N ? { n: a.n * b.n, d: ONE_N } : q(a.n * b.n, a.d * b.d));
-const div = (a, b) => q(a.n * b.d, a.d * b.n);
+// Adding an integer to a reduced fraction preserves its denominator:
+// gcd(n + k*d, d) = gcd(n, d). Two fractions still require normalization.
+function add(a, b) {
+  if (a.d === ONE_N) {
+    if (b.d === ONE_N) return { n: a.n + b.n, d: ONE_N };
+    return { n: a.n * b.d + b.n, d: b.d };
+  }
+  if (b.d === ONE_N) return { n: a.n + b.n * a.d, d: a.d };
+  return a.d === b.d ? q(a.n + b.n, a.d) : q(a.n * b.d + b.n * a.d, a.d * b.d);
+}
+function sub(a, b) {
+  if (a.d === ONE_N) {
+    if (b.d === ONE_N) return { n: a.n - b.n, d: ONE_N };
+    return { n: a.n * b.d - b.n, d: b.d };
+  }
+  if (b.d === ONE_N) return { n: a.n - b.n * a.d, d: a.d };
+  return a.d === b.d ? q(a.n - b.n, a.d) : q(a.n * b.d - b.n * a.d, a.d * b.d);
+}
+function mul(a, b) {
+  if (a.d === ONE_N && b.d === ONE_N) return { n: a.n * b.n, d: ONE_N };
+  if (a.d === ONE_N && (a.n === 1n || a.n === -1n)) return { n: a.n * b.n, d: b.d };
+  if (b.d === ONE_N && (b.n === 1n || b.n === -1n)) return { n: a.n * b.n, d: a.d };
+  return q(a.n * b.n, a.d * b.d);
+}
+function div(a, b) {
+  if (b.d === ONE_N && (b.n === 1n || b.n === -1n)) return { n: a.n * b.n, d: a.d };
+  return q(a.n * b.d, a.d * b.n);
+}
 const neg = (a) => ({ n: -a.n, d: a.d });
 const cmp = (a, b) => { if (a.d === b.d) return a.n < b.n ? -1 : a.n > b.n ? 1 : 0; const x = a.n * b.d, y = b.n * a.d; return x < y ? -1 : x > y ? 1 : 0; };
 const eq = (a, b) => a.n === b.n && a.d === b.d;
@@ -43,9 +67,9 @@ const smt = (a) => { const n = a.n < 0n ? '(- ' + (-a.n) + ')' : String(a.n); re
 // ---- delta-rationals ----
 const D = (r, k = ZERO) => ({ r, k });
 const dZERO = D(ZERO);
-const dadd = (a, b) => D(add(a.r, b.r), add(a.k, b.k));
-const dsub = (a, b) => D(sub(a.r, b.r), sub(a.k, b.k));
-const dscale = (c, a) => D(mul(c, a.r), mul(c, a.k));
+const dadd = (a, b) => D(add(a.r, b.r), a.k === ZERO && b.k === ZERO ? ZERO : add(a.k, b.k));
+const dsub = (a, b) => D(sub(a.r, b.r), a.k === b.k ? ZERO : sub(a.k, b.k));
+const dscale = (c, a) => D(mul(c, a.r), a.k.n === ZERO_N ? ZERO : mul(c, a.k));
 const dcmp = (a, b) => cmp(a.r, b.r) || (a.k === b.k ? 0 : cmp(a.k, b.k));
 const deq = (a, b) => eq(a.r, b.r) && eq(a.k, b.k);
 // a value of δ small enough that every strict inequality between the given pairs (a < b as delta-rationals) still holds with
@@ -57,7 +81,7 @@ function deltaFor(pairs) {
   }
   return d;
 }
-const dvalue = (a, delta) => add(a.r, mul(a.k, delta));
+const dvalue = (a, delta) => a.k.n === ZERO_N ? { n:a.r.n, d:a.r.d } : add(a.r, mul(a.k, delta));
 
 module.exports = { q, ZERO, ONE, MINUS_ONE, add, sub, mul, div, neg, cmp, eq, isZero, sign, isInt, floor, ceil, parse, str, smt, gcd,
   D, dZERO, dadd, dsub, dscale, dcmp, deq, deltaFor, dvalue };

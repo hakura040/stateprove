@@ -77,3 +77,43 @@ function exploreAsync(machine, overrides = {}) {
   return result;
 }
 module.exports = { inferAsyncModel, exploreAsync };
+
+// Sample a deadline boundary for explicitly modeled promises. The underlying
+// explorer handles ties, cancellation and actor replay. No real I/O is run.
+function exploreDeadlineRaces(machine, options, {ids, deadlineMs, maxScenarios=27, includeStalls=false}) {
+  const step=options.timeStepMs;
+  if (typeof includeStalls!=='boolean' || !Number.isSafeInteger(step) || step<=0 || !Number.isSafeInteger(deadlineMs) ||
+      deadlineMs<=step || deadlineMs%step || !Number.isSafeInteger(deadlineMs+step) ||
+      !Number.isSafeInteger(maxScenarios) || maxScenarios<1 || maxScenarios>81 ||
+      !Array.isArray(ids) || !ids.length || ids.length>4 || new Set(ids).size!==ids.length ||
+      !Array.isArray(options.events) || !options.invariant || options.properties || options.target)
+    throw new TypeError('Expected explicit events, invariant, positive grid and 1–4 distinct service IDs');
+  const services=new Set(inferAsyncModel(machine,options).services.map(s=>s.id));
+  for(const id of ids) {
+    if(!services.has(id) || !Object.hasOwn(options.invokeOutcomes??{},id) ||
+        !Array.isArray(options.invokeOutcomes[id]) || !options.invokeOutcomes[id].length ||
+        options.invokeOutcomes[id].some(o=>o.never)) throw new TypeError('Explicit response outcomes required');
+  }
+  const scenarios=[];
+  const offsets=includeStalls?[0,-step,step,null]:[0,-step,step];
+  const total=offsets.length**ids.length;
+  for(let i=0;i<Math.min(total,maxScenarios);i++) {
+    // Start with the all-tied schedule so even a small budget tests the boundary.
+    const invokeDelayMs={...options.invokeDelayMs},invokeOutcomes={...options.invokeOutcomes};
+    const delays=Object.fromEntries(ids.map((id,j)=>{
+      const offset=offsets[Math.floor(i/offsets.length**j)%offsets.length];
+      if(offset===null) {
+        delete invokeDelayMs[id];
+        Object.defineProperty(invokeOutcomes,id,{value:[{never:true}],enumerable:true,configurable:true});
+      } else Object.defineProperty(invokeDelayMs,id,{value:deadlineMs+offset,enumerable:true,configurable:true});
+      return [id,offset===null?null:deadlineMs+offset];
+    }));
+    const report=exploreXState(machine,{...options,replayOnActor:true,invokeOutcomes,invokeDelayMs});
+    scenarios.push({delays,report});
+  }
+  const failures=scenarios.filter(s=>s.report.result==='FAILS' && s.report.replays?.trace?.matched);
+  const complete=scenarios.length===total && scenarios.every(s=>s.report.result==='EXHAUSTED' && s.report.coverage.exhaustive);
+  return {result:failures.length?'FAILS':complete?'EXHAUSTED':'UNKNOWN',
+    total,scenarios,violations:failures.length,scope:'sampled-deadline-grid'};
+}
+module.exports.exploreDeadlineRaces=exploreDeadlineRaces;

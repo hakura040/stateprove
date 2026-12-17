@@ -72,12 +72,16 @@ function make({ Checker, parse, show, byLeaf, ranges, and, or }) {
         out.add(notS.length ? show(['or', ...notS, ...(key === '(or)' ? [] : [key])]) : key); } }
     return [...out];
   }
-  function run(M, Em, { encoder, ic3prove, deadline }) {
+  function run(M, Em, { encoder, ic3prove, deadline, autoSlice = false }) {
     const t0 = Date.now(), info = { meaning: 'the parts of a model with no repetition, each proved alone with the others as one leaf and the variables they write as inputs; the lemmas moved to the whole model by the names of the leaves and checked there (compose-slice.cjs)' };
     const P = parts(M); if (P.comp.length < 2) return { info: { ...info, sliced: false, why: 'fewer than two composite parts at the root' } };
-    const per = Math.max(500, (deadline - t0) / 2 / P.comp.length), cands = new Set(); info.parts = [];
-    for (const p of P.comp) { if (Date.now() > deadline) break; const t1 = Date.now(); let rs;
-      try { const Ms = slice(M, p, P), Es = encoder(Ms, { math: true }); rs = ic3prove(Es, Ms, { deadline: Math.min(deadline, t1 + per) });
+    // Automatic slicing has a shorter total budget. Let expensive parts use
+    // spare time from cheap parts, reserving half for whole-model checks.
+    const half = (deadline - t0) / 2;
+    const partEnd = autoSlice ? t0 + half : deadline;
+    const per = Math.max(autoSlice ? 2000 : 500, half / P.comp.length), cands = new Set(); info.parts = [];
+    for (const p of P.comp) { if (Date.now() > partEnd) break; const t1 = Date.now(); let rs;
+      try { const Ms = slice(M, p, P), Es = encoder(Ms, { math: true }); rs = ic3prove(Es, Ms, { deadline: Math.min(partEnd, t1 + per) });
         const moved = rs.result === 'PROVED' ? move(Es, rs.invariantParts || [], Em, Ms.dropped) : []; moved.forEach((c) => cands.add(c));
         info.parts.push({ part: p, result: rs.result, ms: Date.now() - t1, lemmas: (rs.invariantParts || []).length, moved: moved.length }); }
       catch (e) { info.parts.push({ part: p, result: 'NOT_SUPPORTED', why: String(e && (e.detail || e.message)).slice(0, 160) }); } }

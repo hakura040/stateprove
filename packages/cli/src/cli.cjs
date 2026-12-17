@@ -11,6 +11,7 @@ const { version: CLI_VERSION } = require('../package.json');
 
 const displayMessage = require('./display-message.cjs');
 const HELP = `Usage: stateprove <file.dpp | file.json | file.cjs> [options]
+       stateprove ci-diff <directory> [trusted-baseline.json]
        stateprove init [directory] [--typed]
        stateprove doctor [v5|v6] [--json]
        stateprove compare <baseline.json> <current.json>
@@ -39,7 +40,7 @@ Options:
   --json-trace         Output JSONL telemetry/trace record
   --sarif              Output SARIF 2.1.0 report for CI / GitHub Actions
   --junit              Output JUnit XML report for CI systems
-  --emit-node-test     Generate a node:test regression from a DPP counterexample
+  --emit-node-test     Generate a node:test regression from a DPP or XState v5 counterexample
   --emit-vitest        Generate Vitest/Jest regression test from counterexample
   --to-mermaid         Convert .dpp model to Mermaid stateDiagram-v2
   --to-xstate          Convert .dpp model to XState v5 JavaScript module
@@ -187,6 +188,7 @@ function runCli(argv, io = { stdout: process.stdout, stderr: process.stderr }) {
   }
   if (!['ja','en'].includes(lang)) lang = undefined;
   const ja = lang === 'ja';
+  if (argv[0] === 'ci-diff') return require('./incremental.cjs').incremental(argv.slice(1),io,runCli);
   if (argv[0] === 'xstate') return require('./xstate-command.cjs').runXState(argv.slice(1), io, {toSarif,toJunitXml,ja});
   if (['init','doctor','compare'].includes(argv[0])) return require('./project.cjs').runProject(argv,io,ja);
   if (['ts','v6'].includes(argv[0]) && argv.some(a=>a==='--help'||a==='-h')) {
@@ -541,10 +543,9 @@ function runCli(argv, io = { stdout: process.stdout, stderr: process.stderr }) {
         return 0;
       }
       M = dpp.modelOf(dppSource, { file: fileBase });
-      if (opts.property) {
-        res = dpp.proveDppProperty(dppSource, { id: 'cli-prop', kind: 'invariant', expression: opts.property }, { timeoutMs: opts.timeoutMs, depth: opts.depth });
-      } else {
-        res = dpp.proveDpp(dppSource, {
+      res = require('./proof-timeout.cjs')(M.name, opts.timeoutMs, () => {
+        if (opts.property) return dpp.proveDppProperty(dppSource, { id: 'cli-prop', kind: 'invariant', expression: opts.property }, { timeoutMs: opts.timeoutMs, depth: opts.depth });
+        return dpp.proveDpp(dppSource, {
           file: fileBase,
           timeoutMs: opts.timeoutMs,
           depth: opts.depth,
@@ -553,7 +554,7 @@ function runCli(argv, io = { stdout: process.stdout, stderr: process.stderr }) {
           skipOverflow: opts.skipOverflow,
           ablation: opts.ablation,
         });
-      }
+      });
     } else {
       if (opts.leanGen || opts.certifyLean) {
         io.stderr.write('Error: --lean-gen and --certify-lean currently support .dpp models.\n');
@@ -652,6 +653,14 @@ function runCli(argv, io = { stdout: process.stdout, stderr: process.stderr }) {
       writeLeanOut(lean, opts, io);
     } catch (error) {
       io.stderr.write('Lean certificate unavailable: '+error.message+'\n');
+      return 2;
+    }
+  } else if (!isDpp && (opts.emitNodeTest || opts.emitVitest)) {
+    try {
+      if (opts.property) throw Error('UNSUPPORTED_PROPERTY');
+      io.stdout.write(xstate.generateActorRegression(M,res,{runner:opts.emitVitest?'vitest':'node'}));
+    } catch (e) {
+      io.stderr.write('XState v5 invariant counterexample required ('+e.message+').\n');
       return 2;
     }
   } else if (opts.emitNodeTest) {

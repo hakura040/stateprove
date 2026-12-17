@@ -200,30 +200,12 @@ function mermaidToDpp(mermaidText, opts = {}) {
 function generateVitestFromReplay({ modelName = 'Model', replay = [], code = 'FAILS', kind = 'dpp' } = {}) {
   const safeName = sanitizeIdent(modelName, 'Model');
   if (kind === 'xstate') {
-    const ops = [];
-    for (const st of replay) {
-      if (st.op === 'dispatch') {
-        const evObj = { type: st.event, ...(st.args || {}) };
-        ops.push(`    actor.send(${JSON.stringify(evObj)});`);
-      } else if (st.op === 'advance') {
-        ops.push(`    clock.increment(${JSON.stringify(st.d)});`);
-      }
-    }
-    return `import { describe, it, expect } from 'vitest';
-import { createActor, SimulatedClock } from 'xstate';
-// Import your XState v5 machine here:
-// import { machine } from './${safeName}';
-
-describe('${safeName} — Stateprove counterexample regression', () => {
-  it('reproduces ${code} (${replay.length} steps)', () => {
-    const clock = new SimulatedClock();
-    const actor = createActor(machine, { clock }).start();
-${ops.join('\n')}
-    const snap = actor.getSnapshot();
-    // Assert the expected safe invariant holds after fixing the bug:
-    expect(snap).toBeDefined();
-  });
-});
+    if (code !== 'INVARIANT_VIOLATION') throw Error('INVARIANT_COUNTEREXAMPLE_REQUIRED');
+    return `import { test } from 'vitest';
+import { runActorRegression } from '@stateprove/xstate';
+import { machine } from './machine.cjs';
+const steps = JSON.parse(${JSON.stringify(JSON.stringify(replay))});
+test('Stateprove actor preserves its invariants', () => runActorRegression(machine,{steps}));
 `;
   }
 

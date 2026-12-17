@@ -6,7 +6,7 @@ const {
   sourceMatches, and, or, not, eq, int, real, unslot, slotOn, encoder,
 } = require('./smt-encoder.cjs');
 const {
-  horn, unroll, z3run, z3version, ownRun, witnessOf, incUnroll,
+  horn, unroll, unrollPrefix, z3run, z3version, ownRun, witnessOf, incUnroll,
   counterexample, shallow, loopOf, autoLoop, binary64Search,
 } = require('./bmc-and-runners.cjs');
 const { replay } = require('./replay.cjs');
@@ -14,13 +14,14 @@ const {
   evaluationBound, bigW, partsAtEveryBoundary, guardBoundsOf, staticExprsInSafe,
 } = require('./bounds-analysis.cjs');
 
-function proveSlot(Em, M, opts, out, hardEnd) {
+function proveSlot(Em, M, opts, out, hardEnd, auto = false) {
   const { ic3prove } = require('./ic3ia.cjs');
-  let Es = null; if (slotOn() && Em.timers.length > 1 && !Em.bigStep && !(Em.accel && Em.accel.loops.length)) { try { Es = encoder(M, { math: true, slot: true }); } catch (e) { if (!(e instanceof Unsupported)) throw e; Es = null; } if (Es && !Es.slotMembers) Es = null; }
+  let Es = null; if ((auto || slotOn()) && Em.timers.length > 1 && !Em.bigStep && !(Em.accel && Em.accel.loops.length)) { try { Es = encoder(M, { math: true, slot: true }); } catch (e) { if (!(e instanceof Unsupported)) throw e; Es = null; } if (Es && !Es.slotMembers) Es = null; }
   if (!Es) return ic3prove(Em, M, opts);
-  const t1 = Date.now(), rs = ic3prove(Es, M, opts), info = { timers: Em.timers.length, slots: Es.timers.length, places: Object.fromEntries([...Es.slotMembers].filter(([, ms]) => ms.length > 1)), result: rs ? rs.result : 'UNKNOWN', ms: Date.now() - t1,
+  const t1 = Date.now(), rs = ic3prove(Es, M, auto ? { ...opts, deadline: t1 + Math.floor((opts.deadline - t1) * 0.7) } : opts), info = { timers: Em.timers.length, slots: Es.timers.length, places: Object.fromEntries([...Es.slotMembers].filter(([, ms]) => ms.length > 1)), result: rs ? rs.result : 'UNKNOWN', ms: Date.now() - t1,
     meaning: 'IC3ia on the encoding where timers that never run together share one place (run~ and dl~ of a slot); a PROVED there is moved back to the timers and proved again on the encoding of the timers (checked), a FAILS is replayed on V53; places: the timers of each slot ~sK (the names stuck may show)' };
   if (out) out.slot = info;
+  if (auto && !rs) return ic3prove(Em, M, opts);
   if (!rs || rs.result === 'FAILS') { if (rs) Object.defineProperty(rs, 'slotE', { value: Es, enumerable: false }); return rs; }
   if (rs.result === 'PROVED') {
     // the parts moved back, with what the slot stood for (a member runs only inside its owner; not running, its deadline is 0), checked
@@ -49,6 +50,20 @@ const capOf = (timeoutMs) => (ms) => (timeoutMs > 120000 ? Math.ceil(ms * timeou
 
 const envSet = (k) => (typeof globalThis !== 'undefined' && globalThis.process && globalThis.process.env ? globalThis.process.env[k] : undefined);
 const reserveShare = () => { const v = typeof process !== 'undefined' && process.env ? process.env.SML_OVERFLOW_RESERVE : undefined; const x = v === undefined || v === '' ? NaN : Number(v); return Number.isFinite(x) && x >= 0 && x <= 0.5 ? x : 0.2; };
+function coupledCounters(M) {
+  const vars = M.values.filter(v => v.storage === 'var');
+  if (vars.length !== 2 || vars.some(v => v.type !== 'int') || M.states.length > 3) return false;
+  const names = new Set(vars.map(v => v.name));
+  return M.transitions.some(t => t.action?.statements?.some(a => {
+    const e = a.expression;
+    // Only select the learner. Keep the original expression for proof and replay.
+    if (e?.operator !== '+') return false;
+    const left = e.left?.parts?.[0], right = e.right?.parts?.[0];
+    return left !== right && ((left === a.target && names.has(right)) ||
+      (right === a.target && names.has(left)));
+  }));
+}
+
 function proveOwn(M, engineFactory, Em, ev, { timeoutMs, depth, skipOverflow = false, stallProbe = true, onPhase1 = null, concreteLassoMs = 400, candidates = null, ablation = null }) {
   const cap = capOf(timeoutMs);
   // the answer is the state the model ProveRun reaches (design/sml/model/ProveRun.dpp, its machine core/prove-run-machine.cjs): PROVED
@@ -100,8 +115,26 @@ function proveOwn(M, engineFactory, Em, ev, { timeoutMs, depth, skipOverflow = f
           ...(ablation.widening === false ? { widen: false } : {}),
         },
       } : {};
+      // A counter updated from another growing counter often requires
+      // quadratic equalities. ICE proposes them; IC3 validates them.
+      if (!ablation && !require('./ic3ia.cjs').searchNow() && coupledCounters(M)) {
+        abOpts.cti = {iceEq:true};
+      }
       const CP = require('./compose.cjs'); let composed = [];
-      if (CP.on() && !Em.bigStep) { const cr = CP.run(M, Em, { encoder, ic3prove, deadline: mainEnd }); out.compose = cr.info; if (cr.result === 'PROVED') r = cr; else if (cr.kept) composed = cr.kept; }
+      const manualCompose = CP.on(), now = Date.now();
+      const plan = manualCompose || slotOn() || ablation || candidates || require('./ic3ia.cjs').searchNow() ||
+        envSet('SML_COMPOSE') != null || envSet('SML_SLOT') != null || envSet('SML_TIMER_PLAN') === '0'
+        ? null : require('./timer-plan.cjs').timerPlan(M, Em, mainEnd - now);
+      const autoSlice = plan === 'slice' && envSet('SML_COMPOSE_SLICE') !== '0';
+      if ((manualCompose || plan === 'compose' || autoSlice) && !Em.bigStep) {
+        const budget = mainEnd - now;
+        const deadline = manualCompose ? mainEnd : now + (autoSlice
+          ? Math.min(32000, Math.floor(budget / 2)) : Math.floor(budget * 0.7));
+        const cr = CP.run(M, Em, { encoder, ic3prove, deadline, autoSlice });
+        out.compose = cr.info;
+        if (cr.result === 'PROVED') r = cr;
+        else if (!autoSlice && cr.kept) composed = cr.kept;
+      }
       const COI = require('./coi.cjs'), C = r || !(COI.on() && !Em.bigStep) ? { dropped: [] } : COI.slice(M);
       if (r) { /* proved by compose */ }
       else if (C.dropped.length) {
@@ -121,7 +154,7 @@ function proveOwn(M, engineFactory, Em, ev, { timeoutMs, depth, skipOverflow = f
         const cand = (!ablation || ablation.accel !== false) && !Em.accel.loops.length && !composed.length && require('./accel.cjs').loops(M).loops.length > 0;
         const firstEnd = cand ? Math.min(mainEnd, t0 + Math.max(1500, Math.min(2500, Math.floor(timeoutMs * 0.25)))) : mainEnd;
         const allCands = [...composed, ...extraCands];
-        r = proveSlot(Em, M, { deadline: firstEnd, stall, ...abOpts, ...(allCands.length ? { candidates: allCands } : {}) }, out, t0 + timeoutMs);
+        r = proveSlot(Em, M, { deadline: firstEnd, stall, ...abOpts, ...(allCands.length ? { candidates: allCands } : {}) }, out, plan === 'slot' ? firstEnd : t0 + timeoutMs, plan === 'slot' && !cand);
         if (cand && r && r.result === 'UNKNOWN' && !r.stallHit && Date.now() < mainEnd - 1000) {
           const Ea = encoder(M, { math: true, accel: true }), t1 = Date.now();
           if (Ea.accel && Ea.accel.loops.length) {
@@ -276,17 +309,25 @@ function proveOwn(M, engineFactory, Em, ev, { timeoutMs, depth, skipOverflow = f
         const rest = [...quickOut, ...open], g = rest.length ? growth(Em, M, rest, Math.min(t0 + timeoutMs, Date.now() + cap(30000))) : {}, L = BigInt(M.limits.microsteps);
         const mayGrow = (n) => !(g[n] && g[n].kMax === 0n && g[n].start <= BigInt(SAFE));
 
-        const tGrow = open.filter((n) => Em.vars.some((v) => v.name === n) && mayGrow(n));
+        // Compute the variable eligibility once for both bound and cycle queries.
+        const variableNames = new Set(Em.vars.map(v => v.name));
+        const eligible = new Set(rest.filter(n => variableNames.has(n) && mayGrow(n)));
+        const tGrow = open.filter(n => eligible.has(n));
         const tb = tGrow.length && Em.timers.length ? timeBounds(Eb, M, tGrow, SAFE, { given: Em.bigStep ? (bParts.length ? bParts : null) : r.invariantParts || null, /* (C-167): Eb is small-step; under big-step only the parts at every boundary */ deadline: Math.min(t0 + timeoutMs, Date.now() + cap(10000)) }) : {};
         const byTime = tGrow.filter((n) => tb[n] === 'in');
         if (byTime.length) { out.overflowQuick.byTime = byTime; Object.defineProperty(out, 'timeLemmas', { value: tb.lemmas || [], enumerable: false }); open = open.filter((n) => !byTime.includes(n)); for (const n of byTime) rest.splice(rest.indexOf(n), 1); }
         // the same time for each question as before (the answer must not depend on the load of the machine); only the order changes
-        const lassoOf = (names, ms = cap(30000)) => (names.length ? require('./overflow-lasso.cjs').atMost(engineFactory, M, Em, { encoder, unroll, incUnroll }, names, { deadline: Math.min(t0 + timeoutMs, Date.now() + ms) }) : { why: 'no integer to grow' });
+        const lassoOf = (names, ms = cap(30000)) => (names.length ? require('./overflow-lasso.cjs').atMost(engineFactory, M, Em, { encoder, unroll, unrollPrefix, incUnroll }, names, { deadline: Math.min(t0 + timeoutMs, Date.now() + ms) }) : { why: 'no integer to grow' });
 
         const fast = !quickOut.length && open.length > 0 && !(typeof process !== 'undefined' && process.env && process.env.SML_OVERFLOW_FAST === '0')   && bounded(open, cap(300));
         if (fast) out.overflowQuick.fast = true;
 
-        const growing = rest.filter((n) => Em.vars.some((v) => v.name === n) && mayGrow(n));
+        // Only bypass futile integer-bound queries after the main proof.
+        // Never turn an extrapolation into a replayed FAILS or overflow NONE.
+        const quadratic = !fast && !Em.bigStep && !Em.hasReal && !quickOut.length &&
+          open.length === 2 && Date.now() < t0 + timeoutMs && envSet('SML_QUADRATIC_GROWTH') !== '0'
+          ? require('./quadratic-growth.cjs').quadraticGrowth(M, engineFactory, open) : null;
+        const growing = quadratic ? [] : rest.filter(n => eligible.has(n));
         const clOn = !fast && growing.length && !(typeof process !== 'undefined' && process.env && process.env.SML_CONCRETE_LASSO === '0');
         const lassoA = fast ? { why: 'not needed: the integers were shown bounded first' } : lassoOf(growing, clOn ? cap(1000) : undefined);
         const shownA = lassoA.operations ? Object.keys(lassoA.steps || {}) : [];
@@ -297,16 +338,25 @@ function proveOwn(M, engineFactory, Em, ev, { timeoutMs, depth, skipOverflow = f
         }
         const byConcrete = cl ? [...cl.byName.keys()] : [];
         const left = growing.filter((n) => !shownA.includes(n) && !byConcrete.includes(n));
-        const lassoB = clOn && !lassoA.operations && left.length && /time/.test(lassoA.why || '') ? lassoOf(left) : null;
+        const retry = clOn && !lassoA.operations && left.length > 0 && /time/.test(lassoA.why || '');
+        // A replayed growing loop already rules out NONE. For one remaining
+        // open variable the per-variable pass below asks the same question.
+        // Keep that shorter pass and the independent IC3 bound check.
+        const singleRetry = retry && left.length === 1 && open.includes(left[0]) &&
+          byConcrete.some(n => ints.includes(n) && cl.byName.get(n)?.operations) &&
+          timeoutMs <= 120000 && !ablation && !require('./ic3ia.cjs').searchNow() &&
+          envSet('SML_LASSO_BUDGET') !== '0';
+        if (singleRetry) out.overflowQuick.concreteLasso.deferredToIndividual = left[0];
+        const lassoB = retry && !singleRetry ? lassoOf(left) : null;
         const lasso0 = lassoA.operations ? lassoA : lassoB && lassoB.operations ? lassoB : lassoA;
         const lasso = lasso0.operations || !byConcrete.length ? lasso0 : cl.byName.get(byConcrete[0]);
-        const pumped = [...new Set([...byConcrete, ...shownA, ...(lassoB && lassoB.operations ? Object.keys(lassoB.steps || {}) : [])])].filter((n) => ints.includes(n));
+        const pumped = quadratic ? open.slice() : [...new Set([...byConcrete, ...shownA, ...(lassoB && lassoB.operations ? Object.keys(lassoB.steps || {}) : [])])].filter((n) => ints.includes(n));
 
         const tryAll = !quickOut.length && !pumped.length, allShown = fast || (tryAll && bounded(open, cap(8000)));
         if (allShown) out.overflow = { result: 'NONE' };
         else {
 
-          const lasso1 = lasso.operations ? null : rest.filter((n) => Em.vars.some((v) => v.name === n) && mayGrow(n));
+          const lasso1 = lasso.operations ? null : rest.filter(n => eligible.has(n));
           if (!(tryAll && open.length === 1)) for (const n of open) {
             if (pumped.includes(n) || !Em.vars.some((v) => v.name === n) || !mayGrow(n) || (lasso1 && lasso1.length === 1 && lasso1[0] === n)) continue;
             const l2 = lassoOf([n], cap(3000)); if (l2.operations) for (const x of Object.keys(l2.steps || {})) if (ints.includes(x) && !pumped.includes(x)) pumped.push(x); }
@@ -324,7 +374,8 @@ function proveOwn(M, engineFactory, Em, ev, { timeoutMs, depth, skipOverflow = f
               const need = BigInt(SAFE) - x.start; least[n] = need <= 0n ? '0' : String((need + L * x.kMax - 1n) / (L * x.kMax)); }
             if (Object.keys(least).length) out.overflow.atLeastOperations = least;
             // theme 10 of math/ (): at most how many operations reach it, by a repeatable loop that the engine confirms (found above)
-            if (lasso.operations) out.overflow.atMostOperations = lasso; else out.overflow.atMostNotShown = lasso.why;
+            if (quadratic) out.overflow.quadraticGrowth = quadratic;
+            else if (lasso.operations) out.overflow.atMostOperations = lasso; else out.overflow.atMostNotShown = lasso.why;
           }
         }
         step('BOUNDED', { all: out.overflow.result === 'NONE' });
@@ -441,14 +492,22 @@ function finishProve(M, engineFactory, opts, out, tStart) {
       else out.overflow = { result: 'NOT_EXCLUDED', unbounded: [], expressions: Ex ? (res === 'FAILS' ? 'the solver says an expression may leave the safe integers; no path that V53 repeats was found' : (ms > 0 ? 'not shown within ' + ms + ' ms that every arithmetic node stays within +-(2^53-1)' : 'not asked: the --timeout was used by the proof before (a longer --timeout gives this part time)')) : 'the model cannot be encoded with the safe integers' };
     }
   }
+  const realCandidates = out.certificate?.invariantParts || [];
   if (out.certificate) delete out.certificate.invariantParts; // only for the second proof above (the text is in invariant)
   // (math C-38): a model with reals that is not shown to fail: a bounded search in binary64 (Z3), replayed on V53 (FAILS only then)
-  const hasReal = (M) => [...M.values, ...M.events.flatMap((e) => e.parameters)].some((v) => v.type === 'real');
+  const hasReal = require('./uses-reals.cjs');
   if (out.result !== 'FAILS' && out.result !== 'NOT_SUPPORTED' && opts.binary64 !== false && hasReal(M)) {
     const { timeoutMs = 120000, z3 } = opts, b = binary64Search(engineFactory, M, { K: opts.binary64Steps || 40, timeoutMs: Math.min(20000, Math.max(2000, Math.ceil(timeoutMs / 6))), z3 });
     if (b && b.found) Object.assign(out, { result: 'FAILS', replay: b.replay, code: b.code, message: b.message, binary64: { found: true, microSteps: b.depth + 1, meaning: 'a failure of the model with its reals in binary64 (IEEE 754, as V53 computes them), found by a bounded search with Z3 and replayed on V53; with the reals taken exactly it does not fail there' } });
     else if (b) out.binary64 = { found: false, ...(b.notRun ? { notRun: b.notRun } : { microSteps: b.steps }), ...(b.why ? { why: b.why } : {}), meaning: b.notRun ? 'the bounded search in binary64 was not run: ' + b.notRun : 'no failure in binary64 within ' + b.steps + ' micro-steps (a bounded search with Z3, not a proof)' };
     else out.binary64 = { found: false, notRun: 'Z3 is not installed (the search in binary64 needs it)' };
+  }
+  if (out.result === 'PROVED' && out.reals && out.overflow?.result === 'NONE' &&
+      opts.realInterval !== false && opts.binary64 !== false && hasReal(M)) {
+    const end = Math.min(tStart + (opts.timeoutMs ?? 120000), Date.now() + 8000);
+    out.realInterval = require('./real-interval.cjs').certifyB64(M, realCandidates, end);
+    out.ms = Date.now() - tStart;
+    if (out.realInterval.status === 'CERTIFIED_BINARY64') return out;
   }
   if (out.result === 'PROVED' && out.reals) Object.assign(out, { result: 'PROVED_EXACT_REALS', why: 'proved with the reals of the model taken exactly; V53 computes them in binary64 (IEEE 754, sin/cos/tan/pow as the platform gives them), where a comparison may go the other way: not a proof of the model in V53 (math OP-93)' });
   return out;
@@ -482,7 +541,7 @@ function proveCore(M, engineFactory, { timeoutMs = 120000, depth = 30, z3, solve
     const ints = [...Em.vars, ...Em.inputs].filter((v) => v.type === 'int' || v.type === 'duration').map((v) => v.name), beyond = (s, n) => '(or (> ' + s[n] + ' ' + SAFE + ') (< ' + s[n] + ' (- ' + SAFE + ')))';
     const bopt = { ...opt, timeoutMs: Math.min(opt.timeoutMs, capOf(opt.timeoutMs)(8000)) }, bounded = (names) => names.length === 0 || /^sat/.test(z3run(horn(Em, (s) => or(names.map((n) => beyond(s, n)))), bopt).out);
     if (bounded(ints)) out.overflow = { result: 'NONE' };
-    else out.overflow = { result: 'NOT_EXCLUDED', unbounded: ints.filter((n) => !bounded([n])) };
+    else out.overflow = { result: 'NOT_EXCLUDED', unbounded: ints.length === 1 ? ints.slice() : ints.filter((n) => !bounded([n])) };
   } else if (/^unsat/.test(r.out)) {
     const cx = counterexample(engineFactory, Em, depth, opt);
     if (!cx) out.result = 'FAILS_BEYOND_DEPTH'; else { const rp = replay(engineFactory, M, Em, cx); out.replay = rp.steps; out.result = rp.failed ? 'FAILS' : 'NOT_CONFIRMED'; if (rp.failed) { out.code = rp.code; out.message = rp.message; } }
@@ -625,20 +684,19 @@ const EXPRESSIONS = Object.freeze({
   meaning: 'a model that uses one of notTaken in a guard, an action, an invariant or a lifecycle block gets NOT_SUPPORTED (why names it); check, test, reach and explore still take it',
 });
 
-function quickConcrete(M, engineFactory, { budgetMs = 2000 } = {}) {
-  const t0 = Date.now(), CS = require('./concrete-search.cjs'), sr = CS.search(engineFactory, M, { deadline: t0 + budgetMs });
-  const concrete = { states: sr.states, depth: sr.depth, ms: sr.ms, ...(sr.complete ? { complete: true } : {}) };
+function quickConcrete(M, engineFactory, { budgetMs = 2000, byLeaf = false } = {}) {
+  const t0 = Date.now(), CS = require('./concrete-search.cjs'), sr = CS.search(engineFactory, M, { deadline: t0 + budgetMs, byLeaf });
+  const concrete = { states: sr.states, depth: sr.depth, ms: sr.ms, ...(sr.complete ? { complete: true } : {}), ...(sr.valuesCut ? { valuesCut: true } : {}) };
   const unknown = (why) => ({ result: 'UNKNOWN', model: M.name, method: 'concrete', why, concrete, ms: Date.now() - t0 });
   if (!sr.found) return unknown('no failing list of operations within ' + budgetMs + ' ms');
-  // a model with reals: its failures in binary64 are the answer of prove's bounded search (as the stall probe, )
-  if ([...M.values, ...M.events.flatMap((e) => e.parameters)].some((v) => v.type === 'real')) return unknown('a model with reals: a failure in binary64 is the answer of prove itself');
+  const reals = require('./uses-reals.cjs')(M);
   const rp = CS.replayPath(engineFactory, sr.path);
-  if (!rp.failed) return unknown('the list of operations did not fail on a fresh V53 session');
+  if (!rp.failed || rp.code !== sr.code || rp.steps.length !== sr.path.length + 1 || rp.steps.slice(1,-1).some(s => !s.ok)) return unknown('the list of operations did not fail on a fresh V53 session');
   if (rp.code === 'EVAL_NON_FINITE') return unknown('V53 failed with ' + rp.code + ' (not taken: the proof is of the reals of mathematics)');
   // an integer past the safe integers of V53: the answer prove gives too (FAILS, overflow FOUND: the breadth-first search of , the
   // second proof of the overflow); the portfolio's concrete engine before gave it (A/B: ExitOv, ExitOv2)
   const ov = rp.code === 'EVAL_OVERFLOW' ? { overflow: { result: 'FOUND', expressions: 'an expression leaves the safe integers of V53 on the operations of replay (a runtime error of V53, found by the breadth-first search)' } } : {};
-  return { result: 'FAILS', model: M.name, method: 'concrete', ...ov, replay: rp.steps, code: rp.code, message: rp.message, concrete: { ...concrete, operations: sr.path.length, meaning: 'a failing list of operations found by a breadth-first search on V53 beside the proof (a portfolio), replayed on a fresh V53 session' }, ms: Date.now() - t0 };
+  return { result: 'FAILS', model: M.name, method: 'concrete', ...ov, ...(reals ? { reals, binary64:{ found:true, by:'concrete', operations:sr.path.length } } : {}), replay: rp.steps, code: rp.code, message: rp.message, concrete: { ...concrete, operations: sr.path.length, meaning: 'a failing list of operations found by a breadth-first search on V53 beside the proof (a portfolio), replayed on a fresh V53 session' }, ms: Date.now() - t0 };
 }
 
 

@@ -2,6 +2,7 @@
 const display = require('./display-message.cjs');
 
 const descriptions = {
+  review_xstate_repair:'v5 JSON または v6 TypeScript の修正案を静的に検証し、元の反例を修正後の内部モデルで再生します。',
   prove_xstate_v6:'対応する XState v6 の TypeScript を実行せずに記号検証します。machine と invariant をエクスポートしてください。',
   check_xstate:'登録済みモデルを CLI と同じ方式で検証します。CJS は有限探索、JSON と TypeScript は記号証明です。実行に副作用が伴う場合があります。',
   review_dpp:'DPP をファイルに書き込まずにレビューします。source を省くと雛形を返します。修正案を確認して再送してください。',
@@ -13,6 +14,7 @@ const descriptions = {
   certify_lean:'IC3ia で DPP を検証し Lean 4 証明書を生成します。'
 };
 const fields = {
+  original:'修正前の v5 設定または v6 ソース',candidate:'同じ形式の修正案',eventParameters:'イベントごとの必須の安全な整数フィールド',
   typescript:'xstate-v6 から createMachine を読み込む TypeScript ソース',
   modelId:'サーバーに登録したモデル ID（パス不可）',
   actor:'許可済みのモデルで反例を実アクター再生する（既定 false）',
@@ -29,7 +31,7 @@ function toolsFor(tools,lang) {
   for (const tool of copy) {
     tool.description=descriptions[tool.name];
     for (const [key,schema] of Object.entries(tool.inputSchema.properties)) {
-      schema.description=tool.name==='prove_xstate_v6' && key==='timeoutMs' ? '時間上限（1〜30000 ミリ秒、既定 5000）' : tool.name==='review_dpp' && key==='timeoutMs'
+      schema.description=['prove_xstate_v6','review_xstate_repair'].includes(tool.name) && key==='timeoutMs' ? '時間上限（1〜30000 ミリ秒、既定 5000）' : tool.name==='review_dpp' && key==='timeoutMs'
         ? '時間上限（1〜30000 ミリ秒、既定 3000）' : fields[key];
     }
   }

@@ -3,6 +3,8 @@
 const { Unsupported } = require('@stateprove/core');
 const { parseExpr } = require('./expr-parser.cjs');
 
+const { eventParameters, parameters } = require('./event-parameters.cjs');
+const payload = Symbol('payload');
 const { callbackExpr, callbackAssignment } = require('./callback-ast.cjs');
 
 function normalizeConfig(machineOrConfig) {
@@ -45,7 +47,7 @@ function parseActions(actions, varTypes, impl, abs, snapshotName) {
       || (act.assignment && (typeof act.assignment === 'object' || typeof act.assignment === 'function') ? act.assignment : null);
     const parsed = typeof assignment === 'function' || typeof assignment === 'string';
     if (parsed) {
-      try { assignment = callbackAssignment(assignment); }
+      try { assignment = callbackAssignment(assignment, impl[payload]); }
       catch (e) {
         if (abs) continue;
         throw new Unsupported('Unsupported assign callback: ' + e.message);
@@ -87,7 +89,7 @@ function parseActions(actions, varTypes, impl, abs, snapshotName) {
         ast = { kind: 'Literal', literalType: 'string', value: rhs };
       } else {
         try {
-          ast = typeof rhs === 'function' ? callbackExpr(rhs) : parseExpr(rhs);
+          ast = typeof rhs === 'function' ? callbackExpr(rhs, impl[payload]) : parseExpr(rhs, impl[payload]);
           if (abs && !astUsesOnlyVars(ast, varTypes)) continue;
         } catch (e) {
           if (abs) continue;
@@ -150,13 +152,13 @@ function parseGuard(guard, varTypes, impl = {}, abs = false) {
     let ast = null;
     if (typeof guard === 'string') {
       if (impl.guards && impl.guards[guard]) return parseGuard(impl.guards[guard], varTypes, impl, abs);
-      ast = parseExpr(guard);
+      ast = parseExpr(guard, impl[payload]);
     } else if (typeof guard === 'function') {
-      ast = callbackExpr(guard);
+      ast = callbackExpr(guard, impl[payload]);
     } else if (typeof guard === 'object' && typeof guard.type === 'string' && impl.guards && impl.guards[guard.type]) {
       return parseGuard(impl.guards[guard.type], varTypes, impl, abs);
     } else if (typeof guard === 'object' && typeof guard.predicate === 'function') {
-      ast = callbackExpr(guard.predicate);
+      ast = callbackExpr(guard.predicate, impl[payload]);
     } else {
       if (abs) return null;
       throw new Unsupported('Unsupported guard form: ' + JSON.stringify(guard));
@@ -408,6 +410,7 @@ function xstateToIR(machineOrConfig, opts = {}) {
 
   // Compile transitions honoring XState v5 first-match semantics on guarded transition arrays
   const transitions = [];
+  const schemas = eventParameters(opts.eventParameters,eventSet,varTypes);
   const branchState = new Map();
   rawTransitions.forEach((rt, idx) => {
     const obj = rt.obj || {};
@@ -426,7 +429,9 @@ function xstateToIR(machineOrConfig, opts = {}) {
       }
     }
 
-    const ownGuard = parseGuard(obj.guard, varTypes, impl, abs);
+    const fields = rt.triggerKind === 'event' && schemas.get(rt.trigger);
+    const scope = fields ? { ...impl, [payload]: fields } : impl;
+    const ownGuard = parseGuard(obj.guard, varTypes, scope, abs);
     let effectiveGuard = ownGuard;
     if (bs.priorGuards.length > 0) {
       let negAll = null;
@@ -465,7 +470,7 @@ function xstateToIR(machineOrConfig, opts = {}) {
       target,
       rank: [1, depth, exact],
       guard: effectiveGuard,
-      action: parseActions(obj.actions, varTypes, impl, abs, snapshotName),
+      action: parseActions(obj.actions, varTypes, scope, abs, snapshotName),
     });
   });
 
@@ -474,7 +479,7 @@ function xstateToIR(machineOrConfig, opts = {}) {
     initial: rootName,
     enums: [],
     values,
-    events: [...eventSet].map((name) => ({ name, parameters: [] })),
+    events: [...eventSet].map((name) => ({ name, parameters: parameters(schemas.get(name)) })),
     timers,
     limits: { microsteps: 64, evaluations: 100000 },
     states,

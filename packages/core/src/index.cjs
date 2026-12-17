@@ -27,7 +27,7 @@ module.exports = {
   ...require('./parallel-proof.cjs'),
   proveParallelCounters: require('./parallel-counters.cjs').createCounters(encoderMod.encoder, ic3Mod.ic3prove),
   proveParallelIC3,
-  proveParallelAuto: require('./parallel-search.cjs').portfolio(proveParallelIC3),
+  proveParallelAuto: require('./parallel-policy.cjs')(proveParallelIC3),
   snapshotKey: require('./parallel-guarded.cjs').snapshotKey, proveGuarded: require('./parallel-guarded.cjs').createGuarded(proveParallelIC3),
   proveCore: orchMod.proveCore,
   proveOwn: orchMod.proveOwn,

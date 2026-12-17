@@ -54,7 +54,8 @@ test('MCP translates descriptions and appends guidance without rewriting the JSO
   const list=lang=>handleRequest({id:1,method:'tools/list'},lang).result.tools;
   const ja=list('ja'),en=list('en');
   assert.deepEqual(en,list());
-  assert.equal(ja.length,9);
+  assert.equal(ja.length,10);
+  assert.ok(ja.some(t=>t.name==='review_xstate_repair'));
   ja.forEach((tool,i)=>{
     assert.equal(tool.name,en[i].name);
     assert.match(tool.description,/[ぁ-龠]/);

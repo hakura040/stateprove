@@ -12,13 +12,13 @@ const { diagnoseDpp, fixDpp, didYouMean, suggestCliFlag } = require('./dpp-fix.c
 function proveDpp(source, opts = {}) {
   const M = modelOf(source, opts);
   const factory = createV53StepEngineFactory(source, opts);
-  return core.prove(M, factory, opts);
+  return core.prove(M, factory, opts.proofEngine ? opts : { ...opts, quickConcrete: opts.quickConcrete ?? 'auto' });
 }
 
 async function proveDppAsync(source, opts = {}) {
   const M = modelOf(source, opts);
   const factory = createV53StepEngineFactory(source, opts);
-  return core.proveAsync(M, factory, opts);
+  return core.proveAsync(M, factory, opts.proofEngine ? opts : { ...opts, quickConcrete: opts.quickConcrete ?? 'auto' });
 }
 
 function proveDppProperty(source, prop, opts = {}) {

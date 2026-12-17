@@ -140,8 +140,9 @@ return class IC3lemma extends IC3ia {
       const map = new Map([[x, S.terms[x].sort === 'Bool' ? S.mk(val ? 'true' : 'false', [], 'Bool') : this.numTerm(val, S.sortOf(x))]]);
       work = work.map((a) => S.subst(a, map)); this.projected.pinned++;
     }
-    // atoms that became constant
-    for (const a0 of work) { const fv = S.freeVars(a0); if (!fv.size) continue; if ([...fv].some(isIn)) continue; const a = this.norm(a0); if (a !== null && !keep.includes(a)) keep.push(a); }
+    // Index wide projections without changing the order of proposals.
+    const unique = work.length >= 32 ? new Set() : null;
+    for (const a0 of work) { const fv = S.freeVars(a0); if (!fv.size) continue; if ([...fv].some(isIn)) continue; const a = this.norm(a0); if (a !== null && !(unique ? unique.has(a) : keep.includes(a))) { unique?.add(a); keep.push(a); } }
     return keep;
   }
   // d | (sum k y + c) as the atom (= (mod e d) 0) with the coefficients taken mod d, divided by their gcd with d, and the first
@@ -204,7 +205,8 @@ return class IC3lemma extends IC3ia {
   // x from a pair a <= b, b <= a in work (an equality split above) when x has a coefficient that keeps the sort: the term for x
   solveFor(x, work) {
     const S = this.S;
-    for (const a of work) { const A = S.terms[a]; if (A.op !== '<=') continue; const back = S.mk('<=', [A.args[1], A.args[0]], 'Bool'); if (!work.includes(back)) continue;
+    const index = work.length >= 32 ? new Set(work) : null;
+    for (const a of work) { const A = S.terms[a]; if (A.op !== '<=') continue; const back = S.mk('<=', [A.args[1], A.args[0]], 'Bool'); if (!(index ? index.has(back) : work.includes(back))) continue;
       let l; try { l = S.addLin(S.lin(A.args[0]), S.scale(S.lin(A.args[1]), R.MINUS_ONE)); } catch { continue; }
       const ax = l.m.get(x); if (!ax || [...l.m.keys()].some((y) => S.terms[y].op !== 'var' || String(S.terms[y].extra).startsWith('#'))) continue;
       if (S.sortOf(x) === 'Int' && !(R.eq(ax, R.ONE) || R.eq(ax, R.MINUS_ONE))) continue;
@@ -251,7 +253,7 @@ return class IC3lemma extends IC3ia {
       if (!t.length || this.ask([this.aInit, ...t]) === 'sat') return null;
       const cp = t.map((l) => this.prime(l)), [aT, keep] = this.stepFor(t);
       const r = i - 1 === 0 ? this.ask([this.aInit, aT, ...cp]) : this.askNotAll([aT, ...this.frame(i - 1), ...cp], t);
-      if (r === 'unsat') { const core = this.coreIds(); const u = t.filter((l) => core.has(this.prime(l)) || this.isKeep(l, keep)); return u.length && u.length < t.length && this.ask([this.aInit, ...u]) === 'unsat' ? u : t; }
+      if (r === 'unsat') { const core = this.coreIds(); const u = t.filter((l, j) => core.has(cp[j]) || this.isKeep(l, keep)); return u.length && u.length < t.length && this.ask([this.aInit, ...u]) === 'unsat' ? u : t; }
       if (!this.cti.down || round >= 3 || i - 1 === 0) return null;
       const m = this.S.model(), u = t.filter((l) => this.S.evalTerm(l, m) === true);
       if (u.length === t.length || !u.length) return null;

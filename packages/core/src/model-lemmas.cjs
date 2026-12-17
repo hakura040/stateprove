@@ -1,7 +1,6 @@
 'use strict';
-
-const KINDS = new Set(['A1', 'B1', 'B2', 'C1', 'E1', 'C3', 'A4', 'B3', 'B4', 'B5', 'C4', 'D2', 'D3', 'E2', 'F1', 'F2', 'A5', 'A6', 'A7', 'O1', 'O2']); // A5 A6 A7: (247 models: the same answers; with the implied lemmas left out +0.6 %, A5..A7 alone +1.3 %)
-const OPTIONAL = new Set(['C2', 'A2', 'A3', 'O3']); // O1 O2 by default (268 models: the same answers, -1.6 %), O3 with --search octagon
+const KINDS = new Set(['A1', 'B1', 'B2', 'C1', 'E1', 'C3', 'A4', 'B3', 'B4', 'B5', 'C4', 'D2', 'D3', 'D4', 'E2', 'F1', 'F2', 'A5', 'A6', 'A7', 'O1', 'O2', 'O4']);
+const OPTIONAL = new Set(['C2', 'A2', 'A3', 'O3']);
 const CAP = 200;
 const IDLE = 0, AUTO = 1, AUTO_ADV = 3;
 
@@ -17,6 +16,40 @@ const num = (n) => (n < 0n ? '(- ' + (-n) + ')' : String(n));
 function walk(n, f) { if (!n || typeof n !== 'object') return; if (Array.isArray(n)) { n.forEach((x) => walk(x, f)); return; } f(n); for (const v of Object.values(n)) walk(v, f); }
 const within = (leaf, state) => leaf === state || String(leaf).startsWith(state + '.');
 
+
+// Propose a constant x-y per leaf when each path gives the same offset.
+// These are candidates only: guards are ignored and Houdini checks the full IR.
+function differenceOffsets(M, leaves, x, y, initial) {
+  if (leaves.length < 2 || leaves.length > 32 || M.transitions.length > 128 ||
+      M.states.some(st => !st.leaf || st.entry || st.exit) || !leaves.includes(M.initial)) return;
+  const edges = new Map(leaves.map(l => [l, []]));
+  let work = 0;
+  for (const t of M.transitions) {
+    const to = t.kind === 'internal' ? t.source : t.target;
+    if (t.sourceKind !== 'state' || !edges.has(t.source) || !edges.has(to)) return;
+    let delta = 0n;
+    for (const a of t.action?.statements || []) {
+      if (++work > 256 || a.kind !== 'AssignmentStatement') return;
+      if (a.target !== x && a.target !== y) continue;
+      const e = a.expression;
+      if (name1(e?.left) !== a.target || !['+', '-'].includes(e.operator)) return;
+      const k = intOf(M, e.right);
+      if (k == null) return;
+      const change = e.operator === '+' ? k : -k;
+      delta += a.target === x ? change : -change;
+    }
+    edges.get(t.source).push({to, delta});
+  }
+  const offsets = new Map([[M.initial, initial]]);
+  for (const [leaf, value] of offsets) {
+    for (const {to, delta} of edges.get(leaf)) {
+      const next = value + delta;
+      if (offsets.has(to) && offsets.get(to) !== next) return;
+      offsets.set(to, next);
+    }
+  }
+  if (new Set(offsets.values()).size > 1) return offsets;
+}
 
 function candidates(M, E, s, opts = {}) {
   const SLT = (t) => (E && E.slotOf ? E.slotOf(t) : t); // (T7): the place (slot) of a timer
@@ -92,6 +125,26 @@ function candidates(M, E, s, opts = {}) {
   for (const t of E.timerNames || E.timers || []) { const nm = typeof t === 'string' ? t : t.name; if (nm && nm.includes('.')) timerStates.add(nm.slice(0, nm.lastIndexOf('.'))); }
   const isAuto = (t) => t.triggerKind === 'auto' || t.trigger === 'auto';
   const autoFrom = (leaf) => (M.transitions || []).filter((t) => isAuto(t) && within(leaf, t.source));
+  // A unit countdown trades one counter value for one microstep. These
+  // are candidates only: IC3 checks their initiation and preservation.
+  for (const t of M.transitions.filter(isAuto)) {
+    if (t.kind !== 'internal' && t.source !== t.target) continue;
+    for (const a of t.action?.statements || []) {
+      const e = a.expression;
+      if (e?.operator !== '-' || name1(e.left) !== a.target ||
+          intOf(M,e.right) !== 1n || !s[a.target]) continue;
+      const x = s[a.target], max = M.limits.microsteps;
+      if (!Number.isSafeInteger(max) || !s.micro) continue;
+      add('A4', '(>= ' + x + ' 0)', a.target);
+      for (const [i,leaf] of leaves.entries()) {
+        const at = '(= ' + s.leaf + ' ' + i + ')';
+        if (within(leaf,t.source)) {
+          add('A4', '(=> ' + at + ' (<= (+ ' + x + ' ' + s.micro + ') ' + (max - 1) + '))', a.target);
+          add('A4', '(=> ' + at + ' (= ' + s.phase + ' ' + AUTO + '))', leaf);
+        } else add('A4', '(=> ' + at + ' (= ' + x + ' 0))', leaf);
+      }
+    }
+  }
   const memo = new Map(), busy = new Set();
   const depth = (leaf) => { if (memo.has(leaf)) return memo.get(leaf); if (busy.has(leaf)) return Infinity; busy.add(leaf); let d = 0;
     for (const t of autoFrom(leaf)) { const to = t.kind === 'internal' || !t.target ? [leaf] : leaves.filter((n) => within(n, t.target)); for (const n of to) { const x = n === leaf && t.kind === 'internal' ? Infinity : depth(n); d = Math.max(d, x === Infinity ? Infinity : 1 + x); } }
@@ -140,11 +193,29 @@ function candidates(M, E, s, opts = {}) {
     for (const c of vals) { for (const [f, op] of [['(- ' + s[x] + ' ' + s[y] + ')', '<='], ['(- ' + s[x] + ' ' + s[y] + ')', '>='], ['(+ ' + s[x] + ' ' + s[y] + ')', '<='], ['(+ ' + s[x] + ' ' + s[y] + ')', '>=']]) add('D2', '(' + op + ' ' + f + ' ' + num(c) + ')', k); } }
   walk(nodes, (n) => { if (n.kind !== 'BinaryExpression' || n.operator !== '*') return; const a = name1(n.left), b = name1(n.right); if (!a || !b) return;
     for (const x of [a, b]) { if (!s[x] || !['int', 'duration'].includes(types.get(x))) continue; add('D3', '(>= ' + s[x] + ' 0)', x); add('D3', '(<= ' + s[x] + ' 0)', x); } });
+  // D4: stage-dependent differences not retained by widening.
+  if (ints.length === 2 && pairs2.has([...ints].sort().join(' '))) {
+    const [x, y] = ints, a = init(x), b = init(y);
+    const offsets = a != null && b != null && differenceOffsets(M, leaves, x, y, a - b);
+    if (offsets) for (const [i, leaf] of leaves.entries()) {
+      if (offsets.has(leaf)) add('D4', '(=> (= ' + s.leaf + ' ' + i + ') (= (- ' + s[x] + ' ' + s[y] + ') ' + num(offsets.get(leaf)) + '))', leaf);
+    }
+  }
   // E2
+  // Resolve only literal and constant durations. A restart or conditional
+  // entry can invalidate the order, so Houdini must check every candidate.
+  const durationOf = e => {
+    if (e?.kind !== 'Literal') {
+      const name = name1(e);
+      if (!name || !M.values.some(v => v.name === name && v.storage === 'const' && v.type === 'duration')) return null;
+    }
+    const text = constText(e);
+    return text != null && /^\d+$/.test(text) ? BigInt(text) : null;
+  };
   const tinfo = [];
-  for (const st of M.states) { const started = []; walk(st.entry, (n) => { if (n.kind === 'TimerStartStatement') { const t = SLT((n.timer || []).join('.')), name = (n.timer || []).join('.'); const d = n.duration && n.duration.kind === 'Literal' ? constText(n.duration) : null; started.push({ t, d, name }); } });
+  for (const st of M.states) { const started = []; walk(st.entry, (n) => { if (n.kind === 'TimerStartStatement') { const t = SLT((n.timer || []).join('.')), name = (n.timer || []).join('.'); const d = durationOf(n.duration); started.push({ t, d, name }); } });
     for (let i = 0; i < started.length; i++) for (let j = 0; j < started.length; j++) { const a = started[i], b = started[j]; if (i === j || a.t === b.t || a.d == null || b.d == null || !s['run~' + a.t] || !s['run~' + b.t]) continue;
-      if (BigInt(a.d) <= BigInt(b.d)) add('E2', '(=> (and ' + s['run~' + a.t] + ' ' + s['run~' + b.t] + ') (<= ' + s['dl~' + a.t] + ' ' + s['dl~' + b.t] + '))', st.name); }
+      if (a.d <= b.d) add('E2', '(=> (and ' + s['run~' + a.t] + ' ' + s['run~' + b.t] + ') (<= ' + s['dl~' + a.t] + ' ' + s['dl~' + b.t] + '))', st.name); }
     for (const x of started) tinfo.push({ t: x.t, owner: x.name.slice(0, x.name.lastIndexOf('.')) }); }
 
   if (typeof process !== 'undefined' && process.env && process.env.SML_TIMER_E2APART === '1')
@@ -168,7 +239,7 @@ function candidates(M, E, s, opts = {}) {
   // (O1) and of one leaf when no operation is under way (O2, as A1: within an operation the leaf and the values change step by step)
   // SML_OCTAGON=0: none of them (as before )
   let octagon = null;
-  if ((typeof process === 'undefined' || !process.env || process.env.SML_OCTAGON !== '0') && ['O1', 'O2', 'O3'].some((k) => KINDS.has(k) || more.has(k))) { try { const r = require('./octagon.cjs').candidates(M, E, s, { idle: s.phase != null ? '(= ' + s.phase + ' ' + IDLE + ')' : null, one: KINDS.has('O3') || more.has('O3') }); octagon = r.stats; for (const c of r.candidates) add(c.kind, c.text, c.from); } catch (e) { octagon = { error: String(e.message || e).slice(0, 120) }; } }
+  if ((typeof process === 'undefined' || !process.env || process.env.SML_OCTAGON !== '0') && ['O1', 'O2', 'O3'].some((k) => KINDS.has(k) || more.has(k))) { try { const r = require('./octagon.cjs').candidates(M, E, s, { idle: s.phase != null ? '(= ' + s.phase + ' ' + IDLE + ')' : null, one: KINDS.has('O3') || more.has('O3'), stepped: true }); octagon = r.stats; for (const c of r.candidates) add(c.kind, c.text, c.from); } catch (e) { octagon = { error: String(e.message || e).slice(0, 120) }; } }
   const dropped = {}; for (const [k, v] of count) if (k.endsWith('!')) dropped[k.slice(0, -1)] = v;
   return { candidates: out, dropped, octagon };
 }

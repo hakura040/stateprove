@@ -40,6 +40,21 @@ function modelFacts(M) {
   return { ints: [...ints].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)), reals: [...reals], pairs: [...pairs].map((p) => p.split('\u0000')) };
 }
 
+// Range and identity constraints over-approximate sin/cos during discovery.
+// Concrete path checks and all three certificate obligations use Solver,
+// so an abstract SAT answer cannot be reported as a witness or proof.
+class DiscoverySolver extends Solver {
+  get abstractPeriodicFunctions() { return true; }
+
+  // The transition is fixed within one IC3 run. Reuse only its S-expression,
+  // never term IDs, definitions, assumptions or clauses from another solver.
+  parse(text) {
+    const shared = this.transitionSyntax;
+    if (!shared || text !== shared.text) return super.parse(text);
+    return this.term(shared.tree ??= sexprs(text)[0]);
+  }
+}
+
 class IC3ia {
   constructor(E, M, { deadline = Date.now() + 120000, maxPreds = 6000, rounds = 8, roundCap = 60, bad = null, trace = false, interpolation = true, candidates = null, cti = {}, stuck = true, sm = true, stall = null } = {}) {
 
@@ -53,7 +68,7 @@ class IC3ia {
     this.extraCands = candidates || [];
     this.trace = trace ? [] : null; this.badGiven = bad; this.E = E; this.M = M; this.deadline = deadline; this.maxPreds = maxPreds; this.queries = 0; this.refines = 0;
     this.interpolation = interpolation; this.itp = null; this.itpAdded = 0; this.itpUsed = 0; // Craig interpolation in refine()
-    const S = this.S = new Solver({ deadline, maxConflicts: 2000000 });
+    const S = this.S = new DiscoverySolver({ deadline, maxConflicts: 2000000 });
     this.s = E.conf('a'); this.s2 = E.conf('b');
     for (const k of E.keys) { S.declare(this.s[k], E.sortKey(k)); S.declare(this.s2[k], E.sortKey(k)); }
     const st = E.start(this.s); for (const [n, so] of st.free) S.declare(n, so);
@@ -63,6 +78,12 @@ class IC3ia {
     // deadline it stops here (UNKNOWN from ic3prove), not after the whole step is made
     for (const o of O) { if (Date.now() > deadline) throw new Budget('the time ran out while the step was made'); for (const [n, so] of o.free) { S.declare(n, so); this.inputs.push(n); } const m = E.micro(this.s, this.s2, o.op); steps.push(and([o.dom, m.ok])); bads.push(and([o.dom, m.bad])); }
     this.text = { init: st.ok, initErr: this.badGiven ? 'false' : st.err, T: and([E.domain(this.s), or(steps)]), bad: and([E.domain(this.s), this.badGiven ? this.badGiven(this.s) : or(bads)]), dom: E.domain(this.s) };
+    // Capture declarations before activation literals or query-local symbols.
+    this.baseDeclarations = Array.from(S.names, ([name, id]) => [name, S.sortOf(id)]);
+    // Bound retained syntax for large products. Proof solvers parse independently.
+    if (this.text.T.length <= 1024 * 1024) {
+      this.transitionSyntax = S.transitionSyntax = {text:this.text.T, tree:null};
+    }
     this.Init = S.parse(st.ok); this.InitErr = S.parse(st.err); this.T = S.parse(this.text.T); this.Bad = S.parse(this.text.bad); this.Dom = S.parse(this.text.dom);
     this.v = E.keys.map((k) => S.names.get(this.s[k])); this.v2 = E.keys.map((k) => S.names.get(this.s2[k]));
     this.sub = new Map(this.v.map((x, i) => [x, this.v2[i]]));
@@ -297,14 +318,49 @@ class IC3ia {
     }
     return out;
   }
+  linearCongruences() {
+    const S = this.S, out = []; if (envOf('SML_LIN_CONG') === '0') return out;
+    const byTerm = new Map(); for (const v of this.E.vars) if (v.type === 'int' || v.type === 'duration') { const t = S.names.get(this.s[v.name]); if (t !== undefined) byTerm.set(t, v.name); }
+    if (byTerm.size < 2) return out;
+    const forms = new Map(), seen = new Set();
+    const walk = (t) => { if (seen.has(t) || forms.size >= 16) return; seen.add(t); const T = S.terms[t];
+      if (['=', '<=', '<', '>=', '>', 'distinct'].includes(T.op) && T.args.length === 2 && T.sort === 'Bool') { let l = null; try { l = S.addLin(S.lin(T.args[0]), S.scale(S.lin(T.args[1]), R.MINUS_ONE)); } catch { l = null; }
+        if (l && l.m.size >= 2 && [...l.m.keys()].every((k) => byTerm.has(k)) && [...l.m.values()].every((a) => R.isInt(a))) {
+          let g = 0n; for (const a of l.m.values()) g = R.gcd(g, a.n);
+          let lin = [...l.m].map(([k, a]) => [byTerm.get(k), a.n / g]).sort((p, q) => (p[0] < q[0] ? -1 : p[0] > q[0] ? 1 : 0)); if (lin[0][1] < 0n) lin = lin.map(([n, a]) => [n, -a]);
+          const key = lin.map(([n, a]) => a + '*' + n).join('+'); if (!forms.has(key)) forms.set(key, lin); } }
+      for (const a of T.args || []) walk(a); };
+    try { walk(S.parse(this.text.bad)); } catch (e) { return out; }
+    if (!forms.size || this.ask([this.aInit]) !== 'sat') return out;
+    const m = S.model(), ups = this.updates(); let i = 0;
+    for (const lin of forms.values()) {
+      let L0 = 0n, ok = true; for (const [n, a] of lin) { const v = m.get(this.s[n]); if (!v || !R.isInt(v)) { ok = false; break; } L0 += a * v.n; } if (!ok) continue;
+      let g = 0n;
+      for (const u of ups) { let E = { m: new Map(), c: R.ZERO }, L = { m: new Map(), c: R.ZERO };
+        try { for (const [n, a] of lin) { const x = S.names.get(this.s[n]), e = u.get(S.names.get(this.s2[n])); const ra = R.q(a);
+          E = S.addLin(E, S.scale(e === undefined ? S.lin(x) : S.lin(e), ra)); L = S.addLin(L, S.scale(S.lin(x), ra)); } } catch { ok = false; break; }
+        if (E.m.size === 0 && R.isInt(E.c)) { g = R.gcd(g, E.c.n - L0); continue; }
+        const D = S.addLin(E, S.scale(L, R.MINUS_ONE)); if (D.m.size === 0 && R.isInt(D.c)) { g = R.gcd(g, D.c.n); continue; }
+        ok = false; break; }
+      if (ok && g > 1n) out.push({ kind: 'cong', name: '@lin' + i++, lin, x0: L0, g });
+    }
+    return out;
+  }
   // a congruence as linear text: x = x0 + g q (q a new integer); its negation: x = x0 + g q + r with 1 <= r <= g - 1
-  congText(c, side, tag) { const x = side === 'b' ? this.s2[c.name] : this.s[c.name], q = '|q#' + tag + '#' + c.name + '#' + side + '|';
+  congTerm(c, side) { const K = side === 'b' ? this.s2 : this.s; if (!c.lin) return K[c.name];
+    const ts = c.lin.map(([n, a]) => (a === 1n ? K[n] : '(* ' + this.num(a) + ' ' + K[n] + ')')); return ts.length === 1 ? ts[0] : '(+ ' + ts.join(' ') + ')'; }
+  congMod(c) { return '(= (mod (- ' + this.congTerm(c, 'a') + ' ' + this.num(c.x0) + ') ' + c.g + ') 0)'; }
+  congText(c, side, tag) { const x = this.congTerm(c, side), q = '|q#' + tag + '#' + c.name + '#' + side + '|';
     return { vars: [q], text: '(= ' + x + ' (+ ' + this.num(c.x0) + ' (* ' + c.g + ' ' + q + ')))' }; }
-  congNot(c, side, tag) { const x = side === 'b' ? this.s2[c.name] : this.s[c.name], q = '|nq#' + tag + '#' + c.name + '#' + side + '|', r = '|nr#' + tag + '#' + c.name + '#' + side + '|';
+  congNot(c, side, tag) { const x = this.congTerm(c, side), q = '|nq#' + tag + '#' + c.name + '#' + side + '|', r = '|nr#' + tag + '#' + c.name + '#' + side + '|';
     return { vars: [q, r], text: '(and (= ' + x + ' (+ ' + this.num(c.x0) + ' (* ' + c.g + ' ' + q + ') ' + r + ')) (>= ' + r + ' 1) (<= ' + r + ' ' + (c.g - 1n) + '))' }; }
   // a fresh instance of the SMT with the configuration (both copies), the free variables of the start and of the operations
-  fresh(proof = false) { const E = this.E, T = new Solver({ deadline: this.deadline + 60000, proof }); for (const k of E.keys) { T.declare(this.s[k], E.sortKey(k)); T.declare(this.s2[k], E.sortKey(k)); }
-    for (const [n, so] of E.start(this.s).free) T.declare(n, so); for (const o of E.ops('p')) for (const [n, so] of o.free) T.declare(n, so); return T; }
+  fresh(proof = false) {
+    const T = new (proof ? Solver : DiscoverySolver)({ deadline: this.deadline + 60000, proof });
+    for (const [name, sort] of this.baseDeclarations) T.declare(name, sort);
+    if (!proof) T.transitionSyntax = this.transitionSyntax;
+    return T;
+  }
   // hyps: texts or { vars, text }; goal: a text (valid?) or { vars, text } (the negation of the goal, given as a formula: unsat?)
   // proof: (OP-10): the answer unsat is also checked from the record of the SMT by adapters/smt/check-unsat.cjs, a checker that does
   // not use the code of the SMT; the result of that check is kept in this.indep (true only when every lemma and clause was shown)
@@ -405,8 +461,8 @@ class IC3ia {
     // own, the first tier's lemmas stay. One tier: as before
     let kept0;
     if (houdiniTiers()) { const t1 = this.houdini([...given, ...this.languageCandidates()], { budgetMs: Math.min(12000, Math.max(0, (this.deadline - Date.now()) / 4)) });
-      const t2 = this.houdini([...this.congruences(), ...this.affineCandidates()], { assume: t1, budgetMs: 3000 }); kept0 = [...t1, ...t2]; }
-    else kept0 = this.houdini([...given, ...this.congruences(), ...this.languageCandidates(), ...this.affineCandidates()]);
+      const t2 = this.houdini([...this.congruences(), ...this.linearCongruences(), ...this.affineCandidates()], { assume: t1, budgetMs: 3000 }); kept0 = [...t1, ...t2]; }
+    else kept0 = this.houdini([...given, ...this.congruences(), ...this.linearCongruences(), ...this.languageCandidates(), ...this.affineCandidates()]);
     const pruned = module.exports.impliedPrune(kept0) /* through the exports: a test may put another in its place */, lemmas = pruned.kept; if (pruned.implied) this.modelDropped = { ...(this.modelDropped || {}), implied: pruned.implied }; //
     this.lemmas = lemmas;
     for (const c of lemmas) { if (c.kind === 'cong') { const t = this.congText(c, 'a', 'L'); for (const v of t.vars) S.declare(v, 'Int'); S.assert(S.parse(t.text)); } else S.assert(S.parse(c)); }
@@ -548,7 +604,7 @@ class IC3ia {
       if (!t.length || this.ask([this.aInit, ...t]) === 'sat') return null;
       const cp = t.map((l) => this.prime(l)), [aT, keep] = this.stepFor(t);
       const r = i - 1 === 0 ? this.ask([this.aInit, aT, ...cp]) : this.askNotAll([aT, ...this.frame(i - 1), ...cp], t);
-      if (r === 'unsat') { const core = this.coreIds(); const u = t.filter((l) => core.has(this.prime(l)) || this.isKeep(l, keep)); return u.length && u.length < t.length && this.ask([this.aInit, ...u]) === 'unsat' ? u : t; }
+      if (r === 'unsat') { const core = this.coreIds(); const u = t.filter((l, j) => core.has(cp[j]) || this.isKeep(l, keep)); return u.length && u.length < t.length && this.ask([this.aInit, ...u]) === 'unsat' ? u : t; }
       if (!this.cti.down || round >= 3 || i - 1 === 0) return null;
       const s = new Set(this.cubeAt(this.S.model())), u = t.filter((l) => s.has(l));
       if (u.length === t.length || !u.length) return null;
@@ -614,8 +670,8 @@ class IC3ia {
   // I and C => no failing step
   clausesText(inv) { return and([...inv.map((cl) => or(cl.map((l) => this.litText(l)))), ...this.lemmas.filter((c) => c.kind !== 'cong')]); }
   // the same invariant as a list of formulas (each clause, each lemma), for Houdini of another encoding
-  invariantParts(inv) { return [...inv.map((cl) => or(cl.map((l) => this.litText(l)))), ...this.lemmas.map((c) => (c.kind === 'cong' ? '(= (mod (- ' + this.s[c.name] + ' ' + this.num(c.x0) + ') ' + c.g + ') 0)' : c))]; }
-  invariantText(inv) { return and([this.clausesText(inv), ...this.lemmas.filter((c) => c.kind === 'cong').map((c) => '(= (mod (- ' + this.s[c.name] + ' ' + this.num(c.x0) + ') ' + c.g + ') 0)')]); }
+  invariantParts(inv) { return [...inv.map((cl) => or(cl.map((l) => this.litText(l)))), ...this.lemmas.map((c) => (c.kind === 'cong' ? this.congMod(c) : c))]; }
+  invariantText(inv) { return and([this.clausesText(inv), ...this.lemmas.filter((c) => c.kind === 'cong').map((c) => this.congMod(c))]); }
   certificate(inv) {
     const I = this.clausesText(inv), C = this.lemmas.filter((c) => c.kind === 'cong'), Cs = C.map((c) => this.congText(c, 'a', 'c'));
     // each of the three checks with the record of the SMT, checked again by check-unsat.cjs (independent: true when all its answers were)
@@ -733,25 +789,42 @@ function constantsOf(M, SAFE) {
   return [...out].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
 }
 function invRanges(E, M, names, SAFE, invariant, { deadline = Date.now() + 2000 } = {}) {
-  const out = {}; if (!invariant || !names.length) return out;
+  if (!invariant || !names.length) return {};
+  const out = new Map();
   const cs = constantsOf(M, SAFE), s = E.conf('a'), dom = E.domain(s), num = (k) => (k < 0n ? '(- ' + (-k) + ')' : String(k));
   const solver = (proof) => { const T = new Solver({ deadline, proof }); for (const k of E.keys) T.declare(s[k], E.sortKey(k)); T.assert(T.parse(dom)); T.assert(T.parse(invariant)); return T; };
-  let T; try { T = solver(false); } catch (e) { return out; }
+  let T; try { T = solver(false); } catch (e) { return {}; }
   const ask = (q) => { T.push(); try { T.assert(T.parse(q)); return T.check(); } finally { T.pop(); } };
   const checked = (q) => { try { const U = solver(true); U.assert(U.parse(q)); return U.check() === 'unsat' && require('@stateprove/smt/check-unsat').checkProof(U.proofData(), { assumptions: [] }).ok; } catch (e) { return false; } };
   // the least index i with outside(cs[i]) unsat (up) or the greatest (down); -1 when none
   const least = (q) => { let lo = 0, hi = cs.length - 1, best = -1; while (lo <= hi) { if (Date.now() > deadline) return -1; const m = (lo + hi) >> 1; if (ask(q(cs[m])) === 'unsat') { best = m; hi = m - 1; } else lo = m + 1; } return best; };
   const most = (q) => { let lo = 0, hi = cs.length - 1, best = -1; while (lo <= hi) { if (Date.now() > deadline) return -1; const m = (lo + hi) >> 1; if (ask(q(cs[m])) === 'unsat') { best = m; lo = m + 1; } else hi = m - 1; } return best; };
+  // Discovery may propose several bounds. A checked refutation of the
+  // disjunction of their violations certifies each one under the same
+  // domain and invariant. Never publish a proposal on discovery alone.
+  const pending = [];
+  const flush = () => {
+    if (!pending.length) return;
+    const joint = pending.length > 1 && checked(or(pending.map(b => b.violation)));
+    for (const b of pending) {
+      if (!joint && (Date.now() > deadline || !checked(b.violation))) continue;
+      if (!out.has(b.name)) out.set(b.name, [null, null]);
+      out.get(b.name)[b.side] = b.value;
+    }
+    pending.length = 0;
+  };
   for (const n of names) {
     if (Date.now() > deadline) break;
     try {
       const up = (c) => '(> ' + s[n] + ' ' + num(c) + ')', dn = (c) => '(< ' + s[n] + ' ' + num(c) + ')';
       const iu = least(up), il = most(dn);
-      const hi = iu >= 0 && checked(up(cs[iu])) ? cs[iu] : null, lo = il >= 0 && checked(dn(cs[il])) ? cs[il] : null;
-      if (hi !== null || lo !== null) out[n] = [lo, hi];
+      if (iu >= 0) pending.push({name:n, side:1, value:cs[iu], violation:up(cs[iu])});
+      if (il >= 0) pending.push({name:n, side:0, value:cs[il], violation:dn(cs[il])});
     } catch (e) { /* no answer: no range */ }
+    if (pending.length >= 7) flush();
   }
-  return out;
+  if (Date.now() <= deadline) flush();
+  return Object.fromEntries(out);
 }
 
 function oneStepSafe(E, M, invariant, { deadline = Date.now() + 5000 } = {}) {
@@ -782,7 +855,12 @@ function durationsOf(M) {
 function houdiniAtOnce(p, cands) {
   // the start: one SMT, each candidate named; the step: one SMT, each candidate a hypothesis under its own literal (a#i => c_i) and named
   // after the step (b#i = c_i'); a round asks, under push/pop, whether some b#i of those left is false with every a#i of those left
-  const named = (side, hyps, both) => { const T = p.fresh(); for (const h of hyps) T.assert(T.parse(h));
+  const named = (side, hyps, both) => {
+    // This optional time-bound search must not spend the extra minute
+    // reserved by fresh() for proof checks. On timeout discard the candidates.
+    const T = p.fresh();
+    T.deadline = Math.min(T.deadline, p.deadline);
+    for (const h of hyps) T.assert(T.parse(h));
     const as = [], bs = cands.map((c, i) => { const b = '|hb#' + side + '#' + i + '|'; T.declare(b, 'Bool'); T.assert(T.parse('(= ' + b + ' ' + (side === 'b' ? p.primeText(c) : c) + ')'));
       if (both) { const a = '|ha#' + i + '|'; T.declare(a, 'Bool'); T.assert(T.parse('(=> ' + a + ' ' + c + ')')); as.push(T.parse(a)); } return b; });
     return { T, as, bs }; };

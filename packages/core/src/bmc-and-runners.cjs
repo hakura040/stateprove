@@ -26,21 +26,31 @@ function horn(E, query = null) {
 
 // ---- the shortest path to a failure (unrolled), as operations for the engine ----
 function unroll(E, K, badState = null) {
-  const S = [E.conf('u0')], lines = [], free = new Map(), st = E.start(S[0]), choices = [];
+  return unrollPrefix(E, badState)(K);
+}
+
+// A single search owns this growing view. Consume each depth before extending
+// it. No solver, model, or learned assertions are retained between checks.
+function unrollPrefix(E, badState = null) {
+  const S = [E.conf('u0')], free = new Map(), st = E.start(S[0]);
   for (const k of E.keys) free.set(S[0][k], E.sortKey(k)); for (const [n, so] of st.free) free.set(n, so);
   const body = [st.ok], tried = [];
-  for (let i = 0; i < K; i += 1) {
-    const ops = E.ops('u' + i); for (const o of ops) for (const [n, so] of o.free) free.set(n, so);
-    // a failure at step i
-    const bad = badState ? badState(S[i]) : or(ops.map((o, j) => and([o.dom, '|c#' + i + '#' + j + '|', E.micro(S[i], E.conf('z' + i + '_' + j), o.op).bad])));
-    for (let j = 0; j < ops.length; j += 1) { free.set('|c#' + i + '#' + j + '|', 'Bool'); for (const k of E.keys) free.set(E.conf('z' + i + '_' + j)[k], E.sortKey(k)); }
-    // exactly one operation at each step (the path read back names it)
-    const one = (pre) => '(= 1 (+ 0 ' + ops.map((_, j) => '(ite |' + pre + '#' + i + '#' + j + '| 1 0)').join(' ') + '))';
-    tried.push({ i, ops, bad: badState ? bad : and([bad, one('c')]), state: !!badState, body: body.slice(), S: S.slice() });
-    S.push(E.conf('u' + (i + 1))); for (const k of E.keys) free.set(S[i + 1][k], E.sortKey(k));
-    body.push(and([one('c'), or(ops.map((o, j) => and([o.dom, '|c#' + i + '#' + j + '|', E.micro(S[i], S[i + 1], o.op).ok])))]));
-  }
-  return { free, tried, S }; }
+  return function extend(K) {
+    if (K < tried.length) throw new RangeError('cannot shrink an unrolling');
+    for (let i = tried.length; i < K; i += 1) {
+      const ops = E.ops('u' + i); for (const o of ops) for (const [n, so] of o.free) free.set(n, so);
+      // a failure at step i
+      const bad = badState ? badState(S[i]) : or(ops.map((o, j) => and([o.dom, '|c#' + i + '#' + j + '|', E.micro(S[i], E.conf('z' + i + '_' + j), o.op).bad])));
+      for (let j = 0; j < ops.length; j += 1) { free.set('|c#' + i + '#' + j + '|', 'Bool'); for (const k of E.keys) free.set(E.conf('z' + i + '_' + j)[k], E.sortKey(k)); }
+      // exactly one operation at each step (the path read back names it)
+      const one = (pre) => '(= 1 (+ 0 ' + ops.map((_, j) => '(ite |' + pre + '#' + i + '#' + j + '| 1 0)').join(' ') + '))';
+      tried.push({ i, ops, bad: badState ? bad : and([bad, one('c')]), state: !!badState, body: body.slice(), S: S.slice() });
+      S.push(E.conf('u' + (i + 1))); for (const k of E.keys) free.set(S[i + 1][k], E.sortKey(k));
+      body.push(and([one('c'), or(ops.map((o, j) => and([o.dom, '|c#' + i + '#' + j + '|', E.micro(S[i], S[i + 1], o.op).ok])))]));
+    }
+    return { free, tried, S };
+  };
+}
 
 function unrollSmt2(E, K, badState = null) {
   const U = unroll(E, K, badState);
@@ -235,6 +245,6 @@ function b64Run(engineFactory, M, E, K, timeoutMs, z3) {
 }
 
 module.exports = {
-  horn, unroll, unrollSmt2, z3run, z3version, ownRun, textModel, witnessOf, incUnroll,
+  horn, unroll, unrollPrefix, unrollSmt2, z3run, z3version, ownRun, textModel, witnessOf, incUnroll,
   ownCounterexample, counterexample, shallow, loopOf, autoLoop, z3Model, binary64Search, b64Run,
 };

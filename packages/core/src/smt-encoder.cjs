@@ -58,7 +58,12 @@ function unslot(parts, Es) {
 // not the default (measured: after SCOPE and MINDL the slots gave little and Symm121 lost PROVED): --search slot or SML_TIMER_SLOT=1
 const slotOn = () => { const cur = require('./ic3ia.cjs').searchNow(); return !!(cur && cur.cti && cur.cti.slot); };
 
-function encoder(M, { math = true, monitor = null, fp = false, safeIn = false, accel = null, bigStep = null, slot = false } = {}) {
+function b64q(v) { const x = Number(String(v).trim()); if (!Number.isFinite(x)) throw new Unsupported('a real that is not finite: ' + v); if (x === 0) return { n: 0n, d: 1n };
+  const dv = new DataView(new ArrayBuffer(8)); dv.setFloat64(0, x); const bits = dv.getBigUint64(0), /* DataView: also in the screen Worker (no Buffer there) */ neg = (bits >> 63n) === 1n, e = Number((bits >> 52n) & 0x7ffn), f = bits & ((1n << 52n) - 1n);
+  let m = e === 0 ? f : f | (1n << 52n), k = (e === 0 ? 1 : e) - 1075; while (k < 0 && m % 2n === 0n) { m /= 2n; k += 1; } // x = m 2^k
+  return k >= 0 ? { n: (neg ? -m : m) << BigInt(k), d: 1n } : { n: neg ? -m : m, d: 1n << BigInt(-k) }; }
+function b64(v) { const q = b64q(v), a = q.n < 0n ? -q.n : q.n, t = q.d === 1n ? a + '.0' : '(/ ' + a + ' ' + q.d + ')'; return q.n < 0n ? '(- ' + t + ')' : t; }
+function encoder(M, { math = true, monitor = null, fp = false, safeIn = false, accel = null, bigStep = null, slot = false, rint = null } = {}) {
   // (Q_3): with --search accel (or accel: true), the loops of adapters/accel.cjs are steps of k rounds (not with a monitor
   // of a property: the requirement check reads each operation)
   if (accel === null) { const cur = require('./ic3ia.cjs').searchNow(); accel = !!(cur && cur.cti && cur.cti.accel); }
@@ -66,6 +71,11 @@ function encoder(M, { math = true, monitor = null, fp = false, safeIn = false, a
 
   if (bigStep === null) { const cur = require('./ic3ia.cjs').searchNow(); bigStep = !!(cur && cur.cti && cur.cti.bigStep); }
   const BIG = !!bigStep && !monitor;
+  if (rint && (BIG || monitor || fp || ACC.length)) throw new Unsupported('the binary64 interval with big-step, a monitor, fp or accel');
+  const rnodes = new Map(); let rcur = null;
+  if (rint) { const seen = new Set(), walk = (x) => { if (!x || typeof x !== 'object' || seen.has(x)) return; seen.add(x); if (x.kind === 'BinaryExpression' && ['+', '-', '*', '/'].includes(x.operator) && !rnodes.has(x)) rnodes.set(x, rnodes.size); for (const v of Object.values(x)) walk(v); }; walk(M); }
+  const rname = (k, tag) => '|rerr#' + k + '#' + tag + '|', rdom = (x) => and(['(<= (- ' + rint.eps + ') ' + x + ')', '(<= ' + x + ' ' + rint.eps + ')']);
+  const rfree = (tag) => (rint ? [...rnodes.values()].map((k) => [rname(k, tag), 'Real']) : []), rdoms = (tag) => (rint ? [...rnodes.values()].map((k) => rdom(rname(k, tag))) : []);
   const enums = Object.fromEntries(M.enums.map((e) => [e.name, (e.members || e.values || []).map((x) => (typeof x === 'string' ? x : x.name))]));
   const consts = Object.fromEntries(M.values.filter((v) => v.storage === 'const').map((v) => [v.name, v]));
   const vars = M.values.filter((v) => v.storage === 'var'), inputs = M.values.filter((v) => v.storage === 'input');
@@ -106,7 +116,7 @@ function encoder(M, { math = true, monitor = null, fp = false, safeIn = false, a
   const strIds = new Map(), strList = [];
   const strId = (s) => { const k = String(s); if (strIds.has(k)) return strIds.get(k); const id = strList.length; strList.push(k); strIds.set(k, id); return id; };
   for (const v of [...M.values, ...M.events.flatMap((e) => e.parameters)]) if (!['bool', 'int', 'real', 'duration', 'string'].includes(v.type) && !enums[v.type]) throw new Unsupported('the type ' + v.type);
-  const lit = (t, x) => { if (t === 'bool') return x ? 'true' : 'false'; if (t === 'real') return fp ? fpLit(x) : real(x); if (t === 'int' || t === 'duration') return int(x); if (t === 'string') return String(strId(x));
+  const lit = (t, x) => { if (t === 'bool') return x ? 'true' : 'false'; if (t === 'real') return fp ? fpLit(x) : rint ? b64(x) : real(x); if (t === 'int' || t === 'duration') return int(x); if (t === 'string') return String(strId(x));
     const i = enums[t].indexOf(typeof x === 'string' ? x : x && x.member); if (i < 0) throw new Unsupported('an enum value ' + JSON.stringify(x)); return String(i); };
   const tdom = (t, x) => (t === 'real' && fp ? and(['(not (fp.isNaN ' + x + '))', '(not (fp.isInfinite ' + x + '))']) : enums[t] ? and(['(>= ' + x + ' 0)', '(< ' + x + ' ' + enums[t].length + ')']) : t === 'duration' ? '(>= ' + x + ' 0)' : t === 'int' && !math ? and(['(>= ' + x + ' (- ' + SAFE + '))', '(<= ' + x + ' ' + SAFE + ')']) : 'true');
 
@@ -152,16 +162,25 @@ function encoder(M, { math = true, monitor = null, fp = false, safeIn = false, a
   function constOf(n) {
     const k = n.kind, Q = (x) => { const t = String(x).trim(), m = /^(-?)(\d*)(?:\.(\d*))?$/.exec(t); if (!m) return null; const f = m[3] || '', nn = BigInt((m[1] ? '-' : '') + ((m[2] || '0') + f)), d = 10n ** BigInt(f.length); return { n: nn, d }; };
     const norm = (x) => { if (!x) return null; let g = x.n < 0n ? -x.n : x.n, h = x.d; while (h) [g, h] = [h, g % h]; g = g || 1n; return { n: x.n / g, d: x.d / g }; };
-    if (k === 'Literal' && (n.literalType === 'int' || n.literalType === 'real')) return norm(Q(n.value));
+    if (k === 'Literal' && (n.literalType === 'int' || n.literalType === 'real')) return rint && n.literalType === 'real' ? b64q(n.value) : norm(Q(n.value));
+    if (rint && k === 'NameExpression' && n.parts.length === 1 && consts[n.parts[0]] && consts[n.parts[0]].type === 'real') return b64q(consts[n.parts[0]].initial.value);
     if (k === 'NameExpression' && n.parts.length === 1 && consts[n.parts[0]] && ['int', 'real'].includes(consts[n.parts[0]].type)) return norm(Q(consts[n.parts[0]].initial.value));
     if (k === 'UnaryExpression' && n.operator === '-') { const x = constOf(n.operand); return x && { n: -x.n, d: x.d }; }
-    if (k === 'BinaryExpression' && ['+', '-', '*'].includes(n.operator)) { const x = constOf(n.left), y = constOf(n.right); if (!x || !y) return null;
+    if (k === 'BinaryExpression' && ['+', '-', '*'].includes(n.operator)) { if (rint && typeOf(n, {}) === 'real') return null; const x = constOf(n.left), y = constOf(n.right); if (!x || !y) return null;
       return norm(n.operator === '*' ? { n: x.n * y.n, d: x.d * y.d } : { n: n.operator === '+' ? x.n * y.d + y.n * x.d : x.n * y.d - y.n * x.d, d: x.d * y.d }); }
     return null; }
   // an expression: [term, the condition of an evaluation error]
   function expr(n, env, P) {
+    if (!rint) return expr0(n, env, P);
+    if (n.kind === 'CallExpression' && ['sqrt', 'sin', 'cos', 'tan', 'pow'].includes(n.callee)) throw new Unsupported('the function ' + n.callee + ' in the binary64 interval');
+    const out = expr0(n, env, P);
+    if (n.kind !== 'BinaryExpression' || !['+', '-', '*', '/'].includes(n.operator) || typeOf(n, P) !== 'real') return out;
+    if (typeOf(n.left, P) !== typeOf(n.right, P)) throw new Unsupported('a real and an integer in one operation in the binary64 interval');
+    if (!rnodes.has(n) || rcur == null) throw new Unsupported('a real operation outside an operation of the model (binary64 interval)');
+    const [r, er] = out; return ['(+ ' + r + ' ' + rname(rnodes.get(n), rcur) + ')', or([er, '(> ' + r + ' ' + rint.B + ')', '(< ' + r + ' (- ' + rint.B + '))'])]; }
+  function expr0(n, env, P) {
     const k = n.kind;
-    if (k === 'Literal') { if (n.literalType === 'bool') return [n.value === true || n.value === 'true' ? 'true' : 'false', 'false']; if (n.literalType === 'real') return [fp ? fpLit(n.value) : real(n.value), 'false'];
+    if (k === 'Literal') { if (n.literalType === 'bool') return [n.value === true || n.value === 'true' ? 'true' : 'false', 'false']; if (n.literalType === 'real') { usesToReal = true; return [fp ? fpLit(n.value) : rint ? b64(n.value) : real(n.value), 'false']; }
       if (n.literalType === 'duration') return [typeof n.value === 'string' && !/^\d+$/.test(n.value) ? dur(n.value) : String(n.value), 'false']; if (n.literalType === 'int') return [int(n.value), 'false']; if (n.literalType === 'string') return [String(strId(n.value)), 'false']; throw new Unsupported('a literal ' + n.literalType); }
     if (k === 'NameExpression') { if (n.parts.length !== 1) throw new Unsupported('a name ' + n.parts.join('.')); const x = n.parts[0];
       if (Object.hasOwn(P, x)) return [P[x], 'false']; if (Object.hasOwn(env, x)) return [env[x], 'false']; if (consts[x]) return [lit(consts[x].type, consts[x].initial.value), 'false']; throw new Unsupported('a name ' + x); }
@@ -338,6 +357,7 @@ function encoder(M, { math = true, monitor = null, fp = false, safeIn = false, a
   const ptypeOf = (ev, k) => { const q = events.get(ev).parameters.find((x) => x.name === k); if (!q) throw new Unsupported('the argument ' + ev + '.' + k); return q.type; };
 
   function micro(s, s2, op, sel = {}) {
+    rcur = op.rerr == null ? null : op.rerr;
     const oks = [], rejs = [], bads = [], base = { ...s };
     for (const leaf of leaves) { if (sel.from != null && leafIx.get(leaf) !== sel.from) continue;
       // (compose.cjs): sel.byTo / sel.badBy collect the parts of the step by the leaf it ends in and the failures by the leaf it starts in,
@@ -408,9 +428,10 @@ function encoder(M, { math = true, monitor = null, fp = false, safeIn = false, a
     if (timers.length) { const d = '|adv#' + tag + '|'; out.push({ op: { kind: 'advance', d }, free: [[d, 'Int']], dom: '(>= ' + d + ' 0)' }); }
     if (!noAutoOp) out.push({ op: { kind: 'auto' }, free: [], dom: 'true' }); if (timers.length) { if (timerMinDl) { const md = '|mindl#' + tag + '|'; out.push({ op: { kind: 'tick', minDl: md }, free: [[md, 'Int']], dom: 'true' }); } else out.push({ op: { kind: 'tick' }, free: [], dom: 'true' }); }
     ACC.forEach((l, i) => { const k = '|acc#' + i + '#' + tag + '|'; out.push({ op: { kind: 'accel', loop: i, event: l.event, transition: l.transition, k }, free: [[k, 'Int']], dom: '(>= ' + k + ' 1)' }); });
+    if (rint) out.forEach((o, i) => { const t = tag + '.' + i; o.op.rerr = t; o.free = [...o.free, ...rfree(t)]; o.dom = and([o.dom, ...rdoms(t)]); });
     return out; }
   function start(s) { // the start: initial values, any inputs of their types, the initial path entered, then AUTO
-    let env = Object.fromEntries(vars.map((v) => [v.name, lit(v.type, v.initial.value)])); const free = [], dom = [];
+    let env = Object.fromEntries(vars.map((v) => [v.name, lit(v.type, v.initial.value)])); const free = [...rfree('init')], dom = [...rdoms('init')]; rcur = rint ? 'init' : null;
     for (const v of inputs) { const x = '|init#' + v.name + '|'; env[v.name] = x; free.push([x, sortOf(v.type)]); dom.push(tin(v.type, x)); }
     env.time = '0'; env.target = '0'; for (const t of slots) { env['run~' + t] = 'false'; env['dl~' + t] = '0'; }
     let leaf = M.initial, err = 'false', e; for (const n of path(leaf)) { [env, e] = block(states.get(n).entry, env, {}); err = or([err, e]); }
@@ -428,7 +449,7 @@ function encoder(M, { math = true, monitor = null, fp = false, safeIn = false, a
   const exprAt = (n, c, ins) => expr(n, withIns(c, ins), {});
   // an expression of the property ({ ast, ins, before }) on a configuration; its value true only without an evaluation error
   function onConf(x, c) { if (!x) return 'true'; const env = withIns(c, x.ins); for (const v of x.before || []) env['SMLB_' + v] = c['pre~' + v]; const [v, e] = expr(x.ast, env, {}); return and([not(e), v]); }
-  return { bigStep: BIG, noAutoOp, accel: ACCEL, keys, sortKey, conf, domain, micro, ops, start, leaves, enums, strList, ownOnly, constOf, vars, inputs, timers: slots, timerNames: timers, slotMembers: slotMembers.size && slots !== timers ? slotMembers : null, slotOf: SL, ownerOfTimer: (t) => ownerOfT.get(t) || null, timersAt, exprAt, onConf, inLeaf, leafIx, get hasReal() { return usesToReal || [...M.values, ...M.events.flatMap((e) => e.parameters)].some((v) => v.type === 'real'); } };
+  return { bigStep: BIG, noAutoOp, accel: ACCEL, keys, sortKey, conf, domain, micro, ops, start, leaves, enums, strList, ownOnly, constOf, vars, inputs, timers: slots, timerNames: timers, slotMembers: slotMembers.size && slots !== timers ? slotMembers : null, slotOf: SL, ownerOfTimer: (t) => ownerOfT.get(t) || null, timersAt, exprAt, onConf, inLeaf, leafIx, get hasReal() { return usesToReal || require('./uses-reals.cjs')(M); } };
 }
 
 module.exports = {

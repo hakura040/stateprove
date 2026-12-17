@@ -51,7 +51,7 @@ function proveXState(machineOrConfig, opts = {}) {
   try {
     const M = xstateToIR(machineOrConfig, opts);
     const factory = factoryFor(machineOrConfig, M, opts);
-    const result = core.prove(M, factory, opts);
+    const result = core.prove(M, factory, opts.proofEngine ? opts : { ...opts, quickConcrete: opts.quickConcrete ?? 'auto' });
     return withActorReplay(result, machineOrConfig, M, opts);
   } catch (e) {
     if (e instanceof core.Unsupported || (e && e.code === 'PROVE_NOT_SUPPORTED')) {
@@ -70,7 +70,7 @@ async function proveXStateAsync(machineOrConfig, opts = {}) {
   try {
     const M = xstateToIR(machineOrConfig, opts);
     const factory = factoryFor(machineOrConfig, M, opts);
-    const result = await core.proveAsync(M, factory, opts);
+    const result = await core.proveAsync(M, factory, opts.proofEngine ? opts : { ...opts, quickConcrete: opts.quickConcrete ?? 'auto' });
     return withActorReplay(result, machineOrConfig, M, opts);
   } catch (e) {
     if (e instanceof core.Unsupported || (e && e.code === 'PROVE_NOT_SUPPORTED')) {
@@ -86,8 +86,8 @@ async function proveXStateAsync(machineOrConfig, opts = {}) {
 }
 
 // Replay a Stateprove counterexample directly on a real XState v5 createActor(machine)
-function replayOnXStateActor(machine, replaySteps, xstateRuntime) {
-  return replayStepsOnActor(machine, xstateToIR(machine), replaySteps, xstateRuntime);
+function replayOnXStateActor(machine, replaySteps, xstateRuntime, options = {}) {
+  return replayStepsOnActor(machine, xstateToIR(machine, options), replaySteps, xstateRuntime);
 }
 
 function replayStepsOnActor(machine, M, replaySteps, xstateRuntime) {
@@ -98,7 +98,12 @@ function replayStepsOnActor(machine, M, replaySteps, xstateRuntime) {
     for (const st of replaySteps || []) {
       let r;
       if (st.op === 'start') r = eng.start(st.inputs || {});
-      else if (st.op === 'dispatch') r = eng.dispatch(st.event, st.args || {});
+      else if (st.op === 'dispatch') {
+        const event=M.events.find(e=>e.name===st.event);
+        const fields=new Set(event?.parameters.map(p=>p.name));
+        const args=fields.size ? require('./event-parameters.cjs').checkedArgs(st.args??{},fields) : st.args??{};
+        r=eng.dispatch(st.event,args);
+      }
       else if (st.op === 'setInputs') r = eng.setInputs(st.inputs || {});
       else if (st.op === 'advance') r = eng.advance(st.d);
       else continue;
@@ -112,6 +117,7 @@ function replayStepsOnActor(machine, M, replaySteps, xstateRuntime) {
 }
 
 module.exports = {
+  ...require('./regression.cjs'),
   exploreXState: require('./explore.cjs').exploreXState,
   replayExploration: require('./explore.cjs').replayExploration,
   minimizeCounterexample: require('./explore.cjs').minimizeCounterexample,
