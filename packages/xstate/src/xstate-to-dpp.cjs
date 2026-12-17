@@ -150,6 +150,7 @@ function blockToDpp(blk, timerPathMap, promoteReal = false) {
 
 function xstateToDpp(machineOrConfig, opts = {}) {
   const M = xstateToIR(machineOrConfig, opts);
+  if (M.events.some(e=>e.parameters.length)) throw Error('Event parameters cannot be exported to DPP');
   const byParent = new Map();
   for (const s of M.states) {
     const p = s.parent || '';

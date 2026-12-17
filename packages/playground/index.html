@@ -7860,42 +7860,64 @@ function equalitySolve(ks, isInt, limit) {
 
 // ---- clauses and reverse unit propagation (two watched literals)
 class Clauses {
-  constructor(recordRup) {
-    this.val = new Map();
+  constructor(recordRup, entries) {
+    // Never allocate by a literal ID from an external proof. Ordinary IDs
+    // are dense; sparse IDs retain their exact numeric keys in the map.
+    this.values = new Int8Array(Math.min(262144, 64 + entries * 2));
+    this.sparse = new Map();
     this.trail = [];
     this.watch = new Map();
     this.qhead = 0;
     this.dead = false;
     this.audit = recordRup ? { indices: new WeakMap(), next: 0, roots: [], units: null, closing: null } : null;
   }
-  value(l) { const v = this.val.get(Math.abs(l)); return v === undefined ? 0 : (l > 0 ? v : -v); }
-  set(l) { this.val.set(Math.abs(l), l > 0 ? 1 : -1); this.trail.push(l); }
+  value(l) {
+    const id = Math.abs(l);
+    const v = Number.isInteger(id) && id < this.values.length ? this.values[id] : this.sparse.get(id);
+    return !v ? 0 : (l > 0 ? v : -v);
+  }
+  set(l) {
+    const id = Math.abs(l), v = l > 0 ? 1 : -1;
+    if (Number.isInteger(id) && id < this.values.length) this.values[id] = v;
+    else this.sparse.set(id, v);
+    this.trail.push(l);
+  }
+  unset(l) {
+    const id = Math.abs(l);
+    if (Number.isInteger(id) && id < this.values.length) this.values[id] = 0;
+    else this.sparse.delete(id);
+  }
   w(l) { let a = this.watch.get(l); if (!a) { a = []; this.watch.set(l, a); } return a; }
   watchReason(c) {
     return { index: this.audit.indices.get(c), other: c[0], failed: c[1], tail: c.slice(2) };
   }
   propagate() {
     while (this.qhead < this.trail.length) {
-      const p = this.trail[this.qhead++], ws = this.w(p), keep = []; // the clauses watching -p (now false)
+      const p = this.trail[this.qhead++], ws = this.watch.get(p); // the clauses watching -p (now false)
+      if (!ws) continue;
+      // Compact in watch order. A replacement cannot watch -p: it must
+      // be non-false, and -p is false under this assignment.
+      let kept = 0;
       for (let i = 0; i < ws.length; i++) {
         const c = ws[i];
         if (c[0] === -p) { c[0] = c[1]; c[1] = -p; }
-        if (this.value(c[0]) > 0) { keep.push(c); continue; }
+        if (this.value(c[0]) > 0) { ws[kept++] = c; continue; }
         let moved = false;
         for (let k = 2; k < c.length; k++) if (this.value(c[k]) >= 0) { c[1] = c[k]; c[k] = -p; this.w(-c[1]).push(c); moved = true; break; }
         if (moved) continue;
-        keep.push(c);
+        ws[kept++] = c;
         if (this.value(c[0]) < 0) {
           if (this.audit) this.audit.closing = { kind: 'watchedConflict', reason: this.watchReason(c) };
-          for (let j = i + 1; j < ws.length; j++) keep.push(ws[j]);
-          this.watch.set(p, keep);
+          // A temporary conflict must not discard unvisited watches.
+          for (let j = i + 1; j < ws.length; j++) ws[kept++] = ws[j];
+          ws.length = kept;
           return true;
         }
         if (this.audit?.units) this.audit.units.push(this.watchReason(c));
         else if (this.audit) this.audit.roots.push([this.audit.indices.get(c), c[0]]);
         this.set(c[0]);
       }
-      this.watch.set(p, keep);
+      ws.length = kept;
     }
     return false;
   }
@@ -7942,7 +7964,7 @@ class Clauses {
         if (v === 0) this.set(-l);
       }
       if (!ok) ok = this.propagate();
-      while (this.trail.length > mark) this.val.delete(Math.abs(this.trail.pop()));
+      while (this.trail.length > mark) this.unset(this.trail.pop());
       this.qhead = Math.min(q, mark);
     }
     if (this.audit) {
@@ -8030,7 +8052,7 @@ function nlChecker(atoms, isInt, prods, prodOf) {
 }
 // deadline (ms since the epoch), optional: past it the check stops and the answer is not ok (unverified 'time'), never ok
 function checkProof(proof, { limit = 4000, assumptions, recordRup = false, recordArithmetic = false, deadline = null } = {}) {
-  const atoms = proof.atoms, isInt = (x) => proof.ints[x] === true, db = new Clauses(recordRup);
+  const atoms = proof.atoms, isInt = (x) => proof.ints[x] === true, db = new Clauses(recordRup, proof.log.length);
   const out = { ok: false, finals: 0, theory: 0, int: 0, learned: 0, farkas: 0, nl: 0, enc: 0, unverified: [], assumed: new Set() }, prods = new Map(), prodOf = new Map(), funs = new Map();
   if (recordRup) out.rupTraces = [];
   if (recordArithmetic) out.arithmeticTraces = [];
@@ -8114,10 +8136,34 @@ function q(n, d = ONE_N) {
   return g > ONE_N ? { n: n / g, d: d / g } : { n, d };
 }
 const ZERO = q(0), ONE = q(1), MINUS_ONE = q(-1);
-const add = (a, b) => (a.d === b.d ? q(a.n + b.n, a.d) : q(a.n * b.d + b.n * a.d, a.d * b.d));
-const sub = (a, b) => (a.d === b.d ? q(a.n - b.n, a.d) : q(a.n * b.d - b.n * a.d, a.d * b.d));
-const mul = (a, b) => (a.d === ONE_N && b.d === ONE_N ? { n: a.n * b.n, d: ONE_N } : q(a.n * b.n, a.d * b.d));
-const div = (a, b) => q(a.n * b.d, a.d * b.n);
+// Adding an integer to a reduced fraction preserves its denominator:
+// gcd(n + k*d, d) = gcd(n, d). Two fractions still require normalization.
+function add(a, b) {
+  if (a.d === ONE_N) {
+    if (b.d === ONE_N) return { n: a.n + b.n, d: ONE_N };
+    return { n: a.n * b.d + b.n, d: b.d };
+  }
+  if (b.d === ONE_N) return { n: a.n + b.n * a.d, d: a.d };
+  return a.d === b.d ? q(a.n + b.n, a.d) : q(a.n * b.d + b.n * a.d, a.d * b.d);
+}
+function sub(a, b) {
+  if (a.d === ONE_N) {
+    if (b.d === ONE_N) return { n: a.n - b.n, d: ONE_N };
+    return { n: a.n * b.d - b.n, d: b.d };
+  }
+  if (b.d === ONE_N) return { n: a.n - b.n * a.d, d: a.d };
+  return a.d === b.d ? q(a.n - b.n, a.d) : q(a.n * b.d - b.n * a.d, a.d * b.d);
+}
+function mul(a, b) {
+  if (a.d === ONE_N && b.d === ONE_N) return { n: a.n * b.n, d: ONE_N };
+  if (a.d === ONE_N && (a.n === 1n || a.n === -1n)) return { n: a.n * b.n, d: b.d };
+  if (b.d === ONE_N && (b.n === 1n || b.n === -1n)) return { n: a.n * b.n, d: a.d };
+  return q(a.n * b.n, a.d * b.d);
+}
+function div(a, b) {
+  if (b.d === ONE_N && (b.n === 1n || b.n === -1n)) return { n: a.n * b.n, d: a.d };
+  return q(a.n * b.d, a.d * b.n);
+}
 const neg = (a) => ({ n: -a.n, d: a.d });
 const cmp = (a, b) => { if (a.d === b.d) return a.n < b.n ? -1 : a.n > b.n ? 1 : 0; const x = a.n * b.d, y = b.n * a.d; return x < y ? -1 : x > y ? 1 : 0; };
 const eq = (a, b) => a.n === b.n && a.d === b.d;
@@ -8141,9 +8187,9 @@ const smt = (a) => { const n = a.n < 0n ? '(- ' + (-a.n) + ')' : String(a.n); re
 // ---- delta-rationals ----
 const D = (r, k = ZERO) => ({ r, k });
 const dZERO = D(ZERO);
-const dadd = (a, b) => D(add(a.r, b.r), add(a.k, b.k));
-const dsub = (a, b) => D(sub(a.r, b.r), sub(a.k, b.k));
-const dscale = (c, a) => D(mul(c, a.r), mul(c, a.k));
+const dadd = (a, b) => D(add(a.r, b.r), a.k === ZERO && b.k === ZERO ? ZERO : add(a.k, b.k));
+const dsub = (a, b) => D(sub(a.r, b.r), a.k === b.k ? ZERO : sub(a.k, b.k));
+const dscale = (c, a) => D(mul(c, a.r), a.k.n === ZERO_N ? ZERO : mul(c, a.k));
 const dcmp = (a, b) => cmp(a.r, b.r) || (a.k === b.k ? 0 : cmp(a.k, b.k));
 const deq = (a, b) => eq(a.r, b.r) && eq(a.k, b.k);
 // a value of δ small enough that every strict inequality between the given pairs (a < b as delta-rationals) still holds with
@@ -8155,7 +8201,7 @@ function deltaFor(pairs) {
   }
   return d;
 }
-const dvalue = (a, delta) => add(a.r, mul(a.k, delta));
+const dvalue = (a, delta) => a.k.n === ZERO_N ? { n:a.r.n, d:a.r.d } : add(a.r, mul(a.k, delta));
 
 module.exports = { q, ZERO, ONE, MINUS_ONE, add, sub, mul, div, neg, cmp, eq, isZero, sign, isInt, floor, ceil, parse, str, smt, gcd,
   D, dZERO, dadd, dsub, dscale, dcmp, deq, deltaFor, dvalue };
@@ -8825,7 +8871,7 @@ class Solver {
       // |sin(x)| <= |x|: x < 0 or sin(x) <= x; x > 0 or sin(x) >= x
       this.addClause([this.lit(this.mk('<', [x, z], 'Bool')), this.lit(this.mk('<=', [v, x], 'Bool'))]);
       this.addClause([this.lit(this.mk('>', [x, z], 'Bool')), this.lit(this.mk('>=', [v, x], 'Bool'))]);
-      this.trigs.push({ op, v, x }); if (this.proof) this.proof.log.push({ k: 'fun', op, v, x }); // (C-161): named for check-unsat
+      this.trigs.push({ op, v, x }); if (this.proof) this.proof.log.push({ k: 'fun', op, v, x });
       const ck = 'trig|cos|' + arg;
       if (this.key.has(ck)) {
         const c = this.key.get(ck);
@@ -8837,7 +8883,7 @@ class Solver {
       this.addClause([this.lit(this.mk('>=', [v, mone], 'Bool'))]);
       this.addClause([this.lit(this.mk('<=', [v, one], 'Bool'))]);
       this.addClause([this.lit(this.mk('<', [x, z], 'Bool')), this.lit(this.mk('>', [x, z], 'Bool')), this.lit(this.mk('=', [v, one], 'Bool'))]);
-      this.trigs.push({ op, v, x }); if (this.proof) this.proof.log.push({ k: 'fun', op, v, x }); // (C-161): named for check-unsat
+      this.trigs.push({ op, v, x }); if (this.proof) this.proof.log.push({ k: 'fun', op, v, x });
       const sk = 'trig|sin|' + arg;
       if (this.key.has(sk)) {
         const s = this.key.get(sk);
@@ -8850,7 +8896,7 @@ class Solver {
       const s = this.trigVar('sin', st), c = this.trigVar('cos', ct);
       const prod = this.prodVar({ m: new Map([[v, R.ONE]]), c: R.ZERO }, { m: new Map([[c, R.ONE]]), c: R.ZERO });
       this.addClause([this.bound({ m: new Map([[c, R.ONE]]), c: R.ZERO }, '='), this.bound({ m: new Map([[prod, R.ONE], [s, R.MINUS_ONE]]), c: R.ZERO }, '=')]);
-      this.trigs.push({ op, v, x }); if (this.proof) this.proof.log.push({ k: 'fun', op, v, x }); // (C-161): named for check-unsat
+      this.trigs.push({ op, v, x }); if (this.proof) this.proof.log.push({ k: 'fun', op, v, x });
     }
     return v;
   }
@@ -8953,6 +8999,7 @@ class Solver {
     if (!added && first.length < broken.length && !refine(broken.filter((x) => !x.on))) return added;
 
     for (const tr of this.trigs) {
+      if (this.abstractPeriodicFunctions && (tr.op === 'sin' || tr.op === 'cos')) continue;
       const a = val(tr.x), fv = val(tr.v), b = tr.op === 'pow' ? val(tr.y) : null;
       if (a === null || fv === null || (tr.op === 'pow' && b === null)) { this.nlViolated++; continue; }
       const iv = enclose(tr.op, a, b); if (!iv) { this.nlViolated++; continue; }
@@ -9119,13 +9166,22 @@ class Solver {
     if (!this.ok) return false;
     if (!this.nlLogSkip) this.plog('input', ls);
     if (!Array.isArray(ls)) ls = Array.from(ls);
-    const seen = ls.length > 2 ? new Set() : null; const out = [];
+    // Scan the original prefix for short clauses, including level-zero
+    // literals filtered out of out. Keep linear hashing for long clauses.
+    const seen = ls.length > 8 ? new Set() : null; const out = [];
     for (let i = 0; i < ls.length; i++) {
       const l = ls[i];
       if (seen) {
         if (seen.has(-l)) return true;
         if (seen.has(l)) continue;
         seen.add(l);
+      } else if (i > 1) {
+        let duplicate = false;
+        for (let j = 0; j < i; j++) {
+          if (ls[j] === -l) return true;
+          if (ls[j] === l) { duplicate = true; break; }
+        }
+        if (duplicate) continue;
       } else if (i) {
         if (ls[0] === -l) return true;
         if (ls[0] === l) continue;
@@ -9920,21 +9976,31 @@ function horn(E, query = null) {
 
 // ---- the shortest path to a failure (unrolled), as operations for the engine ----
 function unroll(E, K, badState = null) {
-  const S = [E.conf('u0')], lines = [], free = new Map(), st = E.start(S[0]), choices = [];
+  return unrollPrefix(E, badState)(K);
+}
+
+// A single search owns this growing view. Consume each depth before extending
+// it. No solver, model, or learned assertions are retained between checks.
+function unrollPrefix(E, badState = null) {
+  const S = [E.conf('u0')], free = new Map(), st = E.start(S[0]);
   for (const k of E.keys) free.set(S[0][k], E.sortKey(k)); for (const [n, so] of st.free) free.set(n, so);
   const body = [st.ok], tried = [];
-  for (let i = 0; i < K; i += 1) {
-    const ops = E.ops('u' + i); for (const o of ops) for (const [n, so] of o.free) free.set(n, so);
-    // a failure at step i
-    const bad = badState ? badState(S[i]) : or(ops.map((o, j) => and([o.dom, '|c#' + i + '#' + j + '|', E.micro(S[i], E.conf('z' + i + '_' + j), o.op).bad])));
-    for (let j = 0; j < ops.length; j += 1) { free.set('|c#' + i + '#' + j + '|', 'Bool'); for (const k of E.keys) free.set(E.conf('z' + i + '_' + j)[k], E.sortKey(k)); }
-    // exactly one operation at each step (the path read back names it)
-    const one = (pre) => '(= 1 (+ 0 ' + ops.map((_, j) => '(ite |' + pre + '#' + i + '#' + j + '| 1 0)').join(' ') + '))';
-    tried.push({ i, ops, bad: badState ? bad : and([bad, one('c')]), state: !!badState, body: body.slice(), S: S.slice() });
-    S.push(E.conf('u' + (i + 1))); for (const k of E.keys) free.set(S[i + 1][k], E.sortKey(k));
-    body.push(and([one('c'), or(ops.map((o, j) => and([o.dom, '|c#' + i + '#' + j + '|', E.micro(S[i], S[i + 1], o.op).ok])))]));
-  }
-  return { free, tried, S }; }
+  return function extend(K) {
+    if (K < tried.length) throw new RangeError('cannot shrink an unrolling');
+    for (let i = tried.length; i < K; i += 1) {
+      const ops = E.ops('u' + i); for (const o of ops) for (const [n, so] of o.free) free.set(n, so);
+      // a failure at step i
+      const bad = badState ? badState(S[i]) : or(ops.map((o, j) => and([o.dom, '|c#' + i + '#' + j + '|', E.micro(S[i], E.conf('z' + i + '_' + j), o.op).bad])));
+      for (let j = 0; j < ops.length; j += 1) { free.set('|c#' + i + '#' + j + '|', 'Bool'); for (const k of E.keys) free.set(E.conf('z' + i + '_' + j)[k], E.sortKey(k)); }
+      // exactly one operation at each step (the path read back names it)
+      const one = (pre) => '(= 1 (+ 0 ' + ops.map((_, j) => '(ite |' + pre + '#' + i + '#' + j + '| 1 0)').join(' ') + '))';
+      tried.push({ i, ops, bad: badState ? bad : and([bad, one('c')]), state: !!badState, body: body.slice(), S: S.slice() });
+      S.push(E.conf('u' + (i + 1))); for (const k of E.keys) free.set(S[i + 1][k], E.sortKey(k));
+      body.push(and([one('c'), or(ops.map((o, j) => and([o.dom, '|c#' + i + '#' + j + '|', E.micro(S[i], S[i + 1], o.op).ok])))]));
+    }
+    return { free, tried, S };
+  };
+}
 
 function unrollSmt2(E, K, badState = null) {
   const U = unroll(E, K, badState);
@@ -10129,7 +10195,7 @@ function b64Run(engineFactory, M, E, K, timeoutMs, z3) {
 }
 
 module.exports = {
-  horn, unroll, unrollSmt2, z3run, z3version, ownRun, textModel, witnessOf, incUnroll,
+  horn, unroll, unrollPrefix, unrollSmt2, z3run, z3version, ownRun, textModel, witnessOf, incUnroll,
   ownCounterexample, counterexample, shallow, loopOf, autoLoop, z3Model, binary64Search, b64Run,
 };
 
@@ -11010,12 +11076,16 @@ function make({ Checker, parse, show, byLeaf, ranges, and, or }) {
         out.add(notS.length ? show(['or', ...notS, ...(key === '(or)' ? [] : [key])]) : key); } }
     return [...out];
   }
-  function run(M, Em, { encoder, ic3prove, deadline }) {
+  function run(M, Em, { encoder, ic3prove, deadline, autoSlice = false }) {
     const t0 = Date.now(), info = { meaning: 'the parts of a model with no repetition, each proved alone with the others as one leaf and the variables they write as inputs; the lemmas moved to the whole model by the names of the leaves and checked there (compose-slice.cjs)' };
     const P = parts(M); if (P.comp.length < 2) return { info: { ...info, sliced: false, why: 'fewer than two composite parts at the root' } };
-    const per = Math.max(500, (deadline - t0) / 2 / P.comp.length), cands = new Set(); info.parts = [];
-    for (const p of P.comp) { if (Date.now() > deadline) break; const t1 = Date.now(); let rs;
-      try { const Ms = slice(M, p, P), Es = encoder(Ms, { math: true }); rs = ic3prove(Es, Ms, { deadline: Math.min(deadline, t1 + per) });
+    // Automatic slicing has a shorter total budget. Let expensive parts use
+    // spare time from cheap parts, reserving half for whole-model checks.
+    const half = (deadline - t0) / 2;
+    const partEnd = autoSlice ? t0 + half : deadline;
+    const per = Math.max(autoSlice ? 2000 : 500, half / P.comp.length), cands = new Set(); info.parts = [];
+    for (const p of P.comp) { if (Date.now() > partEnd) break; const t1 = Date.now(); let rs;
+      try { const Ms = slice(M, p, P), Es = encoder(Ms, { math: true }); rs = ic3prove(Es, Ms, { deadline: Math.min(partEnd, t1 + per) });
         const moved = rs.result === 'PROVED' ? move(Es, rs.invariantParts || [], Em, Ms.dropped) : []; moved.forEach((c) => cands.add(c));
         info.parts.push({ part: p, result: rs.result, ms: Date.now() - t1, lemmas: (rs.invariantParts || []).length, moved: moved.length }); }
       catch (e) { info.parts.push({ part: p, result: 'NOT_SUPPORTED', why: String(e && (e.detail || e.message)).slice(0, 160) }); } }
@@ -11246,13 +11316,13 @@ class Checker {
 // ---------- the whole ----------
 // encoder, ic3prove: those of prove-smt.cjs; deadline: the end of the main proof. Answers { result, ... } as ic3prove does when PROVED,
 // else { kept } (the lemmas Houdini kept, for IC3ia) and info
-function run(M, Em, { encoder, ic3prove, deadline }) {
+function run(M, Em, { encoder, ic3prove, deadline, autoSlice = false }) {
   const t0 = Date.now(), info = { meaning: 'the parts of one shape folded to three, the lemmas of that small model moved to every part, checked by leaf (compose.cjs)' };
   const F = fold(M);
   // (compose-slice.cjs): a model with no parts of one shape, each part proved alone (SML_COMPOSE_SLICE=0 off)
   if (!F) { const no = { ...info, folded: false, why: 'no four or more top states of one shape' };
     if ((typeof process !== 'undefined' && process.env ? process.env.SML_COMPOSE_SLICE : undefined) === '0') return { info: no };
-    const r = require('./compose-slice.cjs').make({ Checker, parse, show, byLeaf, ranges, and, or }).run(M, Em, { encoder, ic3prove, deadline });
+    const r = require('./compose-slice.cjs').make({ Checker, parse, show, byLeaf, ranges, and, or }).run(M, Em, { encoder, ic3prove, deadline, autoSlice });
     return { ...r, info: { ...no, slice: r.info } }; }
   info.classes = F.classes.map((g, i) => ({ members: g.length, kept: F.kept[i] }));
   let Es, rs; const t1 = Date.now();
@@ -11630,7 +11700,40 @@ function applyOp(eng, op) {
 }
 
 // { found, path (operations after the start), code, states, depth, ms, complete | cut }
-function search(engineFactory, M, { deadline = Infinity, maxStates = MAX_STATES } = {}) {
+// Witness search only. Keep a self-updated integer constrained by an
+// invariant, and the inputs that can change the current transition choice.
+function dependencyKey(M) {
+  function reads(expr, names = new Set()) {
+    if (!expr || typeof expr !== 'object') return names;
+    if (expr.kind === 'NameExpression') names.add(expr.parts[0]);
+    for (const child of Object.values(expr)) reads(child, names);
+    return names;
+  }
+  const constrained = new Set(), counters = new Map(), local = new Map();
+  for (const s of M.states) reads(s.invariant, constrained);
+  const ints = new Set(M.values.filter(v => v.storage === 'var' && v.type === 'int').map(v => v.name));
+  const inputs = new Set(M.values.filter(v => v.storage === 'input').map(v => v.name));
+  for (const t of M.transitions) {
+    for (const a of t.action?.statements || []) {
+      if (ints.has(a.target) && constrained.has(a.target) && reads(a.expression).has(a.target))
+        counters.set(a.target, (counters.get(a.target) || 0) + 1);
+    }
+  }
+  const vars = [...counters].sort((a,b) => b[1]-a[1]).slice(0,1).map(([name]) => name);
+  return snap => {
+    const leaf = snap.leafState;
+    if (!local.has(leaf)) {
+      const names = new Set();
+      for (const t of M.transitions)
+        if (t.sourceKind !== 'state' || leaf === t.source || leaf.startsWith(t.source + '.'))
+          reads(t.guard, names);
+      local.set(leaf, [...names].filter(n => inputs.has(n)).slice(0,2));
+    }
+    return snapKey(snap, vars, local.get(leaf), []);
+  };
+}
+
+function search(engineFactory, M, { deadline = Infinity, maxStates = MAX_STATES, byLeaf = false } = {}) {
   const t0 = Date.now(), L = (M.limits && M.limits.microsteps) || 64;
   const { events, inputs, cut } = operationsOf(M);
   const varNames = M.values.filter((v) => v.storage === 'var').map((v) => v.name);
@@ -11640,7 +11743,7 @@ function search(engineFactory, M, { deadline = Infinity, maxStates = MAX_STATES 
   let E = engineFactory.createSession({ fast: true });
   const st = E.start({});
   // a start that fails (an invariant false in the initial state, say) is a failure found with no operation (before: found false)
-  if (!st.ok) return st.rejected ? { found: false, states: 0, depth: 0, ms: Date.now() - t0, complete: true, start: st.code } : { found: true, path: [], code: st.code, states: 1, depth: 0, ms: Date.now() - t0, start: st.code };
+  if (!st.ok) return st.rejected ? { found: false, states: 0, depth: 0, ms: Date.now() - t0, complete: !byLeaf, start: st.code } : { found: true, path: [], code: st.code, states: 1, depth: 0, ms: Date.now() - t0, start: st.code };
 
   const hasRestore = typeof E.restore === 'function';
   const gotoNode = (node) => {
@@ -11662,7 +11765,10 @@ function search(engineFactory, M, { deadline = Infinity, maxStates = MAX_STATES 
   };
 
   const snap0 = E.snapshot();
-  const seen = new Set([snapKey(snap0, varNames, inNames, timerNames)]);
+  // A projected visit key is only a witness heuristic. Its exhaustion
+  // never establishes completeness, even when every leaf was visited.
+  const key = byLeaf === 'dependencies' ? dependencyKey(M) : snap => byLeaf ? snap.leafState : snapKey(snap, varNames, inNames, timerNames);
+  const seen = new Set([key(snap0)]);
   let level = [{ snap: snap0, path: [] }], depth = 0;
 
   while (level.length) {
@@ -11688,7 +11794,7 @@ function search(engineFactory, M, { deadline = Infinity, maxStates = MAX_STATES 
         }
         if (!r.ok) continue;
         const ns = E.snapshot();
-        const k = snapKey(ns, varNames, inNames, timerNames);
+        const k = key(ns);
         if (seen.has(k)) continue;
         seen.add(k);
         next.push({ snap: ns, path: [...node.path, op] });
@@ -11697,7 +11803,7 @@ function search(engineFactory, M, { deadline = Infinity, maxStates = MAX_STATES 
     level = next;
     depth += 1;
   }
-  return { found: false, states: seen.size, depth, ms: Date.now() - t0, complete: true, ...(cut ? { valuesCut: true } : {}) };
+  return { found: false, states: seen.size, depth, ms: Date.now() - t0, complete: !byLeaf, ...(cut ? { valuesCut: true } : {}) };
 }
 
 function replayPath(engineFactory, path) {
@@ -11961,6 +12067,279 @@ function once(E, inv, { solver, timeoutMs, maxMicro, t0 }) {
 module.exports = { certify, invariantOf, script };
 
 },
+"@stateprove/core/src/guard-arguments.cjs": function(module, exports, require) {
+'use strict';
+
+// Explore a bounded set of disjuncts lazily, including negated comparisons.
+// An unsupported disjunct can be skipped, but never drop a conjunct.
+const inverse = new Map([['<','>='],['<=','>'],['>','<='],['>=','<'],['==','!='],['!=','==']]);
+function* branches(expr) {
+  const tasks = [{todo:[[expr,false]],atoms:[]}];
+  for (let fuel=256; tasks.length && fuel>0;) {
+    const {todo,atoms}=tasks.pop();
+    let valid=true;
+    while (todo.length && valid) {
+      if (--fuel<0) return;
+      const [n,neg]=todo.pop();
+      if (n.kind==='Literal' && n.literalType==='bool') {
+        valid=(String(n.value)==='true')!==neg;
+      } else if (n.kind==='UnaryExpression' && n.operator==='NOT') {
+        todo.push([n.operand,!neg]);
+      } else if (n.kind==='BinaryExpression') {
+        if (n.operator==='AND' || n.operator==='OR') {
+          if ((n.operator==='OR')!==neg) {
+            tasks.push({todo:[...todo,[n.right,neg]],atoms:[...atoms]});
+          } else todo.push([n.right,neg]);
+          todo.push([n.left,neg]);
+        } else {
+          const operator=neg?inverse.get(n.operator):n.operator;
+          if (!inverse.has(operator)) valid=false;
+          else if (operator==='!=') {
+            tasks.push({todo:[...todo],atoms:[...atoms,{...n,operator:'>'}]});
+            atoms.push({...n,operator:'<'});
+          } else atoms.push({...n,operator});
+        }
+      } else valid=false;
+    }
+    if (valid) yield atoms;
+  }
+}
+
+// Each occurrence of an event gets distinct symbols, numbered from the
+// end of the path so prepending a predecessor never renames existing rows.
+const slot=(step,key)=>'\0'+step+':'+key;
+const MAX=BigInt(Number.MAX_SAFE_INTEGER);
+function* argumentsFor(path,events,needed,initial,deadline) {
+  const keys=[];
+  const params=path.map((event,i)=>events.get(event).map(({name})=>{
+    const key=slot(path.length-1-i,name);
+    keys.push(key);
+    return [name,key];
+  }));
+  if (keys.length>8) return;
+  const values=new Map(initial);
+  const rows=[...needed.values()];
+  let fuel=256;
+  function* visit(i) {
+    if (--fuel<0 || Date.now()>=deadline) return;
+    const candidates=new Set();
+    for (const {terms,bound} of rows) {
+      let rest=bound, factor=0n, pending=false;
+      for (const [key,k] of terms) {
+        const value=values.get(key);
+        if (Number.isSafeInteger(value)) rest-=BigInt(k)*BigInt(value);
+        else if (key===keys[i]) factor=BigInt(k);
+        else pending=true;
+      }
+      if (pending) continue;
+      if (!factor) {
+        if (rest<0n) return;
+      } else {
+        const q=rest/factor;
+        for (const v of [q,q-1n,q+1n]) if (v>=-MAX && v<=MAX) candidates.add(Number(v));
+      }
+    }
+    if (i===keys.length) {
+      yield path.map((event,j)=>params[j].length ? {kind:'dispatch',event,
+        arguments:Object.fromEntries(params[j].map(([n,k])=>[n,values.get(k)]))} : event);
+      return;
+    }
+    for (const n of [0,1,-1,Number.MAX_SAFE_INTEGER,Number.MIN_SAFE_INTEGER]) candidates.add(n);
+    for (const n of candidates) {
+      if (fuel<=0 || Date.now()>=deadline) break;
+      values.set(keys[i],n);
+      yield* visit(i+1);
+      values.delete(keys[i]);
+    }
+  }
+  yield* visit(0);
+}
+module.exports={branches,slot,argumentsFor};
+
+},
+"@stateprove/core/src/guard-paths.cjs": function(module, exports, require) {
+'use strict';
+
+// Candidate generation only. Use exact integer arithmetic for backwards
+// substitution. The step engine still decides all runtime failures.
+const {branches,slot,argumentsFor}=require('./guard-arguments.cjs');
+const MAX = BigInt(Number.MAX_SAFE_INTEGER);
+const comparisons = new Set(['<','<=','>','>=','==']);
+
+function integer(expr) {
+  if (expr?.kind === 'UnaryExpression' && expr.operator === '-') {
+    const operand = expr.operand;
+    if (operand?.kind !== 'Literal' || operand.literalType !== 'int') return;
+    const value = -Number(operand.value);
+    if (Number.isSafeInteger(value)) return value;
+  }
+  if (expr?.kind !== 'Literal' || expr.literalType !== 'int') return;
+  const value = Number(expr.value);
+  if (Number.isSafeInteger(value)) return value;
+}
+
+function name(expr) {
+  if (expr?.kind === 'NameExpression' && expr.parts.length === 1) return expr.parts[0];
+}
+
+// Expand sign * expr into coefficients and return its constant part.
+// Reject nonlinear operations and large expansions instead of approximating.
+function expand(expr, sign, terms, scope) {
+  const stack = [[expr,sign]];
+  let constant = 0n;
+  for (let i=0; stack.length; i++) {
+    if (i >= 64) return;
+    const [node,k] = stack.pop();
+    const id = name(node);
+    const key = scope.get(id) ?? id;
+    if (key !== undefined) {
+      const coefficient = (terms.get(key) ?? 0) + k;
+      if (Math.abs(coefficient) > 1024) return;
+      if (coefficient) terms.set(key,coefficient);
+      else terms.delete(key);
+    } else if (node?.kind === 'BinaryExpression' && ['+','-'].includes(node.operator)) {
+      stack.push([node.left,k],[node.right,node.operator === '+' ? k : -k]);
+    } else if (node?.kind === 'BinaryExpression' && node.operator === '*') {
+      const left = integer(node.left);
+      const factor = left ?? integer(node.right);
+      if (factor === undefined || Math.abs(k * factor) > 1024) return;
+      if (factor) stack.push([left === undefined ? node.left : node.right, k * factor]);
+    } else {
+      const value = integer(node);
+      if (value === undefined) return;
+      constant += BigInt(k) * BigInt(value);
+    }
+  }
+  return constant;
+}
+
+// Normalize to sum(coefficient * variable) <= bound. Intersect matching
+// constraints and discard impossible opposite bounds before queuing paths.
+function constrain(needed, terms, bound) {
+  if (!terms.size) return bound >= 0n;
+  if (terms.size > 16) return false;
+  const sorted = [...terms].sort(([a],[b]) => a < b ? -1 : a > b ? 1 : 0);
+  const key = JSON.stringify(sorted);
+  const opposite = JSON.stringify(sorted.map(([n,k])=>[n,-k]));
+  const limit = sorted.reduce((sum,[,k])=>sum + BigInt(Math.abs(k))*MAX,0n);
+  if (bound < -limit || (needed.has(opposite) && needed.get(opposite).bound < -bound)) return false;
+  if (!needed.has(key) || needed.get(key).bound > bound) needed.set(key,{terms, bound});
+  return needed.size <= 64;
+}
+
+function requireGuard(atoms, needed, scope) {
+  for (const node of atoms) {
+    const op = node.operator;
+    if (!comparisons.has(op)) return false;
+    const terms = new Map();
+    const sign = op === '>' || op === '>=' ? -1 : 1;
+    const left = expand(node.left,sign,terms,scope);
+    const right = expand(node.right,-sign,terms,scope);
+    if (left === undefined || right === undefined) return false;
+    const bound = -left-right;
+    if (!constrain(needed,terms,bound - (op === '<' || op === '>' ? 1n : 0n))) return false;
+    if (op === '==' && !constrain(needed,new Map([...terms].map(([n,k])=>[n,-k])),-bound)) return false;
+  }
+  return true;
+}
+
+function predecessor(edge, needed, scope) {
+  let before = new Map(needed);
+  const statements = edge.action?.statements ?? [];
+  for (let i=statements.length-1; i>=0; i--) {
+    const s = statements[i];
+    if (s.kind !== 'AssignmentStatement') return;
+    if (![...before.values()].some(row => row.terms.has(s.target))) continue;
+    const next = new Map();
+    for (const row of before.values()) {
+      const terms = new Map(row.terms);
+      const coefficient = terms.get(s.target);
+      let bound = row.bound;
+      if (coefficient !== undefined) {
+        terms.delete(s.target);
+        const offset = expand(s.expression,coefficient,terms,scope);
+        if (offset === undefined) return;
+        bound -= offset;
+      }
+      if (!constrain(next,terms,bound)) return;
+    }
+    before = next;
+  }
+  return before;
+}
+
+function* choices(edge,base,scope) {
+  if (!edge.guard) { yield base; return; }
+  for (const atoms of branches(edge.guard)) {
+    const rows = new Map(base);
+    if (requireGuard(atoms,rows,scope)) yield rows;
+  }
+}
+
+function* guardPaths(model,deadline) {
+  const events = new Map(model.events.filter(e=>e.parameters.every(p=>p.type==='int'))
+    .map(e=>[e.name,e.parameters]));
+  const scopeOf=(edge,step)=>new Map(events.get(edge.trigger).map(p=>[p.name,slot(step,p.name)]));
+  const children = new Map(model.states.map(s=>[s.name,s.initialChild]));
+  let initial = model.initial;
+  for (let i=0; children.get(initial); i++) {
+    if (i>=128) return;
+    initial = children.get(initial);
+  }
+  const incoming = new Map();
+  const queue = [];
+  for (const edge of model.transitions) {
+    if (Date.now() >= deadline) return;
+    if (edge.triggerKind !== 'event' || !events.has(edge.trigger)) continue;
+    const target = edge.kind === 'internal' ? edge.source : edge.target;
+    if (!incoming.has(target)) incoming.set(target,[]);
+    incoming.get(target).push(edge);
+    if (queue.length >= 16 || (!edge.guard && !events.get(edge.trigger).length)) continue;
+    for (const needed of choices(edge,new Map(),scopeOf(edge,0))) {
+      if (queue.length >= 16) break;
+      if (needed.size || events.get(edge.trigger).length)
+        queue.push({goal:queue.length,state:edge.source,needed,path:[edge.trigger]});
+    }
+  }
+  // A return to the initial control state need not restore its counters.
+  // Continue walking backwards until known initial values fit the bounds.
+  const values = new Map(model.values.filter(v=>v.storage === 'var' && v.type === 'int')
+    .map(v=>[v.name,v.initial?.value]));
+  const seen = new Set();
+  let emitted = 0;
+  for (const {goal,state,needed,path} of queue) {
+    if (Date.now() >= deadline) return;
+    if (state === initial) {
+      let count=0;
+      for (const candidate of argumentsFor(path,events,needed,values,deadline)) {
+        yield candidate;
+        if (++emitted === 32) return;
+        if (++count === 5) break;
+      }
+      if (count) continue;
+    }
+    if (path.length >= 128) continue;
+    for (const edge of incoming.get(state) ?? []) {
+      if (queue.length >= 512 || Date.now() >= deadline) break;
+      const scope = scopeOf(edge,path.length);
+      // A self-loop that cannot change a required variable cannot enable this suffix.
+      if ((edge.kind === "internal" || edge.source === state) && !edge.action?.statements?.some(s =>
+        [...needed.values()].some(row => row.terms.has(s.target)))) continue;
+      const base = predecessor(edge,needed,scope);
+      if (!base) continue;
+      for (const before of choices(edge,base,scope)) {
+        if (queue.length >= 512) break;
+        const key = JSON.stringify([goal,edge.source,[...before].map(([k,row])=>[k,String(row.bound)])]);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        queue.push({goal,state:edge.source,needed:before,path:[edge.trigger,...path]});
+      }
+    }
+  }
+}
+module.exports = {guardPaths};
+
+},
 "@stateprove/core/src/ic3ia.cjs": function(module, exports, require) {
 'use strict';
 
@@ -12004,6 +12383,21 @@ function modelFacts(M) {
   return { ints: [...ints].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)), reals: [...reals], pairs: [...pairs].map((p) => p.split('\u0000')) };
 }
 
+// Range and identity constraints over-approximate sin/cos during discovery.
+// Concrete path checks and all three certificate obligations use Solver,
+// so an abstract SAT answer cannot be reported as a witness or proof.
+class DiscoverySolver extends Solver {
+  get abstractPeriodicFunctions() { return true; }
+
+  // The transition is fixed within one IC3 run. Reuse only its S-expression,
+  // never term IDs, definitions, assumptions or clauses from another solver.
+  parse(text) {
+    const shared = this.transitionSyntax;
+    if (!shared || text !== shared.text) return super.parse(text);
+    return this.term(shared.tree ??= sexprs(text)[0]);
+  }
+}
+
 class IC3ia {
   constructor(E, M, { deadline = Date.now() + 120000, maxPreds = 6000, rounds = 8, roundCap = 60, bad = null, trace = false, interpolation = true, candidates = null, cti = {}, stuck = true, sm = true, stall = null } = {}) {
 
@@ -12017,7 +12411,7 @@ class IC3ia {
     this.extraCands = candidates || [];
     this.trace = trace ? [] : null; this.badGiven = bad; this.E = E; this.M = M; this.deadline = deadline; this.maxPreds = maxPreds; this.queries = 0; this.refines = 0;
     this.interpolation = interpolation; this.itp = null; this.itpAdded = 0; this.itpUsed = 0; // Craig interpolation in refine()
-    const S = this.S = new Solver({ deadline, maxConflicts: 2000000 });
+    const S = this.S = new DiscoverySolver({ deadline, maxConflicts: 2000000 });
     this.s = E.conf('a'); this.s2 = E.conf('b');
     for (const k of E.keys) { S.declare(this.s[k], E.sortKey(k)); S.declare(this.s2[k], E.sortKey(k)); }
     const st = E.start(this.s); for (const [n, so] of st.free) S.declare(n, so);
@@ -12027,6 +12421,12 @@ class IC3ia {
     // deadline it stops here (UNKNOWN from ic3prove), not after the whole step is made
     for (const o of O) { if (Date.now() > deadline) throw new Budget('the time ran out while the step was made'); for (const [n, so] of o.free) { S.declare(n, so); this.inputs.push(n); } const m = E.micro(this.s, this.s2, o.op); steps.push(and([o.dom, m.ok])); bads.push(and([o.dom, m.bad])); }
     this.text = { init: st.ok, initErr: this.badGiven ? 'false' : st.err, T: and([E.domain(this.s), or(steps)]), bad: and([E.domain(this.s), this.badGiven ? this.badGiven(this.s) : or(bads)]), dom: E.domain(this.s) };
+    // Capture declarations before activation literals or query-local symbols.
+    this.baseDeclarations = Array.from(S.names, ([name, id]) => [name, S.sortOf(id)]);
+    // Bound retained syntax for large products. Proof solvers parse independently.
+    if (this.text.T.length <= 1024 * 1024) {
+      this.transitionSyntax = S.transitionSyntax = {text:this.text.T, tree:null};
+    }
     this.Init = S.parse(st.ok); this.InitErr = S.parse(st.err); this.T = S.parse(this.text.T); this.Bad = S.parse(this.text.bad); this.Dom = S.parse(this.text.dom);
     this.v = E.keys.map((k) => S.names.get(this.s[k])); this.v2 = E.keys.map((k) => S.names.get(this.s2[k]));
     this.sub = new Map(this.v.map((x, i) => [x, this.v2[i]]));
@@ -12261,14 +12661,49 @@ class IC3ia {
     }
     return out;
   }
+  linearCongruences() {
+    const S = this.S, out = []; if (envOf('SML_LIN_CONG') === '0') return out;
+    const byTerm = new Map(); for (const v of this.E.vars) if (v.type === 'int' || v.type === 'duration') { const t = S.names.get(this.s[v.name]); if (t !== undefined) byTerm.set(t, v.name); }
+    if (byTerm.size < 2) return out;
+    const forms = new Map(), seen = new Set();
+    const walk = (t) => { if (seen.has(t) || forms.size >= 16) return; seen.add(t); const T = S.terms[t];
+      if (['=', '<=', '<', '>=', '>', 'distinct'].includes(T.op) && T.args.length === 2 && T.sort === 'Bool') { let l = null; try { l = S.addLin(S.lin(T.args[0]), S.scale(S.lin(T.args[1]), R.MINUS_ONE)); } catch { l = null; }
+        if (l && l.m.size >= 2 && [...l.m.keys()].every((k) => byTerm.has(k)) && [...l.m.values()].every((a) => R.isInt(a))) {
+          let g = 0n; for (const a of l.m.values()) g = R.gcd(g, a.n);
+          let lin = [...l.m].map(([k, a]) => [byTerm.get(k), a.n / g]).sort((p, q) => (p[0] < q[0] ? -1 : p[0] > q[0] ? 1 : 0)); if (lin[0][1] < 0n) lin = lin.map(([n, a]) => [n, -a]);
+          const key = lin.map(([n, a]) => a + '*' + n).join('+'); if (!forms.has(key)) forms.set(key, lin); } }
+      for (const a of T.args || []) walk(a); };
+    try { walk(S.parse(this.text.bad)); } catch (e) { return out; }
+    if (!forms.size || this.ask([this.aInit]) !== 'sat') return out;
+    const m = S.model(), ups = this.updates(); let i = 0;
+    for (const lin of forms.values()) {
+      let L0 = 0n, ok = true; for (const [n, a] of lin) { const v = m.get(this.s[n]); if (!v || !R.isInt(v)) { ok = false; break; } L0 += a * v.n; } if (!ok) continue;
+      let g = 0n;
+      for (const u of ups) { let E = { m: new Map(), c: R.ZERO }, L = { m: new Map(), c: R.ZERO };
+        try { for (const [n, a] of lin) { const x = S.names.get(this.s[n]), e = u.get(S.names.get(this.s2[n])); const ra = R.q(a);
+          E = S.addLin(E, S.scale(e === undefined ? S.lin(x) : S.lin(e), ra)); L = S.addLin(L, S.scale(S.lin(x), ra)); } } catch { ok = false; break; }
+        if (E.m.size === 0 && R.isInt(E.c)) { g = R.gcd(g, E.c.n - L0); continue; }
+        const D = S.addLin(E, S.scale(L, R.MINUS_ONE)); if (D.m.size === 0 && R.isInt(D.c)) { g = R.gcd(g, D.c.n); continue; }
+        ok = false; break; }
+      if (ok && g > 1n) out.push({ kind: 'cong', name: '@lin' + i++, lin, x0: L0, g });
+    }
+    return out;
+  }
   // a congruence as linear text: x = x0 + g q (q a new integer); its negation: x = x0 + g q + r with 1 <= r <= g - 1
-  congText(c, side, tag) { const x = side === 'b' ? this.s2[c.name] : this.s[c.name], q = '|q#' + tag + '#' + c.name + '#' + side + '|';
+  congTerm(c, side) { const K = side === 'b' ? this.s2 : this.s; if (!c.lin) return K[c.name];
+    const ts = c.lin.map(([n, a]) => (a === 1n ? K[n] : '(* ' + this.num(a) + ' ' + K[n] + ')')); return ts.length === 1 ? ts[0] : '(+ ' + ts.join(' ') + ')'; }
+  congMod(c) { return '(= (mod (- ' + this.congTerm(c, 'a') + ' ' + this.num(c.x0) + ') ' + c.g + ') 0)'; }
+  congText(c, side, tag) { const x = this.congTerm(c, side), q = '|q#' + tag + '#' + c.name + '#' + side + '|';
     return { vars: [q], text: '(= ' + x + ' (+ ' + this.num(c.x0) + ' (* ' + c.g + ' ' + q + ')))' }; }
-  congNot(c, side, tag) { const x = side === 'b' ? this.s2[c.name] : this.s[c.name], q = '|nq#' + tag + '#' + c.name + '#' + side + '|', r = '|nr#' + tag + '#' + c.name + '#' + side + '|';
+  congNot(c, side, tag) { const x = this.congTerm(c, side), q = '|nq#' + tag + '#' + c.name + '#' + side + '|', r = '|nr#' + tag + '#' + c.name + '#' + side + '|';
     return { vars: [q, r], text: '(and (= ' + x + ' (+ ' + this.num(c.x0) + ' (* ' + c.g + ' ' + q + ') ' + r + ')) (>= ' + r + ' 1) (<= ' + r + ' ' + (c.g - 1n) + '))' }; }
   // a fresh instance of the SMT with the configuration (both copies), the free variables of the start and of the operations
-  fresh(proof = false) { const E = this.E, T = new Solver({ deadline: this.deadline + 60000, proof }); for (const k of E.keys) { T.declare(this.s[k], E.sortKey(k)); T.declare(this.s2[k], E.sortKey(k)); }
-    for (const [n, so] of E.start(this.s).free) T.declare(n, so); for (const o of E.ops('p')) for (const [n, so] of o.free) T.declare(n, so); return T; }
+  fresh(proof = false) {
+    const T = new (proof ? Solver : DiscoverySolver)({ deadline: this.deadline + 60000, proof });
+    for (const [name, sort] of this.baseDeclarations) T.declare(name, sort);
+    if (!proof) T.transitionSyntax = this.transitionSyntax;
+    return T;
+  }
   // hyps: texts or { vars, text }; goal: a text (valid?) or { vars, text } (the negation of the goal, given as a formula: unsat?)
   // proof: (OP-10): the answer unsat is also checked from the record of the SMT by adapters/smt/check-unsat.cjs, a checker that does
   // not use the code of the SMT; the result of that check is kept in this.indep (true only when every lemma and clause was shown)
@@ -12369,8 +12804,8 @@ class IC3ia {
     // own, the first tier's lemmas stay. One tier: as before
     let kept0;
     if (houdiniTiers()) { const t1 = this.houdini([...given, ...this.languageCandidates()], { budgetMs: Math.min(12000, Math.max(0, (this.deadline - Date.now()) / 4)) });
-      const t2 = this.houdini([...this.congruences(), ...this.affineCandidates()], { assume: t1, budgetMs: 3000 }); kept0 = [...t1, ...t2]; }
-    else kept0 = this.houdini([...given, ...this.congruences(), ...this.languageCandidates(), ...this.affineCandidates()]);
+      const t2 = this.houdini([...this.congruences(), ...this.linearCongruences(), ...this.affineCandidates()], { assume: t1, budgetMs: 3000 }); kept0 = [...t1, ...t2]; }
+    else kept0 = this.houdini([...given, ...this.congruences(), ...this.linearCongruences(), ...this.languageCandidates(), ...this.affineCandidates()]);
     const pruned = module.exports.impliedPrune(kept0) /* through the exports: a test may put another in its place */, lemmas = pruned.kept; if (pruned.implied) this.modelDropped = { ...(this.modelDropped || {}), implied: pruned.implied }; //
     this.lemmas = lemmas;
     for (const c of lemmas) { if (c.kind === 'cong') { const t = this.congText(c, 'a', 'L'); for (const v of t.vars) S.declare(v, 'Int'); S.assert(S.parse(t.text)); } else S.assert(S.parse(c)); }
@@ -12512,7 +12947,7 @@ class IC3ia {
       if (!t.length || this.ask([this.aInit, ...t]) === 'sat') return null;
       const cp = t.map((l) => this.prime(l)), [aT, keep] = this.stepFor(t);
       const r = i - 1 === 0 ? this.ask([this.aInit, aT, ...cp]) : this.askNotAll([aT, ...this.frame(i - 1), ...cp], t);
-      if (r === 'unsat') { const core = this.coreIds(); const u = t.filter((l) => core.has(this.prime(l)) || this.isKeep(l, keep)); return u.length && u.length < t.length && this.ask([this.aInit, ...u]) === 'unsat' ? u : t; }
+      if (r === 'unsat') { const core = this.coreIds(); const u = t.filter((l, j) => core.has(cp[j]) || this.isKeep(l, keep)); return u.length && u.length < t.length && this.ask([this.aInit, ...u]) === 'unsat' ? u : t; }
       if (!this.cti.down || round >= 3 || i - 1 === 0) return null;
       const s = new Set(this.cubeAt(this.S.model())), u = t.filter((l) => s.has(l));
       if (u.length === t.length || !u.length) return null;
@@ -12578,8 +13013,8 @@ class IC3ia {
   // I and C => no failing step
   clausesText(inv) { return and([...inv.map((cl) => or(cl.map((l) => this.litText(l)))), ...this.lemmas.filter((c) => c.kind !== 'cong')]); }
   // the same invariant as a list of formulas (each clause, each lemma), for Houdini of another encoding
-  invariantParts(inv) { return [...inv.map((cl) => or(cl.map((l) => this.litText(l)))), ...this.lemmas.map((c) => (c.kind === 'cong' ? '(= (mod (- ' + this.s[c.name] + ' ' + this.num(c.x0) + ') ' + c.g + ') 0)' : c))]; }
-  invariantText(inv) { return and([this.clausesText(inv), ...this.lemmas.filter((c) => c.kind === 'cong').map((c) => '(= (mod (- ' + this.s[c.name] + ' ' + this.num(c.x0) + ') ' + c.g + ') 0)')]); }
+  invariantParts(inv) { return [...inv.map((cl) => or(cl.map((l) => this.litText(l)))), ...this.lemmas.map((c) => (c.kind === 'cong' ? this.congMod(c) : c))]; }
+  invariantText(inv) { return and([this.clausesText(inv), ...this.lemmas.filter((c) => c.kind === 'cong').map((c) => this.congMod(c))]); }
   certificate(inv) {
     const I = this.clausesText(inv), C = this.lemmas.filter((c) => c.kind === 'cong'), Cs = C.map((c) => this.congText(c, 'a', 'c'));
     // each of the three checks with the record of the SMT, checked again by check-unsat.cjs (independent: true when all its answers were)
@@ -12697,25 +13132,42 @@ function constantsOf(M, SAFE) {
   return [...out].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
 }
 function invRanges(E, M, names, SAFE, invariant, { deadline = Date.now() + 2000 } = {}) {
-  const out = {}; if (!invariant || !names.length) return out;
+  if (!invariant || !names.length) return {};
+  const out = new Map();
   const cs = constantsOf(M, SAFE), s = E.conf('a'), dom = E.domain(s), num = (k) => (k < 0n ? '(- ' + (-k) + ')' : String(k));
   const solver = (proof) => { const T = new Solver({ deadline, proof }); for (const k of E.keys) T.declare(s[k], E.sortKey(k)); T.assert(T.parse(dom)); T.assert(T.parse(invariant)); return T; };
-  let T; try { T = solver(false); } catch (e) { return out; }
+  let T; try { T = solver(false); } catch (e) { return {}; }
   const ask = (q) => { T.push(); try { T.assert(T.parse(q)); return T.check(); } finally { T.pop(); } };
   const checked = (q) => { try { const U = solver(true); U.assert(U.parse(q)); return U.check() === 'unsat' && require('@stateprove/smt/check-unsat').checkProof(U.proofData(), { assumptions: [] }).ok; } catch (e) { return false; } };
   // the least index i with outside(cs[i]) unsat (up) or the greatest (down); -1 when none
   const least = (q) => { let lo = 0, hi = cs.length - 1, best = -1; while (lo <= hi) { if (Date.now() > deadline) return -1; const m = (lo + hi) >> 1; if (ask(q(cs[m])) === 'unsat') { best = m; hi = m - 1; } else lo = m + 1; } return best; };
   const most = (q) => { let lo = 0, hi = cs.length - 1, best = -1; while (lo <= hi) { if (Date.now() > deadline) return -1; const m = (lo + hi) >> 1; if (ask(q(cs[m])) === 'unsat') { best = m; lo = m + 1; } else hi = m - 1; } return best; };
+  // Discovery may propose several bounds. A checked refutation of the
+  // disjunction of their violations certifies each one under the same
+  // domain and invariant. Never publish a proposal on discovery alone.
+  const pending = [];
+  const flush = () => {
+    if (!pending.length) return;
+    const joint = pending.length > 1 && checked(or(pending.map(b => b.violation)));
+    for (const b of pending) {
+      if (!joint && (Date.now() > deadline || !checked(b.violation))) continue;
+      if (!out.has(b.name)) out.set(b.name, [null, null]);
+      out.get(b.name)[b.side] = b.value;
+    }
+    pending.length = 0;
+  };
   for (const n of names) {
     if (Date.now() > deadline) break;
     try {
       const up = (c) => '(> ' + s[n] + ' ' + num(c) + ')', dn = (c) => '(< ' + s[n] + ' ' + num(c) + ')';
       const iu = least(up), il = most(dn);
-      const hi = iu >= 0 && checked(up(cs[iu])) ? cs[iu] : null, lo = il >= 0 && checked(dn(cs[il])) ? cs[il] : null;
-      if (hi !== null || lo !== null) out[n] = [lo, hi];
+      if (iu >= 0) pending.push({name:n, side:1, value:cs[iu], violation:up(cs[iu])});
+      if (il >= 0) pending.push({name:n, side:0, value:cs[il], violation:dn(cs[il])});
     } catch (e) { /* no answer: no range */ }
+    if (pending.length >= 7) flush();
   }
-  return out;
+  if (Date.now() <= deadline) flush();
+  return Object.fromEntries(out);
 }
 
 function oneStepSafe(E, M, invariant, { deadline = Date.now() + 5000 } = {}) {
@@ -12746,7 +13198,12 @@ function durationsOf(M) {
 function houdiniAtOnce(p, cands) {
   // the start: one SMT, each candidate named; the step: one SMT, each candidate a hypothesis under its own literal (a#i => c_i) and named
   // after the step (b#i = c_i'); a round asks, under push/pop, whether some b#i of those left is false with every a#i of those left
-  const named = (side, hyps, both) => { const T = p.fresh(); for (const h of hyps) T.assert(T.parse(h));
+  const named = (side, hyps, both) => {
+    // This optional time-bound search must not spend the extra minute
+    // reserved by fresh() for proof checks. On timeout discard the candidates.
+    const T = p.fresh();
+    T.deadline = Math.min(T.deadline, p.deadline);
+    for (const h of hyps) T.assert(T.parse(h));
     const as = [], bs = cands.map((c, i) => { const b = '|hb#' + side + '#' + i + '|'; T.declare(b, 'Bool'); T.assert(T.parse('(= ' + b + ' ' + (side === 'b' ? p.primeText(c) : c) + ')'));
       if (both) { const a = '|ha#' + i + '|'; T.declare(a, 'Bool'); T.assert(T.parse('(=> ' + a + ' ' + c + ')')); as.push(T.parse(a)); } return b; });
     return { T, as, bs }; };
@@ -12937,8 +13394,9 @@ return class IC3lemma extends IC3ia {
       const map = new Map([[x, S.terms[x].sort === 'Bool' ? S.mk(val ? 'true' : 'false', [], 'Bool') : this.numTerm(val, S.sortOf(x))]]);
       work = work.map((a) => S.subst(a, map)); this.projected.pinned++;
     }
-    // atoms that became constant
-    for (const a0 of work) { const fv = S.freeVars(a0); if (!fv.size) continue; if ([...fv].some(isIn)) continue; const a = this.norm(a0); if (a !== null && !keep.includes(a)) keep.push(a); }
+    // Index wide projections without changing the order of proposals.
+    const unique = work.length >= 32 ? new Set() : null;
+    for (const a0 of work) { const fv = S.freeVars(a0); if (!fv.size) continue; if ([...fv].some(isIn)) continue; const a = this.norm(a0); if (a !== null && !(unique ? unique.has(a) : keep.includes(a))) { unique?.add(a); keep.push(a); } }
     return keep;
   }
   // d | (sum k y + c) as the atom (= (mod e d) 0) with the coefficients taken mod d, divided by their gcd with d, and the first
@@ -13001,7 +13459,8 @@ return class IC3lemma extends IC3ia {
   // x from a pair a <= b, b <= a in work (an equality split above) when x has a coefficient that keeps the sort: the term for x
   solveFor(x, work) {
     const S = this.S;
-    for (const a of work) { const A = S.terms[a]; if (A.op !== '<=') continue; const back = S.mk('<=', [A.args[1], A.args[0]], 'Bool'); if (!work.includes(back)) continue;
+    const index = work.length >= 32 ? new Set(work) : null;
+    for (const a of work) { const A = S.terms[a]; if (A.op !== '<=') continue; const back = S.mk('<=', [A.args[1], A.args[0]], 'Bool'); if (!(index ? index.has(back) : work.includes(back))) continue;
       let l; try { l = S.addLin(S.lin(A.args[0]), S.scale(S.lin(A.args[1]), R.MINUS_ONE)); } catch { continue; }
       const ax = l.m.get(x); if (!ax || [...l.m.keys()].some((y) => S.terms[y].op !== 'var' || String(S.terms[y].extra).startsWith('#'))) continue;
       if (S.sortOf(x) === 'Int' && !(R.eq(ax, R.ONE) || R.eq(ax, R.MINUS_ONE))) continue;
@@ -13048,7 +13507,7 @@ return class IC3lemma extends IC3ia {
       if (!t.length || this.ask([this.aInit, ...t]) === 'sat') return null;
       const cp = t.map((l) => this.prime(l)), [aT, keep] = this.stepFor(t);
       const r = i - 1 === 0 ? this.ask([this.aInit, aT, ...cp]) : this.askNotAll([aT, ...this.frame(i - 1), ...cp], t);
-      if (r === 'unsat') { const core = this.coreIds(); const u = t.filter((l) => core.has(this.prime(l)) || this.isKeep(l, keep)); return u.length && u.length < t.length && this.ask([this.aInit, ...u]) === 'unsat' ? u : t; }
+      if (r === 'unsat') { const core = this.coreIds(); const u = t.filter((l, j) => core.has(cp[j]) || this.isKeep(l, keep)); return u.length && u.length < t.length && this.ask([this.aInit, ...u]) === 'unsat' ? u : t; }
       if (!this.cti.down || round >= 3 || i - 1 === 0) return null;
       const m = this.S.model(), u = t.filter((l) => this.S.evalTerm(l, m) === true);
       if (u.length === t.length || !u.length) return null;
@@ -13524,7 +13983,7 @@ module.exports = {
   ...require('./parallel-proof.cjs'),
   proveParallelCounters: require('./parallel-counters.cjs').createCounters(encoderMod.encoder, ic3Mod.ic3prove),
   proveParallelIC3,
-  proveParallelAuto: require('./parallel-search.cjs').portfolio(proveParallelIC3),
+  proveParallelAuto: require('./parallel-policy.cjs')(proveParallelIC3),
   snapshotKey: require('./parallel-guarded.cjs').snapshotKey, proveGuarded: require('./parallel-guarded.cjs').createGuarded(proveParallelIC3),
   proveCore: orchMod.proveCore,
   proveOwn: orchMod.proveOwn,
@@ -14451,9 +14910,8 @@ module.exports = { nodeSplit, rewrite, nodesByLeaf, headroomNeeded, dropHeadroom
 },
 "@stateprove/core/src/model-lemmas.cjs": function(module, exports, require) {
 'use strict';
-
-const KINDS = new Set(['A1', 'B1', 'B2', 'C1', 'E1', 'C3', 'A4', 'B3', 'B4', 'B5', 'C4', 'D2', 'D3', 'E2', 'F1', 'F2', 'A5', 'A6', 'A7', 'O1', 'O2']); // A5 A6 A7: (247 models: the same answers; with the implied lemmas left out +0.6 %, A5..A7 alone +1.3 %)
-const OPTIONAL = new Set(['C2', 'A2', 'A3', 'O3']); // O1 O2 by default (268 models: the same answers, -1.6 %), O3 with --search octagon
+const KINDS = new Set(['A1', 'B1', 'B2', 'C1', 'E1', 'C3', 'A4', 'B3', 'B4', 'B5', 'C4', 'D2', 'D3', 'D4', 'E2', 'F1', 'F2', 'A5', 'A6', 'A7', 'O1', 'O2', 'O4']);
+const OPTIONAL = new Set(['C2', 'A2', 'A3', 'O3']);
 const CAP = 200;
 const IDLE = 0, AUTO = 1, AUTO_ADV = 3;
 
@@ -14469,6 +14927,40 @@ const num = (n) => (n < 0n ? '(- ' + (-n) + ')' : String(n));
 function walk(n, f) { if (!n || typeof n !== 'object') return; if (Array.isArray(n)) { n.forEach((x) => walk(x, f)); return; } f(n); for (const v of Object.values(n)) walk(v, f); }
 const within = (leaf, state) => leaf === state || String(leaf).startsWith(state + '.');
 
+
+// Propose a constant x-y per leaf when each path gives the same offset.
+// These are candidates only: guards are ignored and Houdini checks the full IR.
+function differenceOffsets(M, leaves, x, y, initial) {
+  if (leaves.length < 2 || leaves.length > 32 || M.transitions.length > 128 ||
+      M.states.some(st => !st.leaf || st.entry || st.exit) || !leaves.includes(M.initial)) return;
+  const edges = new Map(leaves.map(l => [l, []]));
+  let work = 0;
+  for (const t of M.transitions) {
+    const to = t.kind === 'internal' ? t.source : t.target;
+    if (t.sourceKind !== 'state' || !edges.has(t.source) || !edges.has(to)) return;
+    let delta = 0n;
+    for (const a of t.action?.statements || []) {
+      if (++work > 256 || a.kind !== 'AssignmentStatement') return;
+      if (a.target !== x && a.target !== y) continue;
+      const e = a.expression;
+      if (name1(e?.left) !== a.target || !['+', '-'].includes(e.operator)) return;
+      const k = intOf(M, e.right);
+      if (k == null) return;
+      const change = e.operator === '+' ? k : -k;
+      delta += a.target === x ? change : -change;
+    }
+    edges.get(t.source).push({to, delta});
+  }
+  const offsets = new Map([[M.initial, initial]]);
+  for (const [leaf, value] of offsets) {
+    for (const {to, delta} of edges.get(leaf)) {
+      const next = value + delta;
+      if (offsets.has(to) && offsets.get(to) !== next) return;
+      offsets.set(to, next);
+    }
+  }
+  if (new Set(offsets.values()).size > 1) return offsets;
+}
 
 function candidates(M, E, s, opts = {}) {
   const SLT = (t) => (E && E.slotOf ? E.slotOf(t) : t); // (T7): the place (slot) of a timer
@@ -14544,6 +15036,26 @@ function candidates(M, E, s, opts = {}) {
   for (const t of E.timerNames || E.timers || []) { const nm = typeof t === 'string' ? t : t.name; if (nm && nm.includes('.')) timerStates.add(nm.slice(0, nm.lastIndexOf('.'))); }
   const isAuto = (t) => t.triggerKind === 'auto' || t.trigger === 'auto';
   const autoFrom = (leaf) => (M.transitions || []).filter((t) => isAuto(t) && within(leaf, t.source));
+  // A unit countdown trades one counter value for one microstep. These
+  // are candidates only: IC3 checks their initiation and preservation.
+  for (const t of M.transitions.filter(isAuto)) {
+    if (t.kind !== 'internal' && t.source !== t.target) continue;
+    for (const a of t.action?.statements || []) {
+      const e = a.expression;
+      if (e?.operator !== '-' || name1(e.left) !== a.target ||
+          intOf(M,e.right) !== 1n || !s[a.target]) continue;
+      const x = s[a.target], max = M.limits.microsteps;
+      if (!Number.isSafeInteger(max) || !s.micro) continue;
+      add('A4', '(>= ' + x + ' 0)', a.target);
+      for (const [i,leaf] of leaves.entries()) {
+        const at = '(= ' + s.leaf + ' ' + i + ')';
+        if (within(leaf,t.source)) {
+          add('A4', '(=> ' + at + ' (<= (+ ' + x + ' ' + s.micro + ') ' + (max - 1) + '))', a.target);
+          add('A4', '(=> ' + at + ' (= ' + s.phase + ' ' + AUTO + '))', leaf);
+        } else add('A4', '(=> ' + at + ' (= ' + x + ' 0))', leaf);
+      }
+    }
+  }
   const memo = new Map(), busy = new Set();
   const depth = (leaf) => { if (memo.has(leaf)) return memo.get(leaf); if (busy.has(leaf)) return Infinity; busy.add(leaf); let d = 0;
     for (const t of autoFrom(leaf)) { const to = t.kind === 'internal' || !t.target ? [leaf] : leaves.filter((n) => within(n, t.target)); for (const n of to) { const x = n === leaf && t.kind === 'internal' ? Infinity : depth(n); d = Math.max(d, x === Infinity ? Infinity : 1 + x); } }
@@ -14592,11 +15104,29 @@ function candidates(M, E, s, opts = {}) {
     for (const c of vals) { for (const [f, op] of [['(- ' + s[x] + ' ' + s[y] + ')', '<='], ['(- ' + s[x] + ' ' + s[y] + ')', '>='], ['(+ ' + s[x] + ' ' + s[y] + ')', '<='], ['(+ ' + s[x] + ' ' + s[y] + ')', '>=']]) add('D2', '(' + op + ' ' + f + ' ' + num(c) + ')', k); } }
   walk(nodes, (n) => { if (n.kind !== 'BinaryExpression' || n.operator !== '*') return; const a = name1(n.left), b = name1(n.right); if (!a || !b) return;
     for (const x of [a, b]) { if (!s[x] || !['int', 'duration'].includes(types.get(x))) continue; add('D3', '(>= ' + s[x] + ' 0)', x); add('D3', '(<= ' + s[x] + ' 0)', x); } });
+  // D4: stage-dependent differences not retained by widening.
+  if (ints.length === 2 && pairs2.has([...ints].sort().join(' '))) {
+    const [x, y] = ints, a = init(x), b = init(y);
+    const offsets = a != null && b != null && differenceOffsets(M, leaves, x, y, a - b);
+    if (offsets) for (const [i, leaf] of leaves.entries()) {
+      if (offsets.has(leaf)) add('D4', '(=> (= ' + s.leaf + ' ' + i + ') (= (- ' + s[x] + ' ' + s[y] + ') ' + num(offsets.get(leaf)) + '))', leaf);
+    }
+  }
   // E2
+  // Resolve only literal and constant durations. A restart or conditional
+  // entry can invalidate the order, so Houdini must check every candidate.
+  const durationOf = e => {
+    if (e?.kind !== 'Literal') {
+      const name = name1(e);
+      if (!name || !M.values.some(v => v.name === name && v.storage === 'const' && v.type === 'duration')) return null;
+    }
+    const text = constText(e);
+    return text != null && /^\d+$/.test(text) ? BigInt(text) : null;
+  };
   const tinfo = [];
-  for (const st of M.states) { const started = []; walk(st.entry, (n) => { if (n.kind === 'TimerStartStatement') { const t = SLT((n.timer || []).join('.')), name = (n.timer || []).join('.'); const d = n.duration && n.duration.kind === 'Literal' ? constText(n.duration) : null; started.push({ t, d, name }); } });
+  for (const st of M.states) { const started = []; walk(st.entry, (n) => { if (n.kind === 'TimerStartStatement') { const t = SLT((n.timer || []).join('.')), name = (n.timer || []).join('.'); const d = durationOf(n.duration); started.push({ t, d, name }); } });
     for (let i = 0; i < started.length; i++) for (let j = 0; j < started.length; j++) { const a = started[i], b = started[j]; if (i === j || a.t === b.t || a.d == null || b.d == null || !s['run~' + a.t] || !s['run~' + b.t]) continue;
-      if (BigInt(a.d) <= BigInt(b.d)) add('E2', '(=> (and ' + s['run~' + a.t] + ' ' + s['run~' + b.t] + ') (<= ' + s['dl~' + a.t] + ' ' + s['dl~' + b.t] + '))', st.name); }
+      if (a.d <= b.d) add('E2', '(=> (and ' + s['run~' + a.t] + ' ' + s['run~' + b.t] + ') (<= ' + s['dl~' + a.t] + ' ' + s['dl~' + b.t] + '))', st.name); }
     for (const x of started) tinfo.push({ t: x.t, owner: x.name.slice(0, x.name.lastIndexOf('.')) }); }
 
   if (typeof process !== 'undefined' && process.env && process.env.SML_TIMER_E2APART === '1')
@@ -14620,7 +15150,7 @@ function candidates(M, E, s, opts = {}) {
   // (O1) and of one leaf when no operation is under way (O2, as A1: within an operation the leaf and the values change step by step)
   // SML_OCTAGON=0: none of them (as before )
   let octagon = null;
-  if ((typeof process === 'undefined' || !process.env || process.env.SML_OCTAGON !== '0') && ['O1', 'O2', 'O3'].some((k) => KINDS.has(k) || more.has(k))) { try { const r = require('./octagon.cjs').candidates(M, E, s, { idle: s.phase != null ? '(= ' + s.phase + ' ' + IDLE + ')' : null, one: KINDS.has('O3') || more.has('O3') }); octagon = r.stats; for (const c of r.candidates) add(c.kind, c.text, c.from); } catch (e) { octagon = { error: String(e.message || e).slice(0, 120) }; } }
+  if ((typeof process === 'undefined' || !process.env || process.env.SML_OCTAGON !== '0') && ['O1', 'O2', 'O3'].some((k) => KINDS.has(k) || more.has(k))) { try { const r = require('./octagon.cjs').candidates(M, E, s, { idle: s.phase != null ? '(= ' + s.phase + ' ' + IDLE + ')' : null, one: KINDS.has('O3') || more.has('O3'), stepped: true }); octagon = r.stats; for (const c of r.candidates) add(c.kind, c.text, c.from); } catch (e) { octagon = { error: String(e.message || e).slice(0, 120) }; } }
   const dropped = {}; for (const [k, v] of count) if (k.endsWith('!')) dropped[k.slice(0, -1)] = v;
   return { candidates: out, dropped, octagon };
 }
@@ -14629,11 +15159,11 @@ module.exports = { candidates, KINDS, OPTIONAL, CAP };
 },
 "@stateprove/core/src/octagon.cjs": function(module, exports, require) {
 'use strict';
-
 const INF = Infinity;
 
 const name1 = (e) => (e && e.kind === 'NameExpression' && e.parts.length === 1 ? e.parts[0] : null);
 const within = (leaf, state) => leaf === state || String(leaf).startsWith(state + '.');
+const uses = (e, x) => { if (!e || typeof e !== 'object') return false; if (Array.isArray(e)) return e.some((y) => uses(y, x)); if (name1(e) === x) return true; return Object.keys(e).some((k) => k !== 'loc' && uses(e[k], x)); };
 
 // an octagon over n integers: m[i][j] bounds v_j - v_i, with v_{2k} = x_k and v_{2k+1} = -x_k (Mine's DBM)
 class Oct {
@@ -14657,7 +15187,7 @@ class Oct {
   forget(k) { if (this.bottom) return; const N = 2 * this.n; for (const v of [2 * k, 2 * k + 1]) for (let j = 0; j < N; j++) { if (j !== v) { this.m[v][j] = INF; this.m[j][v] = INF; } } }
   // the interval of x_k (after close)
   hi(k) { const c = this.m[2 * k + 1][2 * k]; return c === INF ? INF : c / 2; }
-  lo(k) { const c = this.m[2 * k][2 * k + 1]; return c === INF ? -INF : -c / 2; }
+  lo(k) { const c = this.m[2 * k][2 * k + 1]; return c === INF ? -INF : c === 0 ? 0 : -c / 2; }
 }
 
 // a linear form over the integers of the octagon: { c, t: Map(k -> coefficient) } or null (not linear, or a value not known)
@@ -14672,6 +15202,52 @@ function linOf(e, ix, consts) {
 }
 const scale = (a, k) => ({ c: a.c * k, t: new Map([...a.t].map(([v, x]) => [v, x * k]).filter(([, x]) => x !== 0)) });
 const addL = (a, b) => { const t = new Map(a.t); for (const [v, x] of b.t) { const y = (t.get(v) || 0) + x; if (y) t.set(v, y); else t.delete(v); } return { c: a.c + b.c, t }; };
+
+// the value of a constant expression of integers (literals, int consts, + - *), else null
+function constOf(e, consts) {
+  if (!e) return null;
+  if (e.kind === 'Literal') return e.literalType === 'int' && /^-?\d+$/.test(String(e.value)) ? Number(e.value) : null;
+  if (e.kind === 'NameExpression') { const x = name1(e); return x && consts.has(x) ? consts.get(x) : null; }
+  if (e.kind === 'UnaryExpression' && (e.operator === '-' || e.operator === '+')) { const a = constOf(e.operand || e.argument || e.expression, consts); return a == null ? null : e.operator === '+' ? a : -a; }
+  if (e.kind === 'BinaryExpression' && ['+', '-', '*'].includes(e.operator)) { const a = constOf(e.left, consts), b = constOf(e.right, consts); if (a == null || b == null) return null; return e.operator === '+' ? a + b : e.operator === '-' ? a - b : a * b; }
+  return null;
+}
+// the ranges { name -> [lo, hi] } of the names that the AND of the guard compares with a constant (only the names given: the integer
+// arguments of the event and the integer inputs), and empty when one range is empty
+function ranges(g, names, consts) {
+  const out = new Map(); let empty = false;
+  const put = (x, op, c) => { const r = out.get(x) || [-INF, INF];
+    if (op === '<=') r[1] = Math.min(r[1], c); else if (op === '<') r[1] = Math.min(r[1], c - 1); else if (op === '>=') r[0] = Math.max(r[0], c); else if (op === '>') r[0] = Math.max(r[0], c + 1); else { r[0] = Math.max(r[0], c); r[1] = Math.min(r[1], c); }
+    out.set(x, r); if (r[0] > r[1]) empty = true; };
+  const walk = (e) => {
+    if (!e || e.kind !== 'BinaryExpression') return;
+    if (e.operator === 'AND') { walk(e.left); walk(e.right); return; }
+    if (!['<', '<=', '>', '>=', '=='].includes(e.operator)) return;
+    const a = name1(e.left), b = name1(e.right);
+    if (a && names.has(a)) { const c = constOf(e.right, consts); if (c != null) put(a, e.operator, c); return; }
+    if (b && names.has(b)) { const c = constOf(e.left, consts); if (c != null) put(b, { '<': '>', '<=': '>=', '>': '<', '>=': '<=', '==': '==' }[e.operator], c); }
+  };
+  walk(g); return { ranges: out, empty };
+}
+const sum = (a, b) => (a === INF && b === -INF) || (a === -INF && b === INF) ? NaN : a + b;
+// the interval of an expression of integers: the octagon's integers, the constants, the ranges; any other value is any value
+function interval(e, o, ix, consts, rg) {
+  const ANY = [-INF, INF]; if (!e) return ANY;
+  if (e.kind === 'Literal') { const c = constOf(e, consts); return c == null ? ANY : [c, c]; }
+  if (e.kind === 'NameExpression') { const x = name1(e); if (!x) return ANY; if (ix.has(x)) { const k = ix.get(x); return [o.lo(k), o.hi(k)]; } if (consts.has(x)) return [consts.get(x), consts.get(x)]; if (rg && rg.has(x)) return rg.get(x).slice(); return ANY; }
+  if (e.kind === 'UnaryExpression' && (e.operator === '-' || e.operator === '+')) { const [l, h] = interval(e.operand || e.argument || e.expression, o, ix, consts, rg); return e.operator === '+' ? [l, h] : [-h, -l]; }
+  if (e.kind === 'BinaryExpression' && (e.operator === '+' || e.operator === '-')) {
+    const [a0, a1] = interval(e.left, o, ix, consts, rg), [b0, b1] = e.operator === '+' ? interval(e.right, o, ix, consts, rg) : interval(e.right, o, ix, consts, rg).map((x) => -x).reverse();
+    const l = sum(a0, b0), h = sum(a1, b1); return [Number.isNaN(l) ? -INF : l, Number.isNaN(h) ? INF : h];
+  }
+  if (e.kind === 'BinaryExpression' && e.operator === '*') {
+    const a = interval(e.left, o, ix, consts, rg), b = interval(e.right, o, ix, consts, rg);
+    if ((a[0] === 0 && a[1] === 0) || (b[0] === 0 && b[1] === 0)) return [0, 0];
+    if (![...a, ...b].every(Number.isFinite)) return ANY;
+    const ps = [a[0] * b[0], a[0] * b[1], a[1] * b[0], a[1] * b[1]]; return [Math.min(...ps), Math.max(...ps)];
+  }
+  return ANY;
+}
 
 // l <= 0 into the octagon, when l has at most two integers with coefficients +-1 (else nothing: a looser octagon)
 function meetLe(o, l) {
@@ -14693,77 +15269,106 @@ function guard(o, g, ix, consts) {
   else { meetLe(o, d); meetLe(o, scale(d, -1)); }
   o.close();
 }
+// x := x + d with d in [dl, dh]: every bound of x moves (x - y <= c by dh, y - x <= c by -dl ...); an infinite end drops those bounds
+function shift(o, k, dl, dh) {
+  const p = 2 * k, q = 2 * k + 1, N = 2 * o.n, up = (v, d) => (v === INF || !Number.isFinite(d) ? INF : v + d);
+  for (let j = 0; j < N; j++) { if (j !== p && j !== q) { o.m[j][p] = up(o.m[j][p], dh); o.m[p][j] = up(o.m[p][j], -dl); o.m[j][q] = up(o.m[j][q], -dl); o.m[q][j] = up(o.m[q][j], dh); } }
+  o.m[q][p] = up(o.m[q][p], 2 * dh); o.m[p][q] = up(o.m[p][q], -2 * dl);
+}
 // x := e
-function assign(o, k, e, ix, consts) {
+function assign(o, k, x, e, ix, consts, rg) {
   if (o.bottom) return; const l = linOf(e, ix, consts);
-  if (l && l.t.size === 1 && l.t.get(k) === 1) { // x := x + c: shift every bound of x
-    const c = l.c, p = 2 * k, q = 2 * k + 1, N = 2 * o.n;
-    for (let j = 0; j < N; j++) { if (j !== p && j !== q) { if (o.m[j][p] !== INF) o.m[j][p] += c; if (o.m[p][j] !== INF) o.m[p][j] -= c; if (o.m[j][q] !== INF) o.m[j][q] -= c; if (o.m[q][j] !== INF) o.m[q][j] += c; } }
-    if (o.m[q][p] !== INF) o.m[q][p] += 2 * c; if (o.m[p][q] !== INF) o.m[p][q] -= 2 * c; return;
+  if (l && l.t.size === 1 && l.t.get(k) === 1) { shift(o, k, l.c, l.c); return; } // x := x + c
+  if (e && e.kind === 'BinaryExpression' && (e.operator === '+' || e.operator === '-')) {
+    const d = name1(e.left) === x && !uses(e.right, x) ? e.right : e.operator === '+' && name1(e.right) === x && !uses(e.left, x) ? e.left : null;
+    if (d) { const [l0, h0] = interval(d, o, ix, consts, rg), [dl, dh] = e.operator === '-' ? [-h0, -l0] : [l0, h0]; if (Number.isFinite(dl) || Number.isFinite(dh)) { shift(o, k, dl, dh); o.close(); return; } }
   }
   // the interval of e (before x is forgotten), then the exact relation when e is +-y + c
-  let lo = l ? l.c : -INF, hi = l ? l.c : INF;
-  if (l) for (const [v, a] of l.t) { const vl = o.lo(v), vh = o.hi(v); if (a > 0) { lo += a * vl; hi += a * vh; } else { lo += a * vh; hi += a * vl; } }
+  const [lo, hi] = interval(e, o, ix, consts, rg);
   o.forget(k);
   if (l && l.t.size === 1 && !l.t.has(k)) { const [[v, a]] = [...l.t]; if (a === 1 || a === -1) { const x = { c: -l.c, t: new Map([[k, 1], [v, -a]]) }; meetLe(o, x); meetLe(o, scale(x, -1)); } }
   if (Number.isFinite(lo)) meetLe(o, { c: lo, t: new Map([[k, -1]]) });
   if (Number.isFinite(hi)) meetLe(o, { c: -hi, t: new Map([[k, 1]]) });
   o.close();
 }
-function run(o, body, ix, consts) {
+function run(o, body, ix, consts, rg) {
   if (!body) return; const list = body.kind === 'Block' ? body.statements || [] : [body];
-  for (const st of list) { if (st.kind === 'AssignmentStatement' && ix.has(st.target)) assign(o, ix.get(st.target), st.expression, ix, consts); }
+  for (const st of list) { if (st.kind === 'AssignmentStatement' && ix.has(st.target)) assign(o, ix.get(st.target), st.target, st.expression, ix, consts, rg); }
+}
+// the heads of the loops of a graph (Map node -> [node]): the targets of the edges back to a node on the path of a depth-first walk from
+// first, then from the nodes it did not reach (every loop has one, so widening there alone ends the iteration); order: the reverse
+// postorder of the walk (every edge that is not back goes forward in it, so one round carries a value along a line of states)
+function heads(nodes, edges, first) {
+  const out = new Set(), state = new Map(), post = [];
+  const walk = (s0) => { const stack = [[s0, 0]]; state.set(s0, 1);
+    while (stack.length) { const top = stack[stack.length - 1], next = (edges.get(top[0]) || [])[top[1]++];
+      if (next === undefined) { state.set(top[0], 2); post.push(top[0]); stack.pop(); continue; }
+      const st = state.get(next); if (st === 1) out.add(next); else if (!st) { state.set(next, 1); stack.push([next, 0]); } } };
+  if (nodes.includes(first)) walk(first); for (const x of nodes) if (!state.has(x)) walk(x);
+  return { heads: out, order: post.reverse() };
 }
 
-function analyse(M, { maxVars = 40, widenAfter = 3, narrow = 2, deadline = Date.now() + 2000 } = {}) {
+function analyse(M, { maxVars = 40, widenAfter = 3, narrow = 100, deadline = Date.now() + 2000 } = {}) {
   const t0 = Date.now();
   const consts = new Map(M.values.filter((v) => v.storage === 'const' && v.type === 'int' && /^-?\d+$/.test(String(v.initial && v.initial.value))).map((v) => [v.name, Number(v.initial.value)]));
   let vars = M.values.filter((v) => v.storage === 'var' && v.type === 'int').map((v) => v.name);
   if (vars.length > maxVars) vars = vars.slice(0, maxVars); // the first ones; the rest are any value
   const ix = new Map(vars.map((x, i) => [x, i])), n = vars.length;
+  const inputs = M.values.filter((v) => v.storage === 'input' && v.type === 'int').map((v) => v.name);
+  const namesOf = (t) => { const ev = t.triggerKind === 'event' ? (M.events || []).find((x) => x.name === t.trigger) : null; return new Set([...inputs, ...(ev ? (ev.parameters || []).filter((q) => q.type === 'int').map((q) => q.name) : [])].filter((x) => !ix.has(x) && !consts.has(x))); };
+  const rangeOf = new Map((M.transitions || []).map((t) => [t, ranges(t.guard, namesOf(t), consts)]));
   const states = new Map(M.states.map((x) => [x.name, x])), leaves = M.states.filter((x) => x.leaf).map((x) => x.name);
   const chain = (st) => { const p = []; for (let x = states.get(st); x; x = x.parent ? states.get(x.parent) : null) p.unshift(x.name); return p; };
   const down = (st) => { let x = st; const p = []; while (states.get(x) && !states.get(x).leaf && states.get(x).initialChild) { x = states.get(x).initialChild; p.push(x); } return { leaf: x, entered: p }; };
   // the start: the initial values, the entries from the top to the first leaf
   const init = new Oct(n); for (const v of M.values) if (ix.has(v.name) && /^-?\d+$/.test(String(v.initial && v.initial.value))) { const c = Number(v.initial.value), k = ix.get(v.name); meetLe(init, { c: -c, t: new Map([[k, 1]]) }); meetLe(init, { c, t: new Map([[k, -1]]) }); }
   init.close();
-  const first = down(M.initial); for (const st of [...chain(M.initial), ...first.entered]) run(init, (states.get(st) || {}).entry, ix, consts);
+  const first = down(M.initial); for (const st of [...chain(M.initial), ...first.entered]) run(init, (states.get(st) || {}).entry, ix, consts, null);
   const A = new Map(leaves.map((l) => [l, Oct.bot(n)])), seen = new Map(leaves.map((l) => [l, 0]));
   A.set(first.leaf, init.copy());
+  const fires = (t, L) => t.sourceKind === 'global' || (t.sourceKind === 'descendants' ? L.startsWith(String(t.source).replace(/\.\*$/, '') + '.') : within(L, t.source));
   // the posts of one leaf: every transition that fires there
   const posts = (L, o) => {
     const out = [];
     for (const t of M.transitions || []) {
-      const fires = t.sourceKind === 'global' || (t.sourceKind === 'descendants' ? L.startsWith(String(t.source).replace(/\.\*$/, '') + '.') : within(L, t.source)); if (!fires) continue;
-      const p = o.copy(); guard(p, t.guard, ix, consts); if (p.bottom) continue;
-      if (t.kind === 'internal' || !t.target) { run(p, t.action, ix, consts); if (!p.bottom) out.push([L, p]); continue; }
+      if (!fires(t, L)) continue; const rr = rangeOf.get(t); if (rr.empty) continue; const rg = rr.ranges;
+      const p = o.copy().close(); guard(p, t.guard, ix, consts); if (p.bottom) continue; // closed: a head keeps its widened octagon not closed
+      if (t.kind === 'internal' || !t.target) { run(p, t.action, ix, consts, rg); if (!p.bottom) out.push([L, p]); continue; }
       // as V53 (v53-engine.js executeTransition): the exits start at the leaf; the common part is of the source state (of the leaf for
       // X.* and *); a target within the source leaves and enters the source again
       const cl = chain(L), ct = chain(t.target), cs = t.sourceKind === 'state' ? chain(t.source) : cl; let lca = 0; while (lca < cs.length && lca < ct.length && cs[lca] === ct[lca]) lca++;
       if (lca === cs.length) lca--;
-      for (const st of cl.slice(Math.max(0, lca)).reverse()) run(p, (states.get(st) || {}).exit, ix, consts);
-      run(p, t.action, ix, consts);
-      const d = down(t.target); for (const st of [...ct.slice(Math.max(0, lca)), ...d.entered]) run(p, (states.get(st) || {}).entry, ix, consts);
+      for (const st of cl.slice(Math.max(0, lca)).reverse()) run(p, (states.get(st) || {}).exit, ix, consts, rg);
+      run(p, t.action, ix, consts, rg);
+      const d = down(t.target); for (const st of [...ct.slice(Math.max(0, lca)), ...d.entered]) run(p, (states.get(st) || {}).entry, ix, consts, rg);
       if (!p.bottom && A.has(d.leaf)) out.push([d.leaf, p]);
     }
     return out;
   };
+  const edges = new Map(leaves.map((L) => [L, [...new Set((M.transitions || []).filter((t) => fires(t, L)).map((t) => (t.kind === 'internal' || !t.target ? L : down(t.target).leaf)).filter((T) => A.has(T)))]]));
+  const { heads: H, order } = heads(leaves, edges, first.leaf);
+  // a head counts the rounds it grew in (not the posts into it: a leaf many states enter grew many times in one round)
   let rounds = 0, timedOut = false;
   for (let changed = true; changed;) {
-    changed = false; rounds++;
-    if (Date.now() > deadline || rounds > 200) { timedOut = true; break; }
-    for (const L of leaves) { const o = A.get(L); if (o.bottom) continue;
-      for (const [T, p] of posts(L, o)) { const cur = A.get(T); if (p.leq(cur)) continue; const s = (seen.get(T) || 0) + 1; seen.set(T, s);
-        A.set(T, (s > widenAfter ? cur.widen(cur.join(p)) : cur.join(p)).close()); changed = true; } }
+    changed = false; rounds++; const grew = new Set();
+    if (Date.now() > deadline || rounds > 1000) { timedOut = true; break; }
+    for (const L of order) { const o = A.get(L); if (o.bottom) continue;
+      for (const [T, p] of posts(L, o)) { const cur = A.get(T); if (p.leq(cur)) continue; let w = false; if (H.has(T)) { if (!grew.has(T)) { grew.add(T); seen.set(T, (seen.get(T) || 0) + 1); } w = seen.get(T) > widenAfter; }
+        // the result of a widening is not closed (Mine 2006: closing it again may bring back a bound it dropped, and the iteration
+        // need not end: coi45m/Keep, where only the head of the loop widens)
+        A.set(T, w ? cur.widen(cur.join(p)) : cur.join(p).close()); changed = true; } }
   }
-  if (timedOut) return { leaves: new Map(), vars, rounds, ms: Date.now() - t0, timedOut };
-  // narrowing: each leaf the join of the start and every post of the solution (an invariant that is a post-fixpoint stays one)
-  for (let r = 0; r < narrow; r++) {
+  if (timedOut) return { leaves: new Map(), vars, rounds, ms: Date.now() - t0, timedOut, heads: H.size };
+  // narrowing: each leaf the join of the start and every post of the solution (an invariant that is a post-fixpoint stays one), until
+  // no leaf gets tighter or the deadline
+  let narrowed = 0;
+  for (let r = 0; r < narrow && Date.now() <= deadline; r++) {
     const B = new Map(leaves.map((l) => [l, Oct.bot(n)])); B.set(first.leaf, init.copy());
     for (const L of leaves) { const o = A.get(L); if (o.bottom) continue; for (const [T, p] of posts(L, o)) B.set(T, B.get(T).join(p).close()); }
-    for (const L of leaves) { const b = B.get(L), a = A.get(L); if (b.leq(a)) A.set(L, b); }
+    let tighter = false; for (const L of leaves) { const b = B.get(L), a = A.get(L); if (b.leq(a) && !a.leq(b)) { A.set(L, b); tighter = true; } }
+    narrowed++; if (!tighter) break;
   }
-  return { leaves: A, vars, rounds, ms: Date.now() - t0 };
+  return { leaves: A, vars, rounds, ms: Date.now() - t0, heads: H.size, narrowed };
 }
 
 // the finite bounds of a closed octagon as [text of the term, c] (term <= c), unary and binary
@@ -14782,15 +15387,21 @@ function bounds(o, vars, sv) {
   return out.map(([t, c, op]) => ({ text: '(' + op + ' ' + t + ' ' + num(c) + ')', key: t + op, c, binary: t.startsWith('(') }));
 }
 
-function candidates(M, E, s, { cap = 300, deadline = Date.now() + 2000, idle = null, one = true } = {}) {
+function candidates(M, E, s, { cap = 300, deadline = Date.now() + 2000, idle = null, one = true, stepped = false } = {}) {
   const r = analyse(M, { deadline }), out = [], seen = new Set(), sv = (x) => s[x];
   const vars = r.vars.filter((x) => s[x]); if (!r.leaves.size || vars.length !== r.vars.length) return { candidates: out, stats: { ms: r.ms, rounds: r.rounds, timedOut: !!r.timedOut, vars: r.vars.length, given: 0 } };
   let all = null; for (const o of r.leaves.values()) if (!o.bottom) all = all ? all.join(o) : o.copy();
   const g = all ? bounds(all.close(), r.vars, sv) : [], gk = new Map(g.map((b) => [b.key, b.c]));
   for (const b of g) { if (out.length >= cap) break; if (!seen.has(b.text)) { seen.add(b.text); out.push({ text: b.text, kind: 'O1', from: 'every leaf' }); } }
+  // O4: the bounds of one integer finite in the join and of two values or more among the leaves (a stepped integer); given
+  // before O2 and O3, so the cap does not leave them out
+  const per = new Map(); if (stepped) for (const L of E.leaves) { const o = r.leaves.get(L); if (!o || o.bottom) continue; for (const b of bounds(o, r.vars, sv)) if (!b.binary && gk.has(b.key)) { if (!per.has(b.key)) per.set(b.key, new Set()); per.get(b.key).add(b.c); } }
+  const steps = new Set([...per].filter(([, v]) => v.size > 1).map(([k]) => k));
+  if (steps.size) for (const [i, L] of E.leaves.entries()) { const o = r.leaves.get(L); if (!o || o.bottom) continue;
+    for (const b of bounds(o, r.vars, sv)) { if (out.length >= cap) break; if (b.binary || !steps.has(b.key) || gk.get(b.key) === b.c) continue; const t = '(=> (= ' + s.leaf + ' ' + i + ') ' + b.text + ')'; if (!seen.has(t)) { seen.add(t); out.push({ text: t, kind: 'O4', from: L }); } } }
   for (const [i, L] of E.leaves.entries()) { const o = r.leaves.get(L); if (!o || o.bottom) continue;
     for (const b of bounds(o, r.vars, sv)) { if (out.length >= cap) break; if (!b.binary && !one) continue; if (gk.has(b.key) && gk.get(b.key) === b.c) continue; const at = '(= ' + s.leaf + ' ' + i + ')', t = '(=> ' + (idle ? '(and ' + idle + ' ' + at + ')' : at) + ' ' + b.text + ')'; if (!seen.has(t)) { seen.add(t); out.push({ text: t, kind: b.binary ? 'O2' : 'O3', from: L }); } } }
-  return { candidates: out, stats: { ms: r.ms, rounds: r.rounds, vars: r.vars.length, given: out.length } };
+  return { candidates: out, stats: { ms: r.ms, rounds: r.rounds, vars: r.vars.length, given: out.length, heads: r.heads, narrowed: r.narrowed, stepped: steps.size } };
 }
 
 module.exports = { Oct, analyse, candidates, linOf };
@@ -14805,7 +15416,7 @@ const {
   sourceMatches, and, or, not, eq, int, real, unslot, slotOn, encoder,
 } = require('./smt-encoder.cjs');
 const {
-  horn, unroll, z3run, z3version, ownRun, witnessOf, incUnroll,
+  horn, unroll, unrollPrefix, z3run, z3version, ownRun, witnessOf, incUnroll,
   counterexample, shallow, loopOf, autoLoop, binary64Search,
 } = require('./bmc-and-runners.cjs');
 const { replay } = require('./replay.cjs');
@@ -14813,13 +15424,14 @@ const {
   evaluationBound, bigW, partsAtEveryBoundary, guardBoundsOf, staticExprsInSafe,
 } = require('./bounds-analysis.cjs');
 
-function proveSlot(Em, M, opts, out, hardEnd) {
+function proveSlot(Em, M, opts, out, hardEnd, auto = false) {
   const { ic3prove } = require('./ic3ia.cjs');
-  let Es = null; if (slotOn() && Em.timers.length > 1 && !Em.bigStep && !(Em.accel && Em.accel.loops.length)) { try { Es = encoder(M, { math: true, slot: true }); } catch (e) { if (!(e instanceof Unsupported)) throw e; Es = null; } if (Es && !Es.slotMembers) Es = null; }
+  let Es = null; if ((auto || slotOn()) && Em.timers.length > 1 && !Em.bigStep && !(Em.accel && Em.accel.loops.length)) { try { Es = encoder(M, { math: true, slot: true }); } catch (e) { if (!(e instanceof Unsupported)) throw e; Es = null; } if (Es && !Es.slotMembers) Es = null; }
   if (!Es) return ic3prove(Em, M, opts);
-  const t1 = Date.now(), rs = ic3prove(Es, M, opts), info = { timers: Em.timers.length, slots: Es.timers.length, places: Object.fromEntries([...Es.slotMembers].filter(([, ms]) => ms.length > 1)), result: rs ? rs.result : 'UNKNOWN', ms: Date.now() - t1,
+  const t1 = Date.now(), rs = ic3prove(Es, M, auto ? { ...opts, deadline: t1 + Math.floor((opts.deadline - t1) * 0.7) } : opts), info = { timers: Em.timers.length, slots: Es.timers.length, places: Object.fromEntries([...Es.slotMembers].filter(([, ms]) => ms.length > 1)), result: rs ? rs.result : 'UNKNOWN', ms: Date.now() - t1,
     meaning: 'IC3ia on the encoding where timers that never run together share one place (run~ and dl~ of a slot); a PROVED there is moved back to the timers and proved again on the encoding of the timers (checked), a FAILS is replayed on V53; places: the timers of each slot ~sK (the names stuck may show)' };
   if (out) out.slot = info;
+  if (auto && !rs) return ic3prove(Em, M, opts);
   if (!rs || rs.result === 'FAILS') { if (rs) Object.defineProperty(rs, 'slotE', { value: Es, enumerable: false }); return rs; }
   if (rs.result === 'PROVED') {
     // the parts moved back, with what the slot stood for (a member runs only inside its owner; not running, its deadline is 0), checked
@@ -14848,6 +15460,20 @@ const capOf = (timeoutMs) => (ms) => (timeoutMs > 120000 ? Math.ceil(ms * timeou
 
 const envSet = (k) => (typeof globalThis !== 'undefined' && globalThis.process && globalThis.process.env ? globalThis.process.env[k] : undefined);
 const reserveShare = () => { const v = typeof process !== 'undefined' && process.env ? process.env.SML_OVERFLOW_RESERVE : undefined; const x = v === undefined || v === '' ? NaN : Number(v); return Number.isFinite(x) && x >= 0 && x <= 0.5 ? x : 0.2; };
+function coupledCounters(M) {
+  const vars = M.values.filter(v => v.storage === 'var');
+  if (vars.length !== 2 || vars.some(v => v.type !== 'int') || M.states.length > 3) return false;
+  const names = new Set(vars.map(v => v.name));
+  return M.transitions.some(t => t.action?.statements?.some(a => {
+    const e = a.expression;
+    // Only select the learner. Keep the original expression for proof and replay.
+    if (e?.operator !== '+') return false;
+    const left = e.left?.parts?.[0], right = e.right?.parts?.[0];
+    return left !== right && ((left === a.target && names.has(right)) ||
+      (right === a.target && names.has(left)));
+  }));
+}
+
 function proveOwn(M, engineFactory, Em, ev, { timeoutMs, depth, skipOverflow = false, stallProbe = true, onPhase1 = null, concreteLassoMs = 400, candidates = null, ablation = null }) {
   const cap = capOf(timeoutMs);
   // the answer is the state the model ProveRun reaches (design/sml/model/ProveRun.dpp, its machine core/prove-run-machine.cjs): PROVED
@@ -14899,8 +15525,26 @@ function proveOwn(M, engineFactory, Em, ev, { timeoutMs, depth, skipOverflow = f
           ...(ablation.widening === false ? { widen: false } : {}),
         },
       } : {};
+      // A counter updated from another growing counter often requires
+      // quadratic equalities. ICE proposes them; IC3 validates them.
+      if (!ablation && !require('./ic3ia.cjs').searchNow() && coupledCounters(M)) {
+        abOpts.cti = {iceEq:true};
+      }
       const CP = require('./compose.cjs'); let composed = [];
-      if (CP.on() && !Em.bigStep) { const cr = CP.run(M, Em, { encoder, ic3prove, deadline: mainEnd }); out.compose = cr.info; if (cr.result === 'PROVED') r = cr; else if (cr.kept) composed = cr.kept; }
+      const manualCompose = CP.on(), now = Date.now();
+      const plan = manualCompose || slotOn() || ablation || candidates || require('./ic3ia.cjs').searchNow() ||
+        envSet('SML_COMPOSE') != null || envSet('SML_SLOT') != null || envSet('SML_TIMER_PLAN') === '0'
+        ? null : require('./timer-plan.cjs').timerPlan(M, Em, mainEnd - now);
+      const autoSlice = plan === 'slice' && envSet('SML_COMPOSE_SLICE') !== '0';
+      if ((manualCompose || plan === 'compose' || autoSlice) && !Em.bigStep) {
+        const budget = mainEnd - now;
+        const deadline = manualCompose ? mainEnd : now + (autoSlice
+          ? Math.min(32000, Math.floor(budget / 2)) : Math.floor(budget * 0.7));
+        const cr = CP.run(M, Em, { encoder, ic3prove, deadline, autoSlice });
+        out.compose = cr.info;
+        if (cr.result === 'PROVED') r = cr;
+        else if (!autoSlice && cr.kept) composed = cr.kept;
+      }
       const COI = require('./coi.cjs'), C = r || !(COI.on() && !Em.bigStep) ? { dropped: [] } : COI.slice(M);
       if (r) { /* proved by compose */ }
       else if (C.dropped.length) {
@@ -14920,7 +15564,7 @@ function proveOwn(M, engineFactory, Em, ev, { timeoutMs, depth, skipOverflow = f
         const cand = (!ablation || ablation.accel !== false) && !Em.accel.loops.length && !composed.length && require('./accel.cjs').loops(M).loops.length > 0;
         const firstEnd = cand ? Math.min(mainEnd, t0 + Math.max(1500, Math.min(2500, Math.floor(timeoutMs * 0.25)))) : mainEnd;
         const allCands = [...composed, ...extraCands];
-        r = proveSlot(Em, M, { deadline: firstEnd, stall, ...abOpts, ...(allCands.length ? { candidates: allCands } : {}) }, out, t0 + timeoutMs);
+        r = proveSlot(Em, M, { deadline: firstEnd, stall, ...abOpts, ...(allCands.length ? { candidates: allCands } : {}) }, out, plan === 'slot' ? firstEnd : t0 + timeoutMs, plan === 'slot' && !cand);
         if (cand && r && r.result === 'UNKNOWN' && !r.stallHit && Date.now() < mainEnd - 1000) {
           const Ea = encoder(M, { math: true, accel: true }), t1 = Date.now();
           if (Ea.accel && Ea.accel.loops.length) {
@@ -15075,17 +15719,25 @@ function proveOwn(M, engineFactory, Em, ev, { timeoutMs, depth, skipOverflow = f
         const rest = [...quickOut, ...open], g = rest.length ? growth(Em, M, rest, Math.min(t0 + timeoutMs, Date.now() + cap(30000))) : {}, L = BigInt(M.limits.microsteps);
         const mayGrow = (n) => !(g[n] && g[n].kMax === 0n && g[n].start <= BigInt(SAFE));
 
-        const tGrow = open.filter((n) => Em.vars.some((v) => v.name === n) && mayGrow(n));
+        // Compute the variable eligibility once for both bound and cycle queries.
+        const variableNames = new Set(Em.vars.map(v => v.name));
+        const eligible = new Set(rest.filter(n => variableNames.has(n) && mayGrow(n)));
+        const tGrow = open.filter(n => eligible.has(n));
         const tb = tGrow.length && Em.timers.length ? timeBounds(Eb, M, tGrow, SAFE, { given: Em.bigStep ? (bParts.length ? bParts : null) : r.invariantParts || null, /* (C-167): Eb is small-step; under big-step only the parts at every boundary */ deadline: Math.min(t0 + timeoutMs, Date.now() + cap(10000)) }) : {};
         const byTime = tGrow.filter((n) => tb[n] === 'in');
         if (byTime.length) { out.overflowQuick.byTime = byTime; Object.defineProperty(out, 'timeLemmas', { value: tb.lemmas || [], enumerable: false }); open = open.filter((n) => !byTime.includes(n)); for (const n of byTime) rest.splice(rest.indexOf(n), 1); }
         // the same time for each question as before (the answer must not depend on the load of the machine); only the order changes
-        const lassoOf = (names, ms = cap(30000)) => (names.length ? require('./overflow-lasso.cjs').atMost(engineFactory, M, Em, { encoder, unroll, incUnroll }, names, { deadline: Math.min(t0 + timeoutMs, Date.now() + ms) }) : { why: 'no integer to grow' });
+        const lassoOf = (names, ms = cap(30000)) => (names.length ? require('./overflow-lasso.cjs').atMost(engineFactory, M, Em, { encoder, unroll, unrollPrefix, incUnroll }, names, { deadline: Math.min(t0 + timeoutMs, Date.now() + ms) }) : { why: 'no integer to grow' });
 
         const fast = !quickOut.length && open.length > 0 && !(typeof process !== 'undefined' && process.env && process.env.SML_OVERFLOW_FAST === '0')   && bounded(open, cap(300));
         if (fast) out.overflowQuick.fast = true;
 
-        const growing = rest.filter((n) => Em.vars.some((v) => v.name === n) && mayGrow(n));
+        // Only bypass futile integer-bound queries after the main proof.
+        // Never turn an extrapolation into a replayed FAILS or overflow NONE.
+        const quadratic = !fast && !Em.bigStep && !Em.hasReal && !quickOut.length &&
+          open.length === 2 && Date.now() < t0 + timeoutMs && envSet('SML_QUADRATIC_GROWTH') !== '0'
+          ? require('./quadratic-growth.cjs').quadraticGrowth(M, engineFactory, open) : null;
+        const growing = quadratic ? [] : rest.filter(n => eligible.has(n));
         const clOn = !fast && growing.length && !(typeof process !== 'undefined' && process.env && process.env.SML_CONCRETE_LASSO === '0');
         const lassoA = fast ? { why: 'not needed: the integers were shown bounded first' } : lassoOf(growing, clOn ? cap(1000) : undefined);
         const shownA = lassoA.operations ? Object.keys(lassoA.steps || {}) : [];
@@ -15096,16 +15748,25 @@ function proveOwn(M, engineFactory, Em, ev, { timeoutMs, depth, skipOverflow = f
         }
         const byConcrete = cl ? [...cl.byName.keys()] : [];
         const left = growing.filter((n) => !shownA.includes(n) && !byConcrete.includes(n));
-        const lassoB = clOn && !lassoA.operations && left.length && /time/.test(lassoA.why || '') ? lassoOf(left) : null;
+        const retry = clOn && !lassoA.operations && left.length > 0 && /time/.test(lassoA.why || '');
+        // A replayed growing loop already rules out NONE. For one remaining
+        // open variable the per-variable pass below asks the same question.
+        // Keep that shorter pass and the independent IC3 bound check.
+        const singleRetry = retry && left.length === 1 && open.includes(left[0]) &&
+          byConcrete.some(n => ints.includes(n) && cl.byName.get(n)?.operations) &&
+          timeoutMs <= 120000 && !ablation && !require('./ic3ia.cjs').searchNow() &&
+          envSet('SML_LASSO_BUDGET') !== '0';
+        if (singleRetry) out.overflowQuick.concreteLasso.deferredToIndividual = left[0];
+        const lassoB = retry && !singleRetry ? lassoOf(left) : null;
         const lasso0 = lassoA.operations ? lassoA : lassoB && lassoB.operations ? lassoB : lassoA;
         const lasso = lasso0.operations || !byConcrete.length ? lasso0 : cl.byName.get(byConcrete[0]);
-        const pumped = [...new Set([...byConcrete, ...shownA, ...(lassoB && lassoB.operations ? Object.keys(lassoB.steps || {}) : [])])].filter((n) => ints.includes(n));
+        const pumped = quadratic ? open.slice() : [...new Set([...byConcrete, ...shownA, ...(lassoB && lassoB.operations ? Object.keys(lassoB.steps || {}) : [])])].filter((n) => ints.includes(n));
 
         const tryAll = !quickOut.length && !pumped.length, allShown = fast || (tryAll && bounded(open, cap(8000)));
         if (allShown) out.overflow = { result: 'NONE' };
         else {
 
-          const lasso1 = lasso.operations ? null : rest.filter((n) => Em.vars.some((v) => v.name === n) && mayGrow(n));
+          const lasso1 = lasso.operations ? null : rest.filter(n => eligible.has(n));
           if (!(tryAll && open.length === 1)) for (const n of open) {
             if (pumped.includes(n) || !Em.vars.some((v) => v.name === n) || !mayGrow(n) || (lasso1 && lasso1.length === 1 && lasso1[0] === n)) continue;
             const l2 = lassoOf([n], cap(3000)); if (l2.operations) for (const x of Object.keys(l2.steps || {})) if (ints.includes(x) && !pumped.includes(x)) pumped.push(x); }
@@ -15123,7 +15784,8 @@ function proveOwn(M, engineFactory, Em, ev, { timeoutMs, depth, skipOverflow = f
               const need = BigInt(SAFE) - x.start; least[n] = need <= 0n ? '0' : String((need + L * x.kMax - 1n) / (L * x.kMax)); }
             if (Object.keys(least).length) out.overflow.atLeastOperations = least;
             // theme 10 of math/ (): at most how many operations reach it, by a repeatable loop that the engine confirms (found above)
-            if (lasso.operations) out.overflow.atMostOperations = lasso; else out.overflow.atMostNotShown = lasso.why;
+            if (quadratic) out.overflow.quadraticGrowth = quadratic;
+            else if (lasso.operations) out.overflow.atMostOperations = lasso; else out.overflow.atMostNotShown = lasso.why;
           }
         }
         step('BOUNDED', { all: out.overflow.result === 'NONE' });
@@ -15240,14 +15902,22 @@ function finishProve(M, engineFactory, opts, out, tStart) {
       else out.overflow = { result: 'NOT_EXCLUDED', unbounded: [], expressions: Ex ? (res === 'FAILS' ? 'the solver says an expression may leave the safe integers; no path that V53 repeats was found' : (ms > 0 ? 'not shown within ' + ms + ' ms that every arithmetic node stays within +-(2^53-1)' : 'not asked: the --timeout was used by the proof before (a longer --timeout gives this part time)')) : 'the model cannot be encoded with the safe integers' };
     }
   }
+  const realCandidates = out.certificate?.invariantParts || [];
   if (out.certificate) delete out.certificate.invariantParts; // only for the second proof above (the text is in invariant)
   // (math C-38): a model with reals that is not shown to fail: a bounded search in binary64 (Z3), replayed on V53 (FAILS only then)
-  const hasReal = (M) => [...M.values, ...M.events.flatMap((e) => e.parameters)].some((v) => v.type === 'real');
+  const hasReal = require('./uses-reals.cjs');
   if (out.result !== 'FAILS' && out.result !== 'NOT_SUPPORTED' && opts.binary64 !== false && hasReal(M)) {
     const { timeoutMs = 120000, z3 } = opts, b = binary64Search(engineFactory, M, { K: opts.binary64Steps || 40, timeoutMs: Math.min(20000, Math.max(2000, Math.ceil(timeoutMs / 6))), z3 });
     if (b && b.found) Object.assign(out, { result: 'FAILS', replay: b.replay, code: b.code, message: b.message, binary64: { found: true, microSteps: b.depth + 1, meaning: 'a failure of the model with its reals in binary64 (IEEE 754, as V53 computes them), found by a bounded search with Z3 and replayed on V53; with the reals taken exactly it does not fail there' } });
     else if (b) out.binary64 = { found: false, ...(b.notRun ? { notRun: b.notRun } : { microSteps: b.steps }), ...(b.why ? { why: b.why } : {}), meaning: b.notRun ? 'the bounded search in binary64 was not run: ' + b.notRun : 'no failure in binary64 within ' + b.steps + ' micro-steps (a bounded search with Z3, not a proof)' };
     else out.binary64 = { found: false, notRun: 'Z3 is not installed (the search in binary64 needs it)' };
+  }
+  if (out.result === 'PROVED' && out.reals && out.overflow?.result === 'NONE' &&
+      opts.realInterval !== false && opts.binary64 !== false && hasReal(M)) {
+    const end = Math.min(tStart + (opts.timeoutMs ?? 120000), Date.now() + 8000);
+    out.realInterval = require('./real-interval.cjs').certifyB64(M, realCandidates, end);
+    out.ms = Date.now() - tStart;
+    if (out.realInterval.status === 'CERTIFIED_BINARY64') return out;
   }
   if (out.result === 'PROVED' && out.reals) Object.assign(out, { result: 'PROVED_EXACT_REALS', why: 'proved with the reals of the model taken exactly; V53 computes them in binary64 (IEEE 754, sin/cos/tan/pow as the platform gives them), where a comparison may go the other way: not a proof of the model in V53 (math OP-93)' });
   return out;
@@ -15281,7 +15951,7 @@ function proveCore(M, engineFactory, { timeoutMs = 120000, depth = 30, z3, solve
     const ints = [...Em.vars, ...Em.inputs].filter((v) => v.type === 'int' || v.type === 'duration').map((v) => v.name), beyond = (s, n) => '(or (> ' + s[n] + ' ' + SAFE + ') (< ' + s[n] + ' (- ' + SAFE + ')))';
     const bopt = { ...opt, timeoutMs: Math.min(opt.timeoutMs, capOf(opt.timeoutMs)(8000)) }, bounded = (names) => names.length === 0 || /^sat/.test(z3run(horn(Em, (s) => or(names.map((n) => beyond(s, n)))), bopt).out);
     if (bounded(ints)) out.overflow = { result: 'NONE' };
-    else out.overflow = { result: 'NOT_EXCLUDED', unbounded: ints.filter((n) => !bounded([n])) };
+    else out.overflow = { result: 'NOT_EXCLUDED', unbounded: ints.length === 1 ? ints.slice() : ints.filter((n) => !bounded([n])) };
   } else if (/^unsat/.test(r.out)) {
     const cx = counterexample(engineFactory, Em, depth, opt);
     if (!cx) out.result = 'FAILS_BEYOND_DEPTH'; else { const rp = replay(engineFactory, M, Em, cx); out.replay = rp.steps; out.result = rp.failed ? 'FAILS' : 'NOT_CONFIRMED'; if (rp.failed) { out.code = rp.code; out.message = rp.message; } }
@@ -15424,20 +16094,19 @@ const EXPRESSIONS = Object.freeze({
   meaning: 'a model that uses one of notTaken in a guard, an action, an invariant or a lifecycle block gets NOT_SUPPORTED (why names it); check, test, reach and explore still take it',
 });
 
-function quickConcrete(M, engineFactory, { budgetMs = 2000 } = {}) {
-  const t0 = Date.now(), CS = require('./concrete-search.cjs'), sr = CS.search(engineFactory, M, { deadline: t0 + budgetMs });
-  const concrete = { states: sr.states, depth: sr.depth, ms: sr.ms, ...(sr.complete ? { complete: true } : {}) };
+function quickConcrete(M, engineFactory, { budgetMs = 2000, byLeaf = false } = {}) {
+  const t0 = Date.now(), CS = require('./concrete-search.cjs'), sr = CS.search(engineFactory, M, { deadline: t0 + budgetMs, byLeaf });
+  const concrete = { states: sr.states, depth: sr.depth, ms: sr.ms, ...(sr.complete ? { complete: true } : {}), ...(sr.valuesCut ? { valuesCut: true } : {}) };
   const unknown = (why) => ({ result: 'UNKNOWN', model: M.name, method: 'concrete', why, concrete, ms: Date.now() - t0 });
   if (!sr.found) return unknown('no failing list of operations within ' + budgetMs + ' ms');
-  // a model with reals: its failures in binary64 are the answer of prove's bounded search (as the stall probe, )
-  if ([...M.values, ...M.events.flatMap((e) => e.parameters)].some((v) => v.type === 'real')) return unknown('a model with reals: a failure in binary64 is the answer of prove itself');
+  const reals = require('./uses-reals.cjs')(M);
   const rp = CS.replayPath(engineFactory, sr.path);
-  if (!rp.failed) return unknown('the list of operations did not fail on a fresh V53 session');
+  if (!rp.failed || rp.code !== sr.code || rp.steps.length !== sr.path.length + 1 || rp.steps.slice(1,-1).some(s => !s.ok)) return unknown('the list of operations did not fail on a fresh V53 session');
   if (rp.code === 'EVAL_NON_FINITE') return unknown('V53 failed with ' + rp.code + ' (not taken: the proof is of the reals of mathematics)');
   // an integer past the safe integers of V53: the answer prove gives too (FAILS, overflow FOUND: the breadth-first search of , the
   // second proof of the overflow); the portfolio's concrete engine before gave it (A/B: ExitOv, ExitOv2)
   const ov = rp.code === 'EVAL_OVERFLOW' ? { overflow: { result: 'FOUND', expressions: 'an expression leaves the safe integers of V53 on the operations of replay (a runtime error of V53, found by the breadth-first search)' } } : {};
-  return { result: 'FAILS', model: M.name, method: 'concrete', ...ov, replay: rp.steps, code: rp.code, message: rp.message, concrete: { ...concrete, operations: sr.path.length, meaning: 'a failing list of operations found by a breadth-first search on V53 beside the proof (a portfolio), replayed on a fresh V53 session' }, ms: Date.now() - t0 };
+  return { result: 'FAILS', model: M.name, method: 'concrete', ...ov, ...(reals ? { reals, binary64:{ found:true, by:'concrete', operations:sr.path.length } } : {}), replay: rp.steps, code: rp.code, message: rp.message, concrete: { ...concrete, operations: sr.path.length, meaning: 'a failing list of operations found by a breadth-first search on V53 beside the proof (a portfolio), replayed on a fresh V53 session' }, ms: Date.now() - t0 };
 }
 
 
@@ -15513,26 +16182,57 @@ function search(P, E, names, { maxPrefix = 8, maxTurn = 10, deadline, accept = n
   const decl = (U) => [...U.free].map(([n, so]) => '(declare-const ' + n + ' ' + so + ')');
 
   const solve = (lines) => { const o = SMT.runText(['(set-logic ALL)', ...lines, '(check-sat)', ''].join('\n'), { deadline: Math.min(deadline, Date.now() + 20000), theoryProp: false, minimize: false }); return o.answers[o.answers.length - 1] === 'sat' ? o.solver : null; };
-
+  // Cache second turns by exact length, independently of the first turn.
   const ucOf = new Map(), Ucache = (c) => { if (!ucOf.has(c)) ucOf.set(c, P.unroll(E, c + 1)); return ucOf.get(c); };
+  // K increases monotonically. Second turns can be shorter, so they must
+  // keep their own exact-depth declarations in Ucache above.
+  // Only the first-turn feasibility filter is incremental. Each new depth
+  // strengthens the path. Closing constraints are scoped by push/pop.
+  // Reuse at most one adjacent prefix. Longer chains grew the learned
+  // clause database and increased propagation on input-heavy searches.
+  // Discard the entire cache at a pair boundary, never individual reasons.
+  const reuse = !(typeof process !== 'undefined' && process.env?.SML_LASSO_REUSE === '0');
+  let extend, filter;
+  const exclude = [];
   let tried = 0, rejected = 0, unconfirmed = 0, lastWhy = null;
   for (let K = 1; K <= maxPrefix + maxTurn; K += 1) {
     if (Date.now() > deadline) return { why: 'the time limit', tried, rejected, unconfirmed };
-    const U = P.unroll(E, K + 1), body = U.tried[K].body;
-    const S0 = new SMT.Solver({ deadline: Math.min(deadline, Date.now() + 20000), theoryProp: false, minimize: false });
-    for (const [n, so] of U.free) S0.declare(n, so);
-    for (const x of ints) S0.declare('|d#' + x + '|', 'Int');
-    for (const b of body) S0.assert(S0.parse(b));
-    // (the report, 3.2 (1)): an event that also sets the inputs is an operation V53 does not take (dispatch: INPUTS_WITH_EVENT,
-    // confirm below). Such a choice is left out here; before, the first loop found was one of them and the search ended without a lasso
-    const exclude = []; for (let i = 0; i < K; i += 1) U.tried[i].ops.forEach((op, oi) => { if (op.op.kind === 'event' && op.op.inputs) exclude.push('(not |c#' + i + '#' + oi + '|)'); });
-    for (const b of exclude) S0.assert(S0.parse(b));
+    extend ??= P.unrollPrefix ? P.unrollPrefix(E) : depth => P.unroll(E, depth);
+    const U = extend(K + 1), body = U.tried[K].body;
+    const end = Math.min(deadline, Date.now() + 20000);
+    // A custom unroller need not have monotone prefixes. Do not carry over
+    // a solver after an incomplete check or beyond its local deadline.
+    if (!reuse || K % 2 === 1 || !P.unrollPrefix || !filter || filter.incomplete || Date.now() >= filter.solver.deadline) {
+      filter = {solver:new SMT.Solver({deadline:end, theoryProp:false, minimize:false}),
+        declared:new Set(), asserted:0, excluded:0};
+    }
+    const S0 = filter.solver;
+    S0.deadline = end;
+    for (const [n, so] of U.free) {
+      if (!filter.declared.has(n)) {
+        S0.declare(n, so);
+        filter.declared.add(n);
+      }
+    }
+    if (!filter.asserted) for (const x of ints) S0.declare('|d#' + x + '|', 'Int');
+    for (; filter.asserted < body.length; filter.asserted++)
+      S0.assert(S0.parse(body[filter.asserted]));
+    // V53 does not dispatch an event and set inputs in the same operation.
+    // Keep the full list for the independent model-producing query below.
+    if (!P.unrollPrefix) exclude.length = 0;
+    for (let i = P.unrollPrefix ? K - 1 : 0; i < K; i++) U.tried[i].ops.forEach((op, oi) => {
+      if (op.op.kind === 'event' && op.op.inputs) exclude.push('(not |c#' + i + '#' + oi + '|)');
+    });
+    for (; filter.excluded < exclude.length; filter.excluded++)
+      S0.assert(S0.parse(exclude[filter.excluded]));
     for (let c = 1; c <= Math.min(maxTurn, K); c += 1) {
       const k = K - c; if (k > maxPrefix) continue; if (Date.now() > deadline) return { why: 'the time limit', tried, rejected, unconfirmed };
       tried += 1;
       const Sk = U.S[k], Se = U.S[K], close = ['(= ' + Sk.phase + ' 0)', names.length ? '(or ' + names.map((n) => '(>= |d#' + n + '| 1)').join(' ') + ')' : 'false']; // (or) of nothing is false (smt refuses (or))
       for (const x of E.keys) if (ints.includes(x)) close.push('(= ' + Se[x] + ' (+ ' + Sk[x] + ' |d#' + x + '|))'); else close.push('(= ' + Se[x] + ' ' + Sk[x] + ')');
-      S0.push(); for (const b of close) S0.assert(S0.parse(b)); const ans = S0.check(); S0.pop(); if (ans !== 'sat') continue;
+      S0.push(); for (const b of close) S0.assert(S0.parse(b)); const ans = S0.check(); S0.pop();
+      if (ans === 'unknown') filter.incomplete = true;
+      if (ans !== 'sat') continue;
       // a sat answer is asked again of a new solver, as before the model a solver gives depends on what it learned before, and the
       // lasso must grow in V53's binary64 and keep the truth of every atom (Zoom: the model of the reused solver broke an atom at turn n*)
       const S1 = solve([...decl(U), ...ints.map((x) => '(declare-const |d#' + x + '| Int)'), ...body.map((b) => '(assert ' + b + ')'), ...exclude.map((b) => '(assert ' + b + ')'), ...close.map((b) => '(assert ' + b + ')')]); if (!S1) continue;
@@ -16049,6 +16749,84 @@ function createParallelIC3(encoder, ic3prove) {
   };
 }
 module.exports = { createParallelIC3 };
+
+},
+"@stateprove/core/src/parallel-policy.cjs": function(module, exports, require) {
+'use strict';
+// Stateprove adapter policy. Keep the shared portfolio and its validation intact.
+const { portfolio } = require('./parallel-search.cjs');
+const { validate } = require('./parallel-proof.cjs');
+
+// A full permutation block with n members and k states has at most
+// C(n+k-1,k-1) multisets. This estimate only chooses a trial. The shared
+// kernel must verify every adjacent swap, including the forbidden patterns.
+function trySymmetry(auto, machines, options, input) {
+  const {models, labels, bad, maxStates} = input;
+  const n = models.length, k = models[0].states.size;
+  if (n < 4 || n > 32 || k < 2 || k > 8 || models.some(m => m.states.size !== k) ||
+      labels.size > 512 || bad.length > 64 || machines.reduce((s,m)=>s+m.transitions.length,0) > 1024) return;
+  let estimate = 1;
+  for (let i = 1; i < k; i++) estimate = estimate * (n+i) / i;
+  if (estimate > Math.min(maxStates,4096)) return;
+  // Keep the existing fast path for independent machines and global barriers.
+  if (![...labels.values()].some(users => users.length > 1 && users.length < n)) return;
+  try {
+    const result = auto(machines, {...options, symmetry:[machines.map(m=>m.id)]});
+    if (result.result === 'UNKNOWN') return;
+    result.attempts[0].reason = 'checked-permutation';
+    return result;
+  } catch (e) {
+    if (e.code !== 'ASYMMETRIC') throw e;
+  }
+}
+
+module.exports = symbolic => {
+  const auto = portfolio(symbolic);
+  return function proveParallelAuto(machines, options = {}) {
+    const { maxStates = 100000, maxRules = 4096, timeoutMs = 5000 } = options;
+    if (options.strategy !== undefined || options.symmetry !== undefined ||
+        options.rotation !== undefined || options.por !== undefined ||
+        options.shared !== undefined || options.decompose === false ||
+        ![maxRules, timeoutMs].every(n => Number.isSafeInteger(n) && n > 0)) {
+      return auto(machines, options);
+    }
+    // Avoid building a second validated graph for small products. The
+    // portfolio still validates the original input, including malformed data.
+    if (Array.isArray(machines) && machines.every(m => Array.isArray(m?.states)) &&
+        machines.reduce((size,m) => size * m.states.length, 1) <= maxStates) {
+      return auto(machines, options);
+    }
+    // With private labels, the finite engine can combine independent
+    // reachability sets without enumerating their Cartesian product.
+    const input = validate(machines, options);
+    const { models, labels } = input;
+    const symmetric = trySymmetry(auto, machines, options, input);
+    if (symmetric) return symmetric;
+    if (input.checkDeadlock) return auto(machines,options);
+    const sum = models.reduce((n,m) => n + m.states.size, 0);
+    if (sum > maxStates || models.reduce((n,m) => n * m.states.size, 1) <= maxStates) {
+      return auto(machines, options);
+    }
+    if ([...labels.values()].every(users => users.length === 1)) {
+      return auto(machines, { ...options, strategy: 'auto' });
+    }
+    // A single edge per participant fixes the local tuple after each
+    // barrier. Identical cohorts have at most one such tuple per label.
+    // Overlapping cohorts can retain history: bound the speculative probe.
+    const shared = [...labels].filter(([, users]) => users.length > 1);
+    if (shared.length <= 16 && labels.size > shared.length &&
+        shared.every(([label,users]) => users.every(i=>models[i].edges.get(label).size===1))) {
+      const cohorts = new Set(shared.map(([,users])=>users.join(',')));
+      const limit = cohorts.size===1 ? maxStates : Math.min(64,maxStates);
+      const first = auto(machines, { ...options, maxStates:limit, strategy:'auto' });
+      first.attempts[0].reason = cohorts.size===1 ? 'barrier-cohort' : 'overlapping-barriers';
+      if (first.result!=='UNKNOWN') return first;
+      const fallback=auto(machines, options);
+      return {...fallback,attempts:[...first.attempts,...fallback.attempts]};
+    }
+    return auto(machines, options);
+  };
+};
 
 },
 "@stateprove/core/src/parallel-proof.cjs": function(module, exports, require) {
@@ -16883,14 +17661,147 @@ function checked(engine, model, result, property) {
   return result;
 }
 
+// Adapters request automatic selection. Explicit booleans override size only.
+// See benchmarks/capacity/branching.cjs for the smaller, dense model case.
+function shouldSearch(model, setting) {
+  if (setting !== 'auto') return setting === true;
+  const n = model.states.length;
+  return (model.events.length >= 4 && model.transitions.some(t => t.guard)) ||
+    model.events.some(e=>e.parameters.some(p=>p.type==='int')) || n >= 32 || (n >= 16 && model.transitions.length >= 64);
+}
+
+// Probe long runs without enumerating every history. Both trials use fresh
+// sessions. Never infer safety, minimality or reachability from a partial run.
+function sequenceFailure(model, factory, deadline, repeatOnly = false) {
+  const { replayPath } = require('./concrete-search.cjs');
+  const depth = repeatOnly ? 2048 : Math.min(128, model.states.length);
+  // Preserve the single-event probes first. Try both phases of each
+  // alternating pair under the same deadline (at most 4 + 12 trials).
+  const names = model.events.filter(e => !e.parameters.length).slice(0, 4).map(e => e.name);
+  const patterns = names.map(name => [name]);
+  for (const a of names) for (const b of names) if (a !== b) patterns.push([a,b]);
+  function* candidates() {
+    if (repeatOnly) {
+      for (const name of names) yield {pattern:[name], limit:depth, guided:false};
+      return;
+    }
+    const { guardPaths } = require('./guard-paths.cjs');
+    for (const path of guardPaths(model,deadline)) yield {pattern:path, limit:path.length, guided:true};
+    for (const pattern of patterns) yield {pattern, limit:depth, guided:false};
+  }
+  for (const {pattern,limit,guided} of candidates()) {
+    if (Date.now() >= deadline) break;
+    const path = [];
+    function* operations() {
+      while (path.length < limit && Date.now() < deadline) {
+        const item = pattern[path.length % pattern.length];
+        const op = typeof item === 'string' ? { kind:'dispatch', event:item, arguments:{} } : item;
+        path.push(op);
+        yield op;
+      }
+    }
+    const trial = replayPath({ createSession: () => factory.createSession({ fast: true }) }, operations());
+    if (!trial.failed || !(repeatOnly ? ['INVARIANT_FALSE','INVARIANT_VIOLATION','EVAL_NON_FINITE'] : ['INVARIANT_FALSE','INVARIANT_VIOLATION','EVAL_OVERFLOW']).includes(trial.code) ||
+        !trial.steps.slice(1,-1).every(s => s.ok)) continue;
+    const check = replayPath(factory, path);
+    if (check.failed && check.code === trial.code && check.steps.length === trial.steps.length &&
+        check.steps.slice(1,-1).every(s => s.ok)) {
+      return { result:'FAILS', method:'concrete', model:model.name, code:check.code,
+        message:check.message, replay:check.steps,
+        ...(check.code === 'EVAL_OVERFLOW' ? { overflow:{result:'FOUND',expressions:'Safe integer overflow reproduced on replay'} } : {}),
+        concrete:{ operations:path.length, meaning:guided ? 'Guard-directed path replayed on a fresh session' : 'Periodic event sequence replayed on a fresh session' } };
+    }
+  }
+}
+
+// Shared by the v6 TypeScript adapter and the built-in v5/DPP portfolio.
+function probeConcrete(model,factory,{budgetMs, guided=true}) {
+  if (!Number.isSafeInteger(budgetMs) || budgetMs<0) throw new RangeError('Invalid probe budget');
+  const start = Date.now();
+  const split = guided && budgetMs >= 50;
+  const hit = orchestrator.quickConcrete(model,factory,{
+    budgetMs: split ? Math.floor(budgetMs/2) : budgetMs,
+  });
+  if (!split || hit.result !== 'UNKNOWN') return hit;
+  // Exhausted, parameter-free BFS already covered the guided sequences.
+  // Hand back UNKNOWN so the proof engine still checks safety.
+  const graph = hit.concrete;
+  if (graph?.complete && graph.states > 0 && !graph.valuesCut &&
+      !model.values.some(v => v.storage === 'input') && !model.timers?.length &&
+      model.events.every(e => !e.parameters.length)) return hit;
+  const candidate = sequenceFailure(model,factory,start+budgetMs);
+  return candidate ? {...candidate, ms:Date.now()-start} : {...hit, ms:Date.now()-start};
+}
+
+// Only the built-in engine can validate this shortcut. A miss never proves safety.
+function run(engine, method, model, factory, options) {
+  const { timeoutMs = 120000 } = options;
+  if (engine !== builtinProofEngine) return engine[method](model, factory, options);
+  const reals = require('./uses-reals.cjs')(model);
+  const numericProbe = reals && options.binary64 !== false && options.quickConcrete !== false;
+  if ((!numericProbe && !shouldSearch(model, options.quickConcrete)) ||
+      (options.solver && options.solver !== 'own') || options.skipOverflow ||
+      options.ablation || options.useRealActor || options.abstractEffects ||
+      options.onPhase1 || options.onPhase1Proved || options.onStuck ||
+      !Number.isSafeInteger(timeoutMs) || timeoutMs < 100 || (reals && !numericProbe)) {
+    return engine[method](model, factory, options);
+  }
+  // A branching graph with many mutable fields can retain exponentially
+  // many histories. Keep a short probe for shallow bugs, then give IC3 time.
+  const shortProbe = options.quickConcrete === 'auto' &&
+    model.transitions.length > model.states.length &&
+    model.values.filter(v => v.storage === 'var').length >= 8;
+  const start = Date.now();
+  let deferred;
+  try {
+    const budget = Math.min(shortProbe ? 75 : 200, Math.floor(timeoutMs / 10));
+    const projected = model.states.length >= 32 && model.timers?.length >= 4 && timeoutMs >= 1000
+      ? orchestrator.quickConcrete(model, factory, {budgetMs:Math.min(500, Math.floor(timeoutMs / 10)), byLeaf:options.experimentalProjection !== false ? 'dependencies' : true})
+      : null;
+    let hit = projected?.result === 'FAILS' ? projected : numericProbe
+      ? orchestrator.quickConcrete(model, factory, {budgetMs:Math.min(80,budget)})
+      : probeConcrete(model,factory,{budgetMs:budget,
+      guided: shortProbe || model.events.some(e=>e.parameters.length) ||
+        model.transitions.some(t=>t.guard) });
+    // Repeated multiplication can overflow binary64 far beyond BFS depth.
+    // A runtime failure is reported only after a second replay.
+    if (numericProbe && hit.result === 'UNKNOWN' && timeoutMs >= 2000 &&
+        model.transitions.some(t => t.action?.statements?.some(s => s.expression?.operator === '*'))) {
+      const witness = sequenceFailure(model, factory, start + Math.min(1000, Math.floor(timeoutMs / 4)), true);
+      if (witness) hit = {...witness, reals:true, binary64:{found:true, by:'concrete',
+        operations:witness.replay.length-1}};
+    }
+    if (hit.result === 'FAILS' && hit.replay?.length &&
+        ['INVARIANT_FALSE', 'INVARIANT_VIOLATION', 'EVAL_OVERFLOW', 'EVAL_NON_FINITE'].includes(hit.code)) {
+      // Preserve proveCore's support and resource checks before accepting a witness.
+      const encoded = require('./smt-encoder.cjs').encoder(model, { math: true });
+      const evaluations = require('./bounds-analysis.cjs').evaluationBound(model);
+      if ((!encoded.hasReal || hit.binary64?.found) && evaluations.bound <= evaluations.limit) {
+        // Symbolic start inputs can provide a shorter witness than a
+        // sequence of input writes. Keep the confirmed trace as a fallback.
+        if (numericProbe && hit.replay.filter(s => s.op === 'setInputs').length > 1) deferred = hit;
+        else return { ...hit, solver: 'own (concrete)', evaluations, ms: Date.now() - start };
+      }
+    }
+  } catch (error) {
+    if (!(error instanceof require('./smt-encoder.cjs').Unsupported)) throw error;
+  }
+  const elapsed = Date.now() - start;
+  const result = engine[method](model, factory, { ...options, timeoutMs: Math.max(1, timeoutMs - elapsed) });
+  const timed = r => deferred && r.result !== 'FAILS' && r.result !== 'NOT_SUPPORTED'
+    ? {...deferred, solver:'own (concrete)', ms:Date.now()-start}
+    : {...r, ms:Date.now()-start};
+  return method === 'proveAsync' ? result.then(timed) : timed(result);
+}
+
 function prove(model, factory, options = {}) {
   const { engine, rest } = select(options, 'prove');
-  return checked(engine, model, engine.prove(model, factory, rest));
+  return checked(engine, model, run(engine, 'prove', model, factory, rest));
 }
 
 async function proveAsync(model, factory, options = {}) {
   const { engine, rest } = select(options, 'proveAsync');
-  return checked(engine, model, await engine.proveAsync(model, factory, rest));
+  return checked(engine, model, await run(engine, 'proveAsync', model, factory, rest));
 }
 
 function proveProperty(model, factory, property, options = {}) {
@@ -16898,7 +17809,7 @@ function proveProperty(model, factory, property, options = {}) {
   return checked(engine, model, engine.proveProperty(model, factory, property, rest), property);
 }
 
-module.exports = { PROOF_API_VERSION, IR_VERSION, builtinProofEngine, prove, proveAsync, proveProperty };
+module.exports = { probeConcrete, PROOF_API_VERSION, IR_VERSION, builtinProofEngine, prove, proveAsync, proveProperty };
 
 },
 "@stateprove/core/src/proof-index.cjs": function(module, exports, require) {
@@ -17330,6 +18241,105 @@ function argvOf(model, change, { used = [], timeoutSecs, solver } = {}) {
 module.exports = { OPTIONS, parse, optsOf, guide, argvOf, compared, selfRestart };
 
 },
+"@stateprove/core/src/quadratic-growth.cjs": function(module, exports, require) {
+'use strict';
+
+const isName = (e,n) => e?.kind === 'NameExpression' && e.parts.length === 1 && e.parts[0] === n;
+const literal = e => e?.kind === 'Literal' && e.literalType === 'int' && /^[0-9]+$/.test(e.value);
+function nonnegative(e, names) {
+  if (e?.kind !== 'BinaryExpression') return false;
+  if (e.operator === 'AND') return nonnegative(e.left,names) && nonnegative(e.right,names);
+  return e.operator === '>=' && names.some(n=>isName(e.left,n)) && literal(e.right) && String(e.right.value)==='0';
+}
+
+// A sufficient condition for unbounded growth in the mathematical model.
+// Along repeated dispatches, x(n)=x0+n*d and y(n)=y0+n*x0+d*n*(n+1)/2.
+// Compute the first unsafe addition on this path, not a global shortest trace.
+function quadraticGrowth(M, factory, open) {
+  if (open.length !== 2 || M.values.length !== 2 || M.timers.length ||
+      M.states.some(s=>s.parent!=null || !s.leaf) ||
+      M.transitions.some(t=>t.triggerKind !== 'event' || t.sourceKind !== 'state')) return null;
+  const state = M.states.find(s=>s.name===M.initial);
+  if (!state || state.entry || state.exit ||
+      (state.invariant && !nonnegative(state.invariant,open))) return null;
+  const initial = new Map();
+  for (const v of M.values) {
+    if (!open.includes(v.name) || v.storage!=='var' || v.type!=='int' ||
+        !Number.isSafeInteger(v.initial?.value) || v.initial.value<0) return null;
+    initial.set(v.name,BigInt(v.initial.value));
+  }
+  if (initial.size!==2) return null;
+  for (const t of M.transitions) {
+    if (t.source!==M.initial || t.kind!=='internal' || t.target!=null || t.guard ||
+        t.action?.kind!=='Block' || t.action.statements.length!==2 ||
+        M.events.find(e=>e.name===t.trigger)?.parameters.length!==0 ||
+        M.transitions.some(u=>u!==t && u.source===t.source && u.trigger===t.trigger)) continue;
+    const [a,b] = t.action.statements;
+    const x=a.target, y=b.target;
+    if (x===y || ![a,b].every(w=>w.kind==='AssignmentStatement' && initial.has(w.target) &&
+        w.expression.kind==='BinaryExpression' && w.expression.operator==='+' &&
+        isName(w.expression.left,w.target)) || !literal(a.expression.right) || !isName(b.expression.right,x)) continue;
+    const d=BigInt(a.expression.right.value), x0=initial.get(x), y0=initial.get(y);
+    if (d<=0n) continue;
+    const counter = n => x0+n*d;
+    const sum = n => y0+n*x0+d*n*(n+1n)/2n;
+    const safe = BigInt(Number.MAX_SAFE_INTEGER);
+    if (sum(2n)>safe) continue;
+    // Only use the existing execution engine to check assignment order and
+    // initial values. A prefix mismatch leaves ordinary analysis in charge.
+    try {
+      const session=factory.createSession();
+      for (let n=0n;n<=2n;n++) {
+        const r=n===0n ? session.start({}) : session.dispatch(t.trigger,{});
+        const snap=session.snapshot();
+        if (!r.ok || r.rejected || snap.leafState!==M.initial ||
+            snap.variables[x]!==Number(counter(n)) || snap.variables[y]!==Number(sum(n))) return null;
+      }
+    } catch { return null; }
+    let lo=2n, hi=4n;
+    while (sum(hi)<=safe) hi*=2n;
+    while (hi-lo>1n) {
+      const mid=(lo+hi)/2n;
+      if (sum(mid)>safe) hi=mid; else lo=mid;
+    }
+    return {event:t.trigger,counter:x,accumulator:y,increment:String(d),
+      initialCounter:String(x0),initialAccumulator:String(y0),firstUnsafeDispatch:String(hi),
+      replayedDispatches:2};
+  }
+  return null;
+}
+module.exports={quadraticGrowth};
+
+},
+"@stateprove/core/src/real-interval.cjs": function(module, exports, require) {
+'use strict';
+// Re-check candidates on a rounded transition relation.
+const {encoder, Unsupported} = require('./smt-encoder.cjs');
+function certifyB64(M, parts, end) {
+  const t0 = Date.now(); let big = 1;
+  const seen = new Set(), walk = (x) => { if (!x || typeof x !== 'object' || seen.has(x)) return; seen.add(x);
+    if (x.kind === 'Literal' && (x.literalType === 'real' || x.literalType === 'int')) { const v = Math.abs(Number(x.value)); if (Number.isFinite(v) && v > big) big = v; }
+    for (const v of Object.values(x)) walk(v); };
+  walk(M); for (const v of M.values) if (v.initial && v.initial.value != null) { const x = Math.abs(Number(v.initial.value)); if (Number.isFinite(x) && x > big) big = x; }
+  { const fns = new Set(), s2 = new Set(), w2 = (x) => { if (!x || typeof x !== 'object' || s2.has(x)) return; s2.add(x); if (x.kind === 'CallExpression' && ['sqrt', 'sin', 'cos', 'tan', 'pow'].includes(x.callee)) fns.add(x.callee); for (const v of Object.values(x)) w2(v); }; w2(M);
+    if (fns.size) return { status: 'NOT_SUPPORTED', why: 'the function ' + [...fns].sort().join(', ') + ' (V53 takes the platform\'s value, whose rounding has no stated bound)', ms: Date.now() - t0 }; }
+  const p0 = Math.max(0, Math.ceil(Math.log2(4 * big))), ps = [p0, p0 + 8, p0 + 24].filter((p) => p <= 1000), tried = [];
+  const pow2 = (p) => (p >= 0 ? (1n << BigInt(p)) + '.0' : '(/ 1 ' + (1n << BigInt(-p)) + ')');
+  const { ic3prove } = require('./ic3ia.cjs');
+  for (let i = 0; i < ps.length; i++) { const p = ps[i], left = end - Date.now(); if (left < 300) break;
+    let E; try { E = encoder(M, { math: true, bigStep: false, accel: false, rint: { B: pow2(p), eps: pow2(p - 52) } }); } catch (e) { if (e instanceof Unsupported) return { status: 'NOT_SUPPORTED', why: e.detail, ms: Date.now() - t0 }; throw e; }
+    // the first bound has most of the time: a larger bound is tried only when the range failed (FAILS), not after the time (UNKNOWN)
+    let r; try { r = ic3prove(E, M, { deadline: Date.now() + (i === ps.length - 1 ? left : Math.floor(left * 0.7)), candidates: parts }); } catch (e) { if (e instanceof Unsupported) return { status: 'NOT_SUPPORTED', why: e.detail, tried, ms: Date.now() - t0 }; r = { result: 'UNKNOWN', why: String(e.message || e) }; }
+    const ok = r.result === 'PROVED' && r.cert && r.cert.init && r.cert.step && r.cert.safe; tried.push({ bound: '2^' + p, result: ok ? 'PROVED' : r.result, ms: r.ms });
+    if (ok) return { status: 'CERTIFIED_BINARY64', bound: '2^' + p, error: '2^' + (p - 52), tried, ms: Date.now() - t0, invariant: r.invariant,
+      meaning: 'proved again with every real +, -, *, / of the model as V53 computes it in binary64 (round to nearest even): the exact result of its operands plus an error within 2^' + (p - 52) + ', with every such result within +-2^' + p + ' proved as part of the invariant (math OP-146); so this PROVED is of the model in V53' };
+    if (r.result !== 'FAILS') break; }
+  return { status: 'NOT_CERTIFIED', tried, ms: Date.now() - t0, meaning: 'not proved with the reals rounded as V53 rounds them within the time (a bound, the rounding, or the time): the answer stays PROVED_EXACT_REALS' };
+}
+
+module.exports = {certifyB64};
+
+},
 "@stateprove/core/src/replay.cjs": function(module, exports, require) {
 'use strict';
 // Counterexample replay on any StepEngineFactory (zero V53/.dpp coupling).
@@ -17583,7 +18593,12 @@ function unslot(parts, Es) {
 // not the default (measured: after SCOPE and MINDL the slots gave little and Symm121 lost PROVED): --search slot or SML_TIMER_SLOT=1
 const slotOn = () => { const cur = require('./ic3ia.cjs').searchNow(); return !!(cur && cur.cti && cur.cti.slot); };
 
-function encoder(M, { math = true, monitor = null, fp = false, safeIn = false, accel = null, bigStep = null, slot = false } = {}) {
+function b64q(v) { const x = Number(String(v).trim()); if (!Number.isFinite(x)) throw new Unsupported('a real that is not finite: ' + v); if (x === 0) return { n: 0n, d: 1n };
+  const dv = new DataView(new ArrayBuffer(8)); dv.setFloat64(0, x); const bits = dv.getBigUint64(0), /* DataView: also in the screen Worker (no Buffer there) */ neg = (bits >> 63n) === 1n, e = Number((bits >> 52n) & 0x7ffn), f = bits & ((1n << 52n) - 1n);
+  let m = e === 0 ? f : f | (1n << 52n), k = (e === 0 ? 1 : e) - 1075; while (k < 0 && m % 2n === 0n) { m /= 2n; k += 1; } // x = m 2^k
+  return k >= 0 ? { n: (neg ? -m : m) << BigInt(k), d: 1n } : { n: neg ? -m : m, d: 1n << BigInt(-k) }; }
+function b64(v) { const q = b64q(v), a = q.n < 0n ? -q.n : q.n, t = q.d === 1n ? a + '.0' : '(/ ' + a + ' ' + q.d + ')'; return q.n < 0n ? '(- ' + t + ')' : t; }
+function encoder(M, { math = true, monitor = null, fp = false, safeIn = false, accel = null, bigStep = null, slot = false, rint = null } = {}) {
   // (Q_3): with --search accel (or accel: true), the loops of adapters/accel.cjs are steps of k rounds (not with a monitor
   // of a property: the requirement check reads each operation)
   if (accel === null) { const cur = require('./ic3ia.cjs').searchNow(); accel = !!(cur && cur.cti && cur.cti.accel); }
@@ -17591,6 +18606,11 @@ function encoder(M, { math = true, monitor = null, fp = false, safeIn = false, a
 
   if (bigStep === null) { const cur = require('./ic3ia.cjs').searchNow(); bigStep = !!(cur && cur.cti && cur.cti.bigStep); }
   const BIG = !!bigStep && !monitor;
+  if (rint && (BIG || monitor || fp || ACC.length)) throw new Unsupported('the binary64 interval with big-step, a monitor, fp or accel');
+  const rnodes = new Map(); let rcur = null;
+  if (rint) { const seen = new Set(), walk = (x) => { if (!x || typeof x !== 'object' || seen.has(x)) return; seen.add(x); if (x.kind === 'BinaryExpression' && ['+', '-', '*', '/'].includes(x.operator) && !rnodes.has(x)) rnodes.set(x, rnodes.size); for (const v of Object.values(x)) walk(v); }; walk(M); }
+  const rname = (k, tag) => '|rerr#' + k + '#' + tag + '|', rdom = (x) => and(['(<= (- ' + rint.eps + ') ' + x + ')', '(<= ' + x + ' ' + rint.eps + ')']);
+  const rfree = (tag) => (rint ? [...rnodes.values()].map((k) => [rname(k, tag), 'Real']) : []), rdoms = (tag) => (rint ? [...rnodes.values()].map((k) => rdom(rname(k, tag))) : []);
   const enums = Object.fromEntries(M.enums.map((e) => [e.name, (e.members || e.values || []).map((x) => (typeof x === 'string' ? x : x.name))]));
   const consts = Object.fromEntries(M.values.filter((v) => v.storage === 'const').map((v) => [v.name, v]));
   const vars = M.values.filter((v) => v.storage === 'var'), inputs = M.values.filter((v) => v.storage === 'input');
@@ -17631,7 +18651,7 @@ function encoder(M, { math = true, monitor = null, fp = false, safeIn = false, a
   const strIds = new Map(), strList = [];
   const strId = (s) => { const k = String(s); if (strIds.has(k)) return strIds.get(k); const id = strList.length; strList.push(k); strIds.set(k, id); return id; };
   for (const v of [...M.values, ...M.events.flatMap((e) => e.parameters)]) if (!['bool', 'int', 'real', 'duration', 'string'].includes(v.type) && !enums[v.type]) throw new Unsupported('the type ' + v.type);
-  const lit = (t, x) => { if (t === 'bool') return x ? 'true' : 'false'; if (t === 'real') return fp ? fpLit(x) : real(x); if (t === 'int' || t === 'duration') return int(x); if (t === 'string') return String(strId(x));
+  const lit = (t, x) => { if (t === 'bool') return x ? 'true' : 'false'; if (t === 'real') return fp ? fpLit(x) : rint ? b64(x) : real(x); if (t === 'int' || t === 'duration') return int(x); if (t === 'string') return String(strId(x));
     const i = enums[t].indexOf(typeof x === 'string' ? x : x && x.member); if (i < 0) throw new Unsupported('an enum value ' + JSON.stringify(x)); return String(i); };
   const tdom = (t, x) => (t === 'real' && fp ? and(['(not (fp.isNaN ' + x + '))', '(not (fp.isInfinite ' + x + '))']) : enums[t] ? and(['(>= ' + x + ' 0)', '(< ' + x + ' ' + enums[t].length + ')']) : t === 'duration' ? '(>= ' + x + ' 0)' : t === 'int' && !math ? and(['(>= ' + x + ' (- ' + SAFE + '))', '(<= ' + x + ' ' + SAFE + ')']) : 'true');
 
@@ -17677,16 +18697,25 @@ function encoder(M, { math = true, monitor = null, fp = false, safeIn = false, a
   function constOf(n) {
     const k = n.kind, Q = (x) => { const t = String(x).trim(), m = /^(-?)(\d*)(?:\.(\d*))?$/.exec(t); if (!m) return null; const f = m[3] || '', nn = BigInt((m[1] ? '-' : '') + ((m[2] || '0') + f)), d = 10n ** BigInt(f.length); return { n: nn, d }; };
     const norm = (x) => { if (!x) return null; let g = x.n < 0n ? -x.n : x.n, h = x.d; while (h) [g, h] = [h, g % h]; g = g || 1n; return { n: x.n / g, d: x.d / g }; };
-    if (k === 'Literal' && (n.literalType === 'int' || n.literalType === 'real')) return norm(Q(n.value));
+    if (k === 'Literal' && (n.literalType === 'int' || n.literalType === 'real')) return rint && n.literalType === 'real' ? b64q(n.value) : norm(Q(n.value));
+    if (rint && k === 'NameExpression' && n.parts.length === 1 && consts[n.parts[0]] && consts[n.parts[0]].type === 'real') return b64q(consts[n.parts[0]].initial.value);
     if (k === 'NameExpression' && n.parts.length === 1 && consts[n.parts[0]] && ['int', 'real'].includes(consts[n.parts[0]].type)) return norm(Q(consts[n.parts[0]].initial.value));
     if (k === 'UnaryExpression' && n.operator === '-') { const x = constOf(n.operand); return x && { n: -x.n, d: x.d }; }
-    if (k === 'BinaryExpression' && ['+', '-', '*'].includes(n.operator)) { const x = constOf(n.left), y = constOf(n.right); if (!x || !y) return null;
+    if (k === 'BinaryExpression' && ['+', '-', '*'].includes(n.operator)) { if (rint && typeOf(n, {}) === 'real') return null; const x = constOf(n.left), y = constOf(n.right); if (!x || !y) return null;
       return norm(n.operator === '*' ? { n: x.n * y.n, d: x.d * y.d } : { n: n.operator === '+' ? x.n * y.d + y.n * x.d : x.n * y.d - y.n * x.d, d: x.d * y.d }); }
     return null; }
   // an expression: [term, the condition of an evaluation error]
   function expr(n, env, P) {
+    if (!rint) return expr0(n, env, P);
+    if (n.kind === 'CallExpression' && ['sqrt', 'sin', 'cos', 'tan', 'pow'].includes(n.callee)) throw new Unsupported('the function ' + n.callee + ' in the binary64 interval');
+    const out = expr0(n, env, P);
+    if (n.kind !== 'BinaryExpression' || !['+', '-', '*', '/'].includes(n.operator) || typeOf(n, P) !== 'real') return out;
+    if (typeOf(n.left, P) !== typeOf(n.right, P)) throw new Unsupported('a real and an integer in one operation in the binary64 interval');
+    if (!rnodes.has(n) || rcur == null) throw new Unsupported('a real operation outside an operation of the model (binary64 interval)');
+    const [r, er] = out; return ['(+ ' + r + ' ' + rname(rnodes.get(n), rcur) + ')', or([er, '(> ' + r + ' ' + rint.B + ')', '(< ' + r + ' (- ' + rint.B + '))'])]; }
+  function expr0(n, env, P) {
     const k = n.kind;
-    if (k === 'Literal') { if (n.literalType === 'bool') return [n.value === true || n.value === 'true' ? 'true' : 'false', 'false']; if (n.literalType === 'real') return [fp ? fpLit(n.value) : real(n.value), 'false'];
+    if (k === 'Literal') { if (n.literalType === 'bool') return [n.value === true || n.value === 'true' ? 'true' : 'false', 'false']; if (n.literalType === 'real') { usesToReal = true; return [fp ? fpLit(n.value) : rint ? b64(n.value) : real(n.value), 'false']; }
       if (n.literalType === 'duration') return [typeof n.value === 'string' && !/^\d+$/.test(n.value) ? dur(n.value) : String(n.value), 'false']; if (n.literalType === 'int') return [int(n.value), 'false']; if (n.literalType === 'string') return [String(strId(n.value)), 'false']; throw new Unsupported('a literal ' + n.literalType); }
     if (k === 'NameExpression') { if (n.parts.length !== 1) throw new Unsupported('a name ' + n.parts.join('.')); const x = n.parts[0];
       if (Object.hasOwn(P, x)) return [P[x], 'false']; if (Object.hasOwn(env, x)) return [env[x], 'false']; if (consts[x]) return [lit(consts[x].type, consts[x].initial.value), 'false']; throw new Unsupported('a name ' + x); }
@@ -17863,6 +18892,7 @@ function encoder(M, { math = true, monitor = null, fp = false, safeIn = false, a
   const ptypeOf = (ev, k) => { const q = events.get(ev).parameters.find((x) => x.name === k); if (!q) throw new Unsupported('the argument ' + ev + '.' + k); return q.type; };
 
   function micro(s, s2, op, sel = {}) {
+    rcur = op.rerr == null ? null : op.rerr;
     const oks = [], rejs = [], bads = [], base = { ...s };
     for (const leaf of leaves) { if (sel.from != null && leafIx.get(leaf) !== sel.from) continue;
       // (compose.cjs): sel.byTo / sel.badBy collect the parts of the step by the leaf it ends in and the failures by the leaf it starts in,
@@ -17933,9 +18963,10 @@ function encoder(M, { math = true, monitor = null, fp = false, safeIn = false, a
     if (timers.length) { const d = '|adv#' + tag + '|'; out.push({ op: { kind: 'advance', d }, free: [[d, 'Int']], dom: '(>= ' + d + ' 0)' }); }
     if (!noAutoOp) out.push({ op: { kind: 'auto' }, free: [], dom: 'true' }); if (timers.length) { if (timerMinDl) { const md = '|mindl#' + tag + '|'; out.push({ op: { kind: 'tick', minDl: md }, free: [[md, 'Int']], dom: 'true' }); } else out.push({ op: { kind: 'tick' }, free: [], dom: 'true' }); }
     ACC.forEach((l, i) => { const k = '|acc#' + i + '#' + tag + '|'; out.push({ op: { kind: 'accel', loop: i, event: l.event, transition: l.transition, k }, free: [[k, 'Int']], dom: '(>= ' + k + ' 1)' }); });
+    if (rint) out.forEach((o, i) => { const t = tag + '.' + i; o.op.rerr = t; o.free = [...o.free, ...rfree(t)]; o.dom = and([o.dom, ...rdoms(t)]); });
     return out; }
   function start(s) { // the start: initial values, any inputs of their types, the initial path entered, then AUTO
-    let env = Object.fromEntries(vars.map((v) => [v.name, lit(v.type, v.initial.value)])); const free = [], dom = [];
+    let env = Object.fromEntries(vars.map((v) => [v.name, lit(v.type, v.initial.value)])); const free = [...rfree('init')], dom = [...rdoms('init')]; rcur = rint ? 'init' : null;
     for (const v of inputs) { const x = '|init#' + v.name + '|'; env[v.name] = x; free.push([x, sortOf(v.type)]); dom.push(tin(v.type, x)); }
     env.time = '0'; env.target = '0'; for (const t of slots) { env['run~' + t] = 'false'; env['dl~' + t] = '0'; }
     let leaf = M.initial, err = 'false', e; for (const n of path(leaf)) { [env, e] = block(states.get(n).entry, env, {}); err = or([err, e]); }
@@ -17953,13 +18984,60 @@ function encoder(M, { math = true, monitor = null, fp = false, safeIn = false, a
   const exprAt = (n, c, ins) => expr(n, withIns(c, ins), {});
   // an expression of the property ({ ast, ins, before }) on a configuration; its value true only without an evaluation error
   function onConf(x, c) { if (!x) return 'true'; const env = withIns(c, x.ins); for (const v of x.before || []) env['SMLB_' + v] = c['pre~' + v]; const [v, e] = expr(x.ast, env, {}); return and([not(e), v]); }
-  return { bigStep: BIG, noAutoOp, accel: ACCEL, keys, sortKey, conf, domain, micro, ops, start, leaves, enums, strList, ownOnly, constOf, vars, inputs, timers: slots, timerNames: timers, slotMembers: slotMembers.size && slots !== timers ? slotMembers : null, slotOf: SL, ownerOfTimer: (t) => ownerOfT.get(t) || null, timersAt, exprAt, onConf, inLeaf, leafIx, get hasReal() { return usesToReal || [...M.values, ...M.events.flatMap((e) => e.parameters)].some((v) => v.type === 'real'); } };
+  return { bigStep: BIG, noAutoOp, accel: ACCEL, keys, sortKey, conf, domain, micro, ops, start, leaves, enums, strList, ownOnly, constOf, vars, inputs, timers: slots, timerNames: timers, slotMembers: slotMembers.size && slots !== timers ? slotMembers : null, slotOf: SL, ownerOfTimer: (t) => ownerOfT.get(t) || null, timersAt, exprAt, onConf, inLeaf, leafIx, get hasReal() { return usesToReal || require('./uses-reals.cjs')(M); } };
 }
 
 module.exports = {
   IDLE, AUTO, ADV, AUTO_ADV, SAFE, fail, utf8, byteOrder, Unsupported,
   sourceMatches, and, or, not, eq, int, real, rcmp, FP, fpLit, fpValue,
   unslot, slotOn, encoder,
+};
+
+},
+"@stateprove/core/src/timer-plan.cjs": function(module, exports, require) {
+'use strict';
+
+// Only propose a search order. Neither the fold nor timer density is a proof.
+function timerPlan(M, Em, remaining) {
+  const n = M.states.length, timers = Em.timers.length;
+  if (remaining < 10000 || Em.bigStep || Em.hasReal || Em.accel?.loops.length ||
+      n < 40 || n > 256 || timers < 8) return null;
+  const fold = require('./compose.cjs').fold(M);
+  if (fold?.classes.some(group => group.length >= 8)) return 'compose';
+  if (timers * 4 >= n) return 'slot';
+  // CP.run takes the slice path only when there is no repeated shape.
+  // Single writers estimate locality, not independence: reads can cross parts.
+  if (fold || remaining < 30000) return null;
+  const {comp, writers} = require('./compose-slice.cjs').make({}).parts(M);
+  if (comp.length < 8 || comp.length > 64) return null;
+  const owners = new Set();
+  for (const sources of writers.values()) {
+    if (sources.size !== 1 || sources.has('')) return null;
+    owners.add(sources.values().next().value);
+  }
+  return owners.size === comp.length ? 'slice' : null;
+}
+module.exports = {timerPlan};
+
+},
+"@stateprove/core/src/uses-reals.cjs": function(module, exports, require) {
+'use strict';
+
+// usesReals also checks literals in the IR. A model can
+// perform binary64 arithmetic without declaring a single real variable.
+module.exports = function usesReals(model) {
+  if (model.values.some(v => v.type === 'real') ||
+      model.events.some(e => e.parameters.some(p => p.type === 'real'))) return true;
+  const stack = [model.states, model.transitions, ...model.values.map(v => v.initial)];
+  const seen = new Set();
+  while (stack.length) {
+    const node = stack.pop();
+    if (!node || typeof node !== 'object' || seen.has(node)) continue;
+    if (node.kind === 'Literal' && node.literalType === 'real') return true;
+    seen.add(node);
+    for (const item of Object.values(node)) if (item && typeof item === 'object') stack.push(item);
+  }
+  return false;
 };
 
 },
@@ -18500,30 +19578,12 @@ function mermaidToDpp(mermaidText, opts = {}) {
 function generateVitestFromReplay({ modelName = 'Model', replay = [], code = 'FAILS', kind = 'dpp' } = {}) {
   const safeName = sanitizeIdent(modelName, 'Model');
   if (kind === 'xstate') {
-    const ops = [];
-    for (const st of replay) {
-      if (st.op === 'dispatch') {
-        const evObj = { type: st.event, ...(st.args || {}) };
-        ops.push(`    actor.send(${JSON.stringify(evObj)});`);
-      } else if (st.op === 'advance') {
-        ops.push(`    clock.increment(${JSON.stringify(st.d)});`);
-      }
-    }
-    return `import { describe, it, expect } from 'vitest';
-import { createActor, SimulatedClock } from 'xstate';
-// Import your XState v5 machine here:
-// import { machine } from './${safeName}';
-
-describe('${safeName} — Stateprove counterexample regression', () => {
-  it('reproduces ${code} (${replay.length} steps)', () => {
-    const clock = new SimulatedClock();
-    const actor = createActor(machine, { clock }).start();
-${ops.join('\n')}
-    const snap = actor.getSnapshot();
-    // Assert the expected safe invariant holds after fixing the bug:
-    expect(snap).toBeDefined();
-  });
-});
+    if (code !== 'INVARIANT_VIOLATION') throw Error('INVARIANT_COUNTEREXAMPLE_REQUIRED');
+    return `import { test } from 'vitest';
+import { runActorRegression } from '@stateprove/xstate';
+import { machine } from './machine.cjs';
+const steps = JSON.parse(${JSON.stringify(JSON.stringify(replay))});
+test('Stateprove actor preserves its invariants', () => runActorRegression(machine,{steps}));
 `;
   }
 
@@ -18969,7 +20029,7 @@ function modelOf(source, opts = {}) {
       const tn = triggerNameOf(d.trigger);
       const pri = PRI[d.priority] !== undefined ? PRI[d.priority] : 1;
       const depth = sk === 'state' || sk === 'descendants' ? (d.source.path ? d.source.path.length : 0) : 0;
-      const exact = sk === 'state' && !kids.has(sn) ? 1 : 0;
+      const exact = sk === 'state' ? 1 : 0; // V53 ranks an explicit parent above its wildcard.
       return {
         id: t.name,
         source: sn,
@@ -19888,13 +20948,13 @@ const { diagnoseDpp, fixDpp, didYouMean, suggestCliFlag } = require('./dpp-fix.c
 function proveDpp(source, opts = {}) {
   const M = modelOf(source, opts);
   const factory = createV53StepEngineFactory(source, opts);
-  return core.prove(M, factory, opts);
+  return core.prove(M, factory, opts.proofEngine ? opts : { ...opts, quickConcrete: opts.quickConcrete ?? 'auto' });
 }
 
 async function proveDppAsync(source, opts = {}) {
   const M = modelOf(source, opts);
   const factory = createV53StepEngineFactory(source, opts);
-  return core.proveAsync(M, factory, opts);
+  return core.proveAsync(M, factory, opts.proofEngine ? opts : { ...opts, quickConcrete: opts.quickConcrete ?? 'auto' });
 }
 
 function proveDppProperty(source, prop, opts = {}) {
@@ -23147,6 +24207,46 @@ function exploreAsync(machine, overrides = {}) {
 }
 module.exports = { inferAsyncModel, exploreAsync };
 
+// Sample a deadline boundary for explicitly modeled promises. The underlying
+// explorer handles ties, cancellation and actor replay. No real I/O is run.
+function exploreDeadlineRaces(machine, options, {ids, deadlineMs, maxScenarios=27, includeStalls=false}) {
+  const step=options.timeStepMs;
+  if (typeof includeStalls!=='boolean' || !Number.isSafeInteger(step) || step<=0 || !Number.isSafeInteger(deadlineMs) ||
+      deadlineMs<=step || deadlineMs%step || !Number.isSafeInteger(deadlineMs+step) ||
+      !Number.isSafeInteger(maxScenarios) || maxScenarios<1 || maxScenarios>81 ||
+      !Array.isArray(ids) || !ids.length || ids.length>4 || new Set(ids).size!==ids.length ||
+      !Array.isArray(options.events) || !options.invariant || options.properties || options.target)
+    throw new TypeError('Expected explicit events, invariant, positive grid and 1–4 distinct service IDs');
+  const services=new Set(inferAsyncModel(machine,options).services.map(s=>s.id));
+  for(const id of ids) {
+    if(!services.has(id) || !Object.hasOwn(options.invokeOutcomes??{},id) ||
+        !Array.isArray(options.invokeOutcomes[id]) || !options.invokeOutcomes[id].length ||
+        options.invokeOutcomes[id].some(o=>o.never)) throw new TypeError('Explicit response outcomes required');
+  }
+  const scenarios=[];
+  const offsets=includeStalls?[0,-step,step,null]:[0,-step,step];
+  const total=offsets.length**ids.length;
+  for(let i=0;i<Math.min(total,maxScenarios);i++) {
+    // Start with the all-tied schedule so even a small budget tests the boundary.
+    const invokeDelayMs={...options.invokeDelayMs},invokeOutcomes={...options.invokeOutcomes};
+    const delays=Object.fromEntries(ids.map((id,j)=>{
+      const offset=offsets[Math.floor(i/offsets.length**j)%offsets.length];
+      if(offset===null) {
+        delete invokeDelayMs[id];
+        Object.defineProperty(invokeOutcomes,id,{value:[{never:true}],enumerable:true,configurable:true});
+      } else Object.defineProperty(invokeDelayMs,id,{value:deadlineMs+offset,enumerable:true,configurable:true});
+      return [id,offset===null?null:deadlineMs+offset];
+    }));
+    const report=exploreXState(machine,{...options,replayOnActor:true,invokeOutcomes,invokeDelayMs});
+    scenarios.push({delays,report});
+  }
+  const failures=scenarios.filter(s=>s.report.result==='FAILS' && s.report.replays?.trace?.matched);
+  const complete=scenarios.length===total && scenarios.every(s=>s.report.result==='EXHAUSTED' && s.report.coverage.exhaustive);
+  return {result:failures.length?'FAILS':complete?'EXHAUSTED':'UNKNOWN',
+    total,scenarios,violations:failures.length,scope:'sampled-deadline-grid'};
+}
+module.exports.exploreDeadlineRaces=exploreDeadlineRaces;
+
 },
 "@stateprove/xstate/src/branches.cjs": function(module, exports, require) {
 'use strict';
@@ -23272,12 +24372,13 @@ function readCallback(fn) {
   }
   if (!['ArrowFunctionExpression','FunctionExpression'].includes(f?.type)
       || f.async || f.generator) reject(f);
-  let binding;
+  let binding, eventBinding;
   for (const [i, param] of f.params.entries()) {
     if (param.type === 'Identifier') continue;
     if (param.type !== 'ObjectPattern' || i !== 0) reject(param);
     for (const p of param.properties) {
       if (p.computed || p.key?.type !== 'Identifier' || p.value?.type !== 'Identifier') reject(p);
+      if (p.key.name === 'event') eventBinding = p.value.name;
       if (p.key.name === 'context') binding = p.value.name;
     }
   }
@@ -23287,7 +24388,8 @@ function readCallback(fn) {
     body = body.body[0].argument;
   }
   const isContext = n => binding !== undefined && n.type === 'Identifier' && n.name === binding;
-  return { body, isContext };
+  const isEvent = n => eventBinding !== undefined && n.type === 'Identifier' && n.name === eventBinding;
+  return { body, isContext, isEvent };
 }
 
 const operators = new Map([
@@ -23295,8 +24397,8 @@ const operators = new Map([
   ['===','=='], ['!==','!='], ['&&','AND'], ['||','OR']
 ]);
 
-function lower(node, isContext) {
-  const visit = n => lower(n, isContext);
+function lower(node, isContext, isEvent, fields) {
+  const visit = n => lower(n, isContext, isEvent, fields);
   switch (node?.type) {
     case 'Literal': {
       const value = node.value;
@@ -23306,7 +24408,8 @@ function lower(node, isContext) {
       break;
     }
     case 'MemberExpression':
-      if (!node.computed && node.property.type === 'Identifier' && isContext(node.object))
+      if (!node.computed && node.property.type === 'Identifier' && ((isContext(node.object) && !fields?.has(node.property.name)) ||
+          (isEvent(node.object) && fields?.has(node.property.name))))
         return { kind: 'NameExpression', parts: [node.property.name] };
       break;
     case 'UnaryExpression':
@@ -23324,13 +24427,13 @@ function lower(node, isContext) {
   reject(node);
 }
 
-function callbackExpr(fn) {
-  const { body, isContext } = readCallback(fn);
-  return lower(body, isContext);
+function callbackExpr(fn, fields) {
+  const { body, isContext, isEvent } = readCallback(fn);
+  return lower(body, isContext, isEvent, fields);
 }
 
-function callbackAssignment(fn) {
-  const { body, isContext } = readCallback(fn);
+function callbackAssignment(fn, fields) {
+  const { body, isContext, isEvent } = readCallback(fn);
   if (body?.type !== 'ObjectExpression') reject(body);
   const updates = Object.create(null);
   for (const [i, p] of body.properties.entries()) {
@@ -23338,7 +24441,7 @@ function callbackAssignment(fn) {
     if (p.type !== 'Property' || p.computed || p.method || p.kind !== 'init') reject(p);
     const name = p.key.type === 'Identifier' ? p.key.name : p.key.value;
     if (typeof name !== 'string' || name === '__proto__' || Object.hasOwn(updates,name)) reject(p);
-    updates[name] = lower(p.value, isContext);
+    updates[name] = lower(p.value, isContext, isEvent, fields);
   }
   return updates;
 }
@@ -23422,6 +24525,37 @@ function diagnostics(machine, options) {
   };
 }
 module.exports = { diagnostics, validReference };
+
+},
+"@stateprove/xstate/src/event-parameters.cjs": function(module, exports, require) {
+'use strict';
+const { Unsupported } = require('@stateprove/core');
+
+// Only explicit schemas introduce safe-integer payloads into symbolic proofs.
+function eventParameters(schema, events, reserved) {
+  const result = new Map();
+  if (schema === undefined) return result;
+  if (!schema || typeof schema !== 'object' || Array.isArray(schema)) throw new Unsupported('Invalid eventParameters');
+  for (const [event, fields] of Object.entries(schema)) {
+    if (!events.has(event) || !Array.isArray(fields) || !fields.length ||
+        fields.length > 16 || new Set(fields).size !== fields.length ||
+        Array.from(fields).some(k => typeof k !== 'string' || !/^[A-Za-z][A-Za-z0-9_]*$/.test(k) ||
+          k === 'type' || /^spOld[0-9]+$/.test(k) || k in Object.prototype || reserved.has(k))) {
+      throw new Unsupported('Invalid or shadowed integer parameters for '+event);
+    }
+    result.set(event,new Set(fields));
+  }
+  return result;
+}
+function parameters(fields) {
+  return Array.from(fields ?? [], name=>({name,type:'int'}));
+}
+function checkedArgs(args,fields) {
+  if (typeof args!=='object' || !args || Array.isArray(args) || Object.keys(args).length!==(fields?.size??0) ||
+      [...(fields??[])].some(k=>!Object.hasOwn(args,k)||!Number.isSafeInteger(args[k]))) throw Error('INVALID_ARGUMENTS');
+  return Object.fromEntries([...(fields??[])].map(k=>[k,args[k]]));
+}
+module.exports = { eventParameters, parameters, checkedArgs };
 
 },
 "@stateprove/xstate/src/explore.cjs": function(module, exports, require) {
@@ -24040,7 +25174,7 @@ function tokenize(src) {
   return tokens;
 }
 
-function parseExpr(src) {
+function parseExpr(src, fields) {
   const tokens = tokenize(String(src).trim());
   let pos = 0;
   const peek = () => tokens[pos] || null;
@@ -24169,9 +25303,11 @@ function parseExpr(src) {
           return { kind: 'CallExpression', callee: field.value, args };
         }
         if (t.value === 'context' || t.value === 'ctx') {
+          if (fields?.has(field.value)) throw Error('Undeclared context field');
           return { kind: 'NameExpression', parts: [field.value] };
         }
         if (t.value === 'event') {
+          if (fields?.has(field.value)) return { kind:'NameExpression', parts:[field.value] };
           throw new Error('Event payload property event.' + field.value + ' is not supported in static verification');
         }
         throw new Error('Unsupported member access: ' + t.value + '.' + field.value);
@@ -24386,7 +25522,7 @@ function proveXState(machineOrConfig, opts = {}) {
   try {
     const M = xstateToIR(machineOrConfig, opts);
     const factory = factoryFor(machineOrConfig, M, opts);
-    const result = core.prove(M, factory, opts);
+    const result = core.prove(M, factory, opts.proofEngine ? opts : { ...opts, quickConcrete: opts.quickConcrete ?? 'auto' });
     return withActorReplay(result, machineOrConfig, M, opts);
   } catch (e) {
     if (e instanceof core.Unsupported || (e && e.code === 'PROVE_NOT_SUPPORTED')) {
@@ -24405,7 +25541,7 @@ async function proveXStateAsync(machineOrConfig, opts = {}) {
   try {
     const M = xstateToIR(machineOrConfig, opts);
     const factory = factoryFor(machineOrConfig, M, opts);
-    const result = await core.proveAsync(M, factory, opts);
+    const result = await core.proveAsync(M, factory, opts.proofEngine ? opts : { ...opts, quickConcrete: opts.quickConcrete ?? 'auto' });
     return withActorReplay(result, machineOrConfig, M, opts);
   } catch (e) {
     if (e instanceof core.Unsupported || (e && e.code === 'PROVE_NOT_SUPPORTED')) {
@@ -24421,8 +25557,8 @@ async function proveXStateAsync(machineOrConfig, opts = {}) {
 }
 
 // Replay a Stateprove counterexample directly on a real XState v5 createActor(machine)
-function replayOnXStateActor(machine, replaySteps, xstateRuntime) {
-  return replayStepsOnActor(machine, xstateToIR(machine), replaySteps, xstateRuntime);
+function replayOnXStateActor(machine, replaySteps, xstateRuntime, options = {}) {
+  return replayStepsOnActor(machine, xstateToIR(machine, options), replaySteps, xstateRuntime);
 }
 
 function replayStepsOnActor(machine, M, replaySteps, xstateRuntime) {
@@ -24433,7 +25569,12 @@ function replayStepsOnActor(machine, M, replaySteps, xstateRuntime) {
     for (const st of replaySteps || []) {
       let r;
       if (st.op === 'start') r = eng.start(st.inputs || {});
-      else if (st.op === 'dispatch') r = eng.dispatch(st.event, st.args || {});
+      else if (st.op === 'dispatch') {
+        const event=M.events.find(e=>e.name===st.event);
+        const fields=new Set(event?.parameters.map(p=>p.name));
+        const args=fields.size ? require('./event-parameters.cjs').checkedArgs(st.args??{},fields) : st.args??{};
+        r=eng.dispatch(st.event,args);
+      }
       else if (st.op === 'setInputs') r = eng.setInputs(st.inputs || {});
       else if (st.op === 'advance') r = eng.advance(st.d);
       else continue;
@@ -24447,6 +25588,7 @@ function replayStepsOnActor(machine, M, replaySteps, xstateRuntime) {
 }
 
 module.exports = {
+  ...require('./regression.cjs'),
   exploreXState: require('./explore.cjs').exploreXState,
   replayExploration: require('./explore.cjs').replayExploration,
   minimizeCounterexample: require('./explore.cjs').minimizeCounterexample,
@@ -25272,6 +26414,72 @@ function proveParallelXState(machines, options) {
 module.exports = { proveParallelXState };
 
 },
+"@stateprove/xstate/src/regression.cjs": function(module, exports, require) {
+'use strict';
+const {xstateToIR} = require('./xstate-adapter.cjs');
+
+function invariants(model) {
+  return model.states.filter(s=>s.invariant).map(s=>[s.name,s.invariant]);
+}
+
+function validate(model,steps) {
+  if (!Array.isArray(steps) || !steps.length || steps.length>10000) throw Error('INVALID_TRACE');
+  for (const [i,s] of steps.entries()) {
+    if (!s || (s.times??1)!==1 || Object.keys(s.inputs??{}).length) throw Error('INVALID_TRACE');
+    if (!i && s.op==='start') continue;
+    if (i && s.op==='advance' && Number.isSafeInteger(s.d) && s.d>=0) continue;
+    if (i && s.op==='dispatch') {
+      const event=model.events.find(e=>e.name===s.event);
+      if (!event) throw Error('UNKNOWN_EVENT');
+      require('./event-parameters.cjs').checkedArgs(s.args??{},new Set(event.parameters.map(p=>p.name)));
+      continue;
+    }
+    throw Error('INVALID_TRACE');
+  }
+}
+
+// This runs trusted application code. Only a final guard rejection is an
+// acceptable repair; losing a prefix would silently disable the regression.
+function runActorRegression(machine,fixture) {
+  const {eventParameters,steps,expected}=fixture;
+  const model=xstateToIR(machine,{eventParameters});
+  validate(model,steps);
+  const current=invariants(model);
+  if (!current.length || (expected && JSON.stringify(current)!==JSON.stringify(expected)))
+    throw Error('INVARIANT_CHANGED');
+  const result=require('./index.cjs').replayOnXStateActor(machine,steps,undefined,{eventParameters});
+  if (result.failed) throw Error(result.code+' at step '+(result.trace.length-1));
+  if (result.trace.length!==steps.length) throw Error('INCOMPLETE_TRACE');
+  for (const [i,t] of result.trace.entries()) {
+    if (!t.result.ok && !(i===steps.length-1 && t.step.op==='dispatch' &&
+        t.result.rejected && t.result.code==='EVENT_UNHANDLED')) throw Error('REJECTED_STEP '+i);
+  }
+}
+
+// Generation is data-only. The test loads the subject only at test time.
+function generateActorRegression(model,report,{runner='node'}={}) {
+  if (!['node','vitest'].includes(runner) || report.result!=='FAILS' ||
+      report.code!=='INVARIANT_VIOLATION' || report.model!==model.name) throw Error('INVARIANT_COUNTEREXAMPLE_REQUIRED');
+  validate(model,report.replay);
+  const expected=invariants(model);
+  if (!expected.length) throw Error('INVARIANT_REQUIRED');
+  const eventParameters=Object.fromEntries(model.events.filter(e=>e.parameters.length)
+    .map(e=>[e.name,e.parameters.map(p=>p.name)]));
+  const fixture=JSON.stringify({expected,steps:report.replay,eventParameters});
+  const imports=runner==='node'
+    ? "const {test} = require('node:test');"
+    : "import {test} from 'vitest';\nimport {createRequire} from 'node:module';\nconst require = createRequire(import.meta.url);";
+  return imports+`
+const {runActorRegression} = require('@stateprove/xstate');
+const subject = require(process.env.STATEPROVE_MACHINE || './machine.cjs');
+const machine = subject.machine ?? subject.default ?? subject;
+const fixture = JSON.parse(${JSON.stringify(fixture)});
+test('Stateprove actor preserves its invariants', () => runActorRegression(machine,fixture));
+`;
+}
+module.exports={generateActorRegression,runActorRegression};
+
+},
 "@stateprove/xstate/src/snapshot.cjs": function(module, exports, require) {
 'use strict';
 // The XState stabilization loop runs synchronously inside a single transition.
@@ -25574,8 +26782,13 @@ class XStateActorStepEngine {
         clock.clearTimeout(id);
       },
     } });
+    this.runtimeError = null;
+    this.actor.subscribe({error: error => {
+      this.runtimeError = {ok:false, code:'RUNTIME_ERROR', message:String(error?.message ?? error)};
+    }});
     try {
       this.actor.start();
+      if (this.runtimeError) return this.runtimeError;
     } catch (e) {
       const msg = e && e.message ? e.message : String(e);
       const isLoop = /infinite|microstep|maximum call stack/i.test(msg);
@@ -25598,6 +26811,7 @@ class XStateActorStepEngine {
     }
     try {
       this.actor.send({ type: event, ...(args || {}) });
+      if (this.runtimeError) return this.runtimeError;
     } catch (e) {
       const msg = e && e.message ? e.message : String(e);
       const isLoop = /infinite|microstep|maximum call stack/i.test(msg);
@@ -25624,6 +26838,7 @@ class XStateActorStepEngine {
       let next = end;
       for (const due of this.pending.values()) if (due < next) next = due;
       this.clock.increment(next - this.logicalTime);
+      if (this.runtimeError) return this.runtimeError;
       this.logicalTime = next;
       const snap = this.snapshot();
       const inv = this._checkInvariants(snap);
@@ -25671,6 +26886,8 @@ module.exports = { XStateActorStepEngine, createXStateActorStepEngineFactory, st
 const { Unsupported } = require('@stateprove/core');
 const { parseExpr } = require('./expr-parser.cjs');
 
+const { eventParameters, parameters } = require('./event-parameters.cjs');
+const payload = Symbol('payload');
 const { callbackExpr, callbackAssignment } = require('./callback-ast.cjs');
 
 function normalizeConfig(machineOrConfig) {
@@ -25713,7 +26930,7 @@ function parseActions(actions, varTypes, impl, abs, snapshotName) {
       || (act.assignment && (typeof act.assignment === 'object' || typeof act.assignment === 'function') ? act.assignment : null);
     const parsed = typeof assignment === 'function' || typeof assignment === 'string';
     if (parsed) {
-      try { assignment = callbackAssignment(assignment); }
+      try { assignment = callbackAssignment(assignment, impl[payload]); }
       catch (e) {
         if (abs) continue;
         throw new Unsupported('Unsupported assign callback: ' + e.message);
@@ -25755,7 +26972,7 @@ function parseActions(actions, varTypes, impl, abs, snapshotName) {
         ast = { kind: 'Literal', literalType: 'string', value: rhs };
       } else {
         try {
-          ast = typeof rhs === 'function' ? callbackExpr(rhs) : parseExpr(rhs);
+          ast = typeof rhs === 'function' ? callbackExpr(rhs, impl[payload]) : parseExpr(rhs, impl[payload]);
           if (abs && !astUsesOnlyVars(ast, varTypes)) continue;
         } catch (e) {
           if (abs) continue;
@@ -25818,13 +27035,13 @@ function parseGuard(guard, varTypes, impl = {}, abs = false) {
     let ast = null;
     if (typeof guard === 'string') {
       if (impl.guards && impl.guards[guard]) return parseGuard(impl.guards[guard], varTypes, impl, abs);
-      ast = parseExpr(guard);
+      ast = parseExpr(guard, impl[payload]);
     } else if (typeof guard === 'function') {
-      ast = callbackExpr(guard);
+      ast = callbackExpr(guard, impl[payload]);
     } else if (typeof guard === 'object' && typeof guard.type === 'string' && impl.guards && impl.guards[guard.type]) {
       return parseGuard(impl.guards[guard.type], varTypes, impl, abs);
     } else if (typeof guard === 'object' && typeof guard.predicate === 'function') {
-      ast = callbackExpr(guard.predicate);
+      ast = callbackExpr(guard.predicate, impl[payload]);
     } else {
       if (abs) return null;
       throw new Unsupported('Unsupported guard form: ' + JSON.stringify(guard));
@@ -26076,6 +27293,7 @@ function xstateToIR(machineOrConfig, opts = {}) {
 
   // Compile transitions honoring XState v5 first-match semantics on guarded transition arrays
   const transitions = [];
+  const schemas = eventParameters(opts.eventParameters,eventSet,varTypes);
   const branchState = new Map();
   rawTransitions.forEach((rt, idx) => {
     const obj = rt.obj || {};
@@ -26094,7 +27312,9 @@ function xstateToIR(machineOrConfig, opts = {}) {
       }
     }
 
-    const ownGuard = parseGuard(obj.guard, varTypes, impl, abs);
+    const fields = rt.triggerKind === 'event' && schemas.get(rt.trigger);
+    const scope = fields ? { ...impl, [payload]: fields } : impl;
+    const ownGuard = parseGuard(obj.guard, varTypes, scope, abs);
     let effectiveGuard = ownGuard;
     if (bs.priorGuards.length > 0) {
       let negAll = null;
@@ -26133,7 +27353,7 @@ function xstateToIR(machineOrConfig, opts = {}) {
       target,
       rank: [1, depth, exact],
       guard: effectiveGuard,
-      action: parseActions(obj.actions, varTypes, impl, abs, snapshotName),
+      action: parseActions(obj.actions, varTypes, scope, abs, snapshotName),
     });
   });
 
@@ -26142,7 +27362,7 @@ function xstateToIR(machineOrConfig, opts = {}) {
     initial: rootName,
     enums: [],
     values,
-    events: [...eventSet].map((name) => ({ name, parameters: [] })),
+    events: [...eventSet].map((name) => ({ name, parameters: parameters(schemas.get(name)) })),
     timers,
     limits: { microsteps: 64, evaluations: 100000 },
     states,
@@ -26306,6 +27526,7 @@ function blockToDpp(blk, timerPathMap, promoteReal = false) {
 
 function xstateToDpp(machineOrConfig, opts = {}) {
   const M = xstateToIR(machineOrConfig, opts);
+  if (M.events.some(e=>e.parameters.length)) throw Error('Event parameters cannot be exported to DPP');
   const byParent = new Map();
   for (const s of M.states) {
     const p = s.parent || '';

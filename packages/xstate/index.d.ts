@@ -25,6 +25,7 @@ export interface ActorReplay {
 }
 
 export interface XStateOptions extends ProveOptions {
+  eventParameters?: Record<string, readonly string[]>;
   abstractEffects?: boolean;
   useRealActor?: boolean;
   replayOnActor?: boolean;
@@ -32,6 +33,8 @@ export interface XStateOptions extends ProveOptions {
 }
 
 export type XStateResult = ProveResult & { actorReplay?: ActorReplay; abstractResult?: ProveResult };
+export function generateActorRegression(model: TransitionSystemIR, report: ProveResult, options?: {runner?: 'node'|'vitest'}): string;
+export function runActorRegression(machine: XStateMachine, fixture: {steps: NonNullable<ProveResult['replay']>; expected?: unknown[]; eventParameters?: XStateOptions['eventParameters']}): void;
 export function xstateToIR(input: XStateInput, opts?: XStateOptions): TransitionSystemIR;
 export function xstateToDpp(input: XStateInput, opts?: XStateOptions): string;
 export function createXStateStepEngineFactory(input: XStateInput, opts?: XStateOptions): StepEngineFactory;
@@ -298,3 +301,8 @@ export interface NetworkResult {
   }>>;
 }
 export function proveXStateNetwork(parts:readonly NetworkParticipant[], options:NetworkOptions | NetworkLivenessOptions):NetworkResult;
+
+export function exploreDeadlineRaces<M extends AsyncMachine>(
+  machine: M, options: AsyncOptions<M>, sweep: {ids:string[];deadlineMs:number;maxScenarios?:number;includeStalls?:boolean}
+): {result:'FAILS'|'EXHAUSTED'|'UNKNOWN';total:number;violations:number;scope:'sampled-deadline-grid';
+    scenarios:Array<{delays:Record<string,number|null>;report:ExplorationResult}>};

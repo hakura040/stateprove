@@ -63,7 +63,7 @@ function tokenize(src) {
   return tokens;
 }
 
-function parseExpr(src) {
+function parseExpr(src, fields) {
   const tokens = tokenize(String(src).trim());
   let pos = 0;
   const peek = () => tokens[pos] || null;
@@ -192,9 +192,11 @@ function parseExpr(src) {
           return { kind: 'CallExpression', callee: field.value, args };
         }
         if (t.value === 'context' || t.value === 'ctx') {
+          if (fields?.has(field.value)) throw Error('Undeclared context field');
           return { kind: 'NameExpression', parts: [field.value] };
         }
         if (t.value === 'event') {
+          if (fields?.has(field.value)) return { kind:'NameExpression', parts:[field.value] };
           throw new Error('Event payload property event.' + field.value + ' is not supported in static verification');
         }
         throw new Error('Unsupported member access: ' + t.value + '.' + field.value);

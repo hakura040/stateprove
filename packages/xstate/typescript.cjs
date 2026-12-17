@@ -1,6 +1,7 @@
 'use strict';
 // Optional Node entry point. Static analysis never imports the subject.
 const ts=require('typescript');
+const {eventParameters,parameters,checkedArgs}=require('./src/event-parameters.cjs');
 function reject(node,code) {
   const file=node.getSourceFile();
   const p=file.getLineAndCharacterOfPosition(node.getStart(file));
@@ -54,13 +55,14 @@ function unwrap(n) {
 function pure(fn) {
   if (!ts.isArrowFunction(fn) || fn.modifiers?.length || fn.parameters.length!==1) reject(fn,'EXPECTED_ARROW');
   const param=fn.parameters[0];
-  if (param.initializer || param.dotDotDotToken || !/^\{\s*context\s*\}$/.test(param.name.getText()))
+  const withEvent=/^\{\s*(?:context\s*,\s*event|event\s*,\s*context)\s*\}$/.test(param.name.getText());
+  if (param.initializer || param.dotDotDotToken || !withEvent && !/^\{\s*context\s*\}$/.test(param.name.getText()))
     reject(param,'EXPECTED_CONTEXT');
   function visit(n) {
     if (ts.isParenthesizedExpression(n)) return visit(n.expression);
     if (ts.isIdentifier(n) || ts.isStringLiteral(n) || ts.isNumericLiteral(n) ||
         n.kind===ts.SyntaxKind.TrueKeyword || n.kind===ts.SyntaxKind.FalseKeyword) return;
-    if (ts.isPropertyAccessExpression(n) && n.expression.getText()==='context' && !n.questionDotToken) return;
+    if (ts.isPropertyAccessExpression(n) && (n.expression.getText()==='context'||withEvent && n.expression.getText()==='event') && !n.questionDotToken) return;
     if (ts.isBinaryExpression(n) && ['+','-','<','<=','>','>=','===','!==','&&','||'].includes(n.operatorToken.getText())) {
       visit(n.left); visit(n.right); return;
     }
@@ -154,10 +156,12 @@ function integer(n) {
       !Number.isSafeInteger(Number(n.text))) reject(n,'EXPECTED_SAFE_INTEGER');
   return Number(n.text);
 }
-function ssa(source) {
+function ssa(source,options={}) {
   const {handlers,invariant,states,config}=analyze(source);
   const fields=object(config.context),keys=Object.keys(fields);
   const initial=Object.fromEntries(keys.map(k=>[k,integer(fields[k])]));
+  const schemas=eventParameters(options.eventParameters,new Set(handlers.map(h=>h.event)),
+    new Set(keys.flatMap(k=>['tmp_'+k,'v_'+k])));
   const operations=[];
   function emit(op,type,args,value,node) {
     const id=operations.length;
@@ -166,7 +170,7 @@ function ssa(source) {
     return id;
   }
   const inputs=new Map(keys.map(k=>[k,emit('read','int',[],k,fields[k])]));
-  function convert({locals,paths},property) {
+  function convert({locals,paths,event},property) {
     const env=new Map();
     function expr(node,expected) {
       const n=unwrap(node);
@@ -175,8 +179,13 @@ function ssa(source) {
         if (!env.has(n.text)) reject(n,'UNBOUND_LOCAL');
         id=env.get(n.text);
       } else if (ts.isPropertyAccessExpression(n)) {
-        if (!inputs.has(n.name.text)) reject(n,'UNKNOWN_FIELD');
-        id=inputs.get(n.name.text);
+        if (n.expression.getText()==='event') {
+          if (property || !schemas.get(event)?.has(n.name.text)) reject(n,'UNDECLARED_EVENT_PARAMETER');
+          id=emit('parameter','int',[],n.name.text,n);
+        } else {
+          if (!inputs.has(n.name.text)) reject(n,'UNKNOWN_FIELD');
+          id=inputs.get(n.name.text);
+        }
       } else if (ts.isNumericLiteral(n)) id=emit('literal','int',[],integer(n),n);
       else if ([ts.SyntaxKind.TrueKeyword,ts.SyntaxKind.FalseKeyword].includes(n.kind))
         id=emit('literal','bool',[],n.kind===ts.SyntaxKind.TrueKeyword,n);
@@ -194,7 +203,7 @@ function ssa(source) {
       return id;
     }
     for (const d of locals) {
-      if (d.name.text==='context'||env.has(d.name.text)) reject(d,'SHADOWED_LOCAL');
+      if (d.name.text==='context'||d.name.text==='event'||env.has(d.name.text)) reject(d,'SHADOWED_LOCAL');
       env.set(d.name.text,expr(d.initializer));
     }
     return paths.map(({conditions,value})=>{
@@ -210,7 +219,7 @@ function ssa(source) {
   }
   const edges=handlers.flatMap(h=>convert(h,false).map(path=>({...path,from:h.from,event:h.event})));
   return {name:config.id?.text||'Machine',start:config.initial.text,states:Object.keys(states),
-    keys,initial,operations,edges,properties:convert(invariant,true)};
+    keys,initial,operations,edges,schemas,properties:convert(invariant,true)};
 }
 module.exports.ssa=ssa;
 
@@ -230,7 +239,7 @@ function expressions(program) {
     sizes.push(size);
     const [a,b,c]=args.map(i=>nodes[i]);
     const operator=operators[op]||op;
-    nodes.push(op==='literal'?literal(value,type):op==='read'?read('v_'+value):
+    nodes.push(op==='literal'?literal(value,type):op==='read'?read('v_'+value):op==='parameter'?read(value):
       op==='ite'?{kind:'ConditionalExpression',test:a,consequent:b,alternate:c}:
       args.length===1?unary(operator,a):binary(operator,a,b));
   }
@@ -252,7 +261,7 @@ function modelOf(p) {
   const assign=(target,expression)=>({kind:'AssignmentStatement',target,expression});
   const values=p.keys.flatMap(k=>[variable('v_'+k,p.initial[k]),variable('tmp_'+k,0)]);
   const states=p.states.map(name=>({name,parent:null,leaf:true,initialChild:null,entry:null,exit:null,invariant}));
-  const events=Array.from(new Set(p.edges.map(e=>e.event)),name=>({name,parameters:[]}));
+  const events=Array.from(new Set(p.edges.map(e=>e.event)),name=>({name,parameters:parameters(p.schemas.get(name))}));
   const transitions=p.edges.map((e,i)=>({
     id:'T'+i,source:e.from,sourceKind:'state',trigger:e.event,triggerKind:'event',
     kind:e.target?'external':'internal',target:e.target||null,rank:[1,1,1],guard:guard(e),
@@ -264,7 +273,7 @@ function modelOf(p) {
   return {name:p.name,initial:p.start,values,states,events,transitions,enums:[],timers:[],
     limits:{microsteps:64,evaluations:100000}};
 }
-module.exports.compile=source=>modelOf(ssa(source));
+module.exports.compile=(source,options)=>modelOf(ssa(source,options));
 
 const core=require('@stateprove/core');
 function run(model,timeoutMs) {
@@ -275,22 +284,22 @@ function unknown(err) {
   return {result:'UNKNOWN',code:err.code||'UNSUPPORTED',reason:err.message,line:err.line,column:err.column};
 }
 // Mathematical result kept separate from the JS verdict.
-module.exports.proveMath=(source,{timeoutMs=5000}={})=>{
+module.exports.proveMath=(source,{timeoutMs=5000,eventParameters}={})=>{
   try {
-    const report=run(module.exports.compile(source),timeoutMs);
+    const report=run(module.exports.compile(source,{eventParameters}),timeoutMs);
     return {...report,domain:'mathematical-integers'};
   } catch (e) { return unknown(e); }
 };
 
 // JS verdict requires both the unbounded invariant and the separate
 // arithmetic-node overflow proof from the common engine.
-module.exports.prove=(source,{timeoutMs=5000}={})=>{
+module.exports.prove=(source,{timeoutMs=5000,eventParameters}={})=>{
   try {
-    const model=module.exports.compile(source);
+    const model=module.exports.compile(source,{eventParameters});
     if (!Number.isSafeInteger(timeoutMs) || timeoutMs<1) throw Error('INVALID_TIMEOUT');
     const budgetMs=Math.min(100,Math.floor(timeoutMs/10));
     if (budgetMs) {
-      const short=core.quickConcrete(model,core.createIRStepEngineFactory(model),{budgetMs});
+      const short=core.probeConcrete(model,core.createIRStepEngineFactory(model),{budgetMs});
       if (short.result==='FAILS' && ['EVAL_OVERFLOW','INVARIANT_VIOLATION'].includes(short.code)) return short;
     }
     const report=run(model,timeoutMs-budgetMs);
@@ -305,13 +314,13 @@ module.exports.prove=(source,{timeoutMs=5000}={})=>{
 
 // Explicit opt-in only. Transpiled JavaScript runs with the caller's
 // privileges. The import mapping fixes the XState runtime, not a sandbox.
-module.exports.replayTrusted=(source,runtime,report)=>{
+module.exports.replayTrusted=(source,runtime,report,options={})=>{
   let actor;
   try {
     const steps=report.replay;
     if (report.result!=='FAILS' || !['INVARIANT_VIOLATION','EVAL_OVERFLOW'].includes(report.code) ||
         !Array.isArray(steps) || !steps.length || steps.length>10000) throw Error('INVALID_TRACE');
-    const p=ssa(source),model=modelOf(p);
+    const p=ssa(source,options),model=modelOf(p);
     const session=core.createIRStepEngineFactory(model).createSession();
     const js=ts.transpileModule(source,{compilerOptions:{
       target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS
@@ -327,11 +336,13 @@ module.exports.replayTrusted=(source,runtime,report)=>{
     for (const [i,step] of steps.entries()) {
       if (i===0 ? step.op!=='start' : step.op!=='dispatch' ||
           !model.events.some(e=>e.name===step.event)) throw Error('INVALID_STEP');
-      if (Object.keys(step.args||{}).length || Object.keys(step.inputs||{}).length) throw Error('INVALID_ARGUMENTS');
-      const result=i?session.dispatch(step.event,{}):session.start();
+      const fields=i?p.schemas.get(step.event):undefined;
+      const args=checkedArgs(step.args??{},fields);
+      if (Object.keys(step.inputs||{}).length) throw Error('INVALID_ARGUMENTS');
+      const result=i?session.dispatch(step.event,args):session.start();
       const last=i===steps.length-1;
       if (result.code!==(last?report.code:'OK') || step.code!==result.code) throw Error('VERDICT_MISMATCH');
-      if (i) actor.send({type:step.event});
+      if (i) actor.send({...args,type:step.event});
       else actor.start();
       if (error) throw error;
       const live=actor.getSnapshot();

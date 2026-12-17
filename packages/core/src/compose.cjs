@@ -206,13 +206,13 @@ class Checker {
 // ---------- the whole ----------
 // encoder, ic3prove: those of prove-smt.cjs; deadline: the end of the main proof. Answers { result, ... } as ic3prove does when PROVED,
 // else { kept } (the lemmas Houdini kept, for IC3ia) and info
-function run(M, Em, { encoder, ic3prove, deadline }) {
+function run(M, Em, { encoder, ic3prove, deadline, autoSlice = false }) {
   const t0 = Date.now(), info = { meaning: 'the parts of one shape folded to three, the lemmas of that small model moved to every part, checked by leaf (compose.cjs)' };
   const F = fold(M);
   // (compose-slice.cjs): a model with no parts of one shape, each part proved alone (SML_COMPOSE_SLICE=0 off)
   if (!F) { const no = { ...info, folded: false, why: 'no four or more top states of one shape' };
     if ((typeof process !== 'undefined' && process.env ? process.env.SML_COMPOSE_SLICE : undefined) === '0') return { info: no };
-    const r = require('./compose-slice.cjs').make({ Checker, parse, show, byLeaf, ranges, and, or }).run(M, Em, { encoder, ic3prove, deadline });
+    const r = require('./compose-slice.cjs').make({ Checker, parse, show, byLeaf, ranges, and, or }).run(M, Em, { encoder, ic3prove, deadline, autoSlice });
     return { ...r, info: { ...no, slice: r.info } }; }
   info.classes = F.classes.map((g, i) => ({ members: g.length, kept: F.kept[i] }));
   let Es, rs; const t1 = Date.now();

@@ -105,6 +105,12 @@ export interface ProveOptions {
   depth?: number;
   solver?: 'own' | 'z3';
   z3?: string;
+  /** Try replay-confirmed counterexamples first. Defaults on for v5/DPP with integer event arguments, >=32 IR states or >=16 IR states and >=64 transitions. */
+  quickConcrete?: boolean;
+  /** Disable binary64 witness search and rounded re-certification. */
+  binary64?: boolean;
+  /** Attempt a second inductive proof with bounded binary64 rounding errors. */
+  realInterval?: boolean;
   skipOverflow?: boolean;
   concreteLassoMs?: number;
   disableStallProbe?: boolean;
@@ -128,16 +134,28 @@ export interface AsyncProveOptions extends Omit<ProveOptions, 'onStuck'> {
 }
 
 export interface ProveResult {
+  method?: string;
+  ms?: number;
   queries?: number;
   predicates?: number;
   onStuckRounds?: number;
+  realInterval?: {
+    status: 'CERTIFIED_BINARY64' | 'NOT_CERTIFIED' | 'NOT_SUPPORTED';
+    bound?: string; error?: string; invariant?: string; why?: string; ms: number;
+  };
   result: 'PROVED' | 'PROVED_EXACT_REALS' | 'FAILS' | 'UNKNOWN' | 'NOT_SUPPORTED' | 'NOT_CERTIFIED' | 'NOT_CONFIRMED' | 'FAILS_BEYOND_DEPTH';
   model: string;
   proofMs?: number;
   overflow?: {
-    result: 'NONE' | 'NOT_EXCLUDED' | 'SKIPPED';
+    result: 'NONE' | 'NOT_EXCLUDED' | 'SKIPPED' | 'FOUND';
     atMostOperations?: Record<string, unknown>;
     atMostNotShown?: string;
+    /** Mathematical prediction along one repeated event. Only the prefix is replayed. */
+    quadraticGrowth?: {
+      event: string; counter: string; accumulator: string; increment: string;
+      initialCounter: string; initialAccumulator: string;
+      firstUnsafeDispatch: string; replayedDispatches: number;
+    };
     pendingWrites?: Array<{ variable: string; owner: string; phase: 'action' | 'entry' | 'exit'; delta?: string; firstUnsafeOperand?: string }>;
   };
   replay?: Array<Record<string, unknown>>;
@@ -156,6 +174,7 @@ export interface ProveResult {
   };
 }
 
+export function probeConcrete(model: TransitionSystemIR, factory: StepEngineFactory, options: {budgetMs:number; guided?:boolean}): ProveResult;
 export function prove(model: TransitionSystemIR, engineFactory: StepEngineFactory, opts?: ProveOptions): ProveResult;
 export function proveAsync(model: TransitionSystemIR, engineFactory: StepEngineFactory, opts?: AsyncProveOptions): Promise<ProveResult>;
 export function proveProperty(

@@ -63,9 +63,10 @@ test('@stateprove/dpp finds and replays counterexample on pump.dpp', () => {
   assert.ok(Array.isArray(r.replay) && r.replay.length >= 2);
 });
 
-test('@stateprove/dpp proves timed-drive.dpp with exact reals', () => {
+test('@stateprove/dpp certifies timed-drive.dpp including binary64 rounding', () => {
   const r = dpp.proveDpp(dpp.SAMPLES['timed-drive.dpp'], { timeoutMs: 15000 });
-  assert.equal(r.result, 'PROVED_EXACT_REALS');
+  assert.equal(r.result, 'PROVED');
+  assert.equal(r.realInterval.status, 'CERTIFIED_BINARY64');
   assert.equal(r.overflow.result, 'NONE');
 });
 

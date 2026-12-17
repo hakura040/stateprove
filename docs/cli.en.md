@@ -8,6 +8,7 @@ Flags depend on the command. The ts and v6 commands accept the forms shown below
 
 ~~~text
 Usage: stateprove <file.dpp | file.json | file.cjs> [options]
+       stateprove ci-diff <directory> [trusted-baseline.json]
        stateprove init [directory] [--typed]
        stateprove doctor [v5|v6] [--json]
        stateprove compare <baseline.json> <current.json>
@@ -36,7 +37,7 @@ Options:
   --json-trace         Output JSONL telemetry/trace record
   --sarif              Output SARIF 2.1.0 report for CI / GitHub Actions
   --junit              Output JUnit XML report for CI systems
-  --emit-node-test     Generate a node:test regression from a DPP counterexample
+  --emit-node-test     Generate a node:test regression from a DPP or XState v5 counterexample
   --emit-vitest        Generate Vitest/Jest regression test from counterexample
   --to-mermaid         Convert .dpp model to Mermaid stateDiagram-v2
   --to-xstate          Convert .dpp model to XState v5 JavaScript module

@@ -77,7 +77,40 @@ function applyOp(eng, op) {
 }
 
 // { found, path (operations after the start), code, states, depth, ms, complete | cut }
-function search(engineFactory, M, { deadline = Infinity, maxStates = MAX_STATES } = {}) {
+// Witness search only. Keep a self-updated integer constrained by an
+// invariant, and the inputs that can change the current transition choice.
+function dependencyKey(M) {
+  function reads(expr, names = new Set()) {
+    if (!expr || typeof expr !== 'object') return names;
+    if (expr.kind === 'NameExpression') names.add(expr.parts[0]);
+    for (const child of Object.values(expr)) reads(child, names);
+    return names;
+  }
+  const constrained = new Set(), counters = new Map(), local = new Map();
+  for (const s of M.states) reads(s.invariant, constrained);
+  const ints = new Set(M.values.filter(v => v.storage === 'var' && v.type === 'int').map(v => v.name));
+  const inputs = new Set(M.values.filter(v => v.storage === 'input').map(v => v.name));
+  for (const t of M.transitions) {
+    for (const a of t.action?.statements || []) {
+      if (ints.has(a.target) && constrained.has(a.target) && reads(a.expression).has(a.target))
+        counters.set(a.target, (counters.get(a.target) || 0) + 1);
+    }
+  }
+  const vars = [...counters].sort((a,b) => b[1]-a[1]).slice(0,1).map(([name]) => name);
+  return snap => {
+    const leaf = snap.leafState;
+    if (!local.has(leaf)) {
+      const names = new Set();
+      for (const t of M.transitions)
+        if (t.sourceKind !== 'state' || leaf === t.source || leaf.startsWith(t.source + '.'))
+          reads(t.guard, names);
+      local.set(leaf, [...names].filter(n => inputs.has(n)).slice(0,2));
+    }
+    return snapKey(snap, vars, local.get(leaf), []);
+  };
+}
+
+function search(engineFactory, M, { deadline = Infinity, maxStates = MAX_STATES, byLeaf = false } = {}) {
   const t0 = Date.now(), L = (M.limits && M.limits.microsteps) || 64;
   const { events, inputs, cut } = operationsOf(M);
   const varNames = M.values.filter((v) => v.storage === 'var').map((v) => v.name);
@@ -87,7 +120,7 @@ function search(engineFactory, M, { deadline = Infinity, maxStates = MAX_STATES 
   let E = engineFactory.createSession({ fast: true });
   const st = E.start({});
   // a start that fails (an invariant false in the initial state, say) is a failure found with no operation (before: found false)
-  if (!st.ok) return st.rejected ? { found: false, states: 0, depth: 0, ms: Date.now() - t0, complete: true, start: st.code } : { found: true, path: [], code: st.code, states: 1, depth: 0, ms: Date.now() - t0, start: st.code };
+  if (!st.ok) return st.rejected ? { found: false, states: 0, depth: 0, ms: Date.now() - t0, complete: !byLeaf, start: st.code } : { found: true, path: [], code: st.code, states: 1, depth: 0, ms: Date.now() - t0, start: st.code };
 
   const hasRestore = typeof E.restore === 'function';
   const gotoNode = (node) => {
@@ -109,7 +142,10 @@ function search(engineFactory, M, { deadline = Infinity, maxStates = MAX_STATES 
   };
 
   const snap0 = E.snapshot();
-  const seen = new Set([snapKey(snap0, varNames, inNames, timerNames)]);
+  // A projected visit key is only a witness heuristic. Its exhaustion
+  // never establishes completeness, even when every leaf was visited.
+  const key = byLeaf === 'dependencies' ? dependencyKey(M) : snap => byLeaf ? snap.leafState : snapKey(snap, varNames, inNames, timerNames);
+  const seen = new Set([key(snap0)]);
   let level = [{ snap: snap0, path: [] }], depth = 0;
 
   while (level.length) {
@@ -135,7 +171,7 @@ function search(engineFactory, M, { deadline = Infinity, maxStates = MAX_STATES 
         }
         if (!r.ok) continue;
         const ns = E.snapshot();
-        const k = snapKey(ns, varNames, inNames, timerNames);
+        const k = key(ns);
         if (seen.has(k)) continue;
         seen.add(k);
         next.push({ snap: ns, path: [...node.path, op] });
@@ -144,7 +180,7 @@ function search(engineFactory, M, { deadline = Infinity, maxStates = MAX_STATES 
     level = next;
     depth += 1;
   }
-  return { found: false, states: seen.size, depth, ms: Date.now() - t0, complete: true, ...(cut ? { valuesCut: true } : {}) };
+  return { found: false, states: seen.size, depth, ms: Date.now() - t0, complete: !byLeaf, ...(cut ? { valuesCut: true } : {}) };
 }
 
 function replayPath(engineFactory, path) {

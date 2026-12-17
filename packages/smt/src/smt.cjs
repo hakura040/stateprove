@@ -408,7 +408,7 @@ class Solver {
       // |sin(x)| <= |x|: x < 0 or sin(x) <= x; x > 0 or sin(x) >= x
       this.addClause([this.lit(this.mk('<', [x, z], 'Bool')), this.lit(this.mk('<=', [v, x], 'Bool'))]);
       this.addClause([this.lit(this.mk('>', [x, z], 'Bool')), this.lit(this.mk('>=', [v, x], 'Bool'))]);
-      this.trigs.push({ op, v, x }); if (this.proof) this.proof.log.push({ k: 'fun', op, v, x }); // (C-161): named for check-unsat
+      this.trigs.push({ op, v, x }); if (this.proof) this.proof.log.push({ k: 'fun', op, v, x });
       const ck = 'trig|cos|' + arg;
       if (this.key.has(ck)) {
         const c = this.key.get(ck);
@@ -420,7 +420,7 @@ class Solver {
       this.addClause([this.lit(this.mk('>=', [v, mone], 'Bool'))]);
       this.addClause([this.lit(this.mk('<=', [v, one], 'Bool'))]);
       this.addClause([this.lit(this.mk('<', [x, z], 'Bool')), this.lit(this.mk('>', [x, z], 'Bool')), this.lit(this.mk('=', [v, one], 'Bool'))]);
-      this.trigs.push({ op, v, x }); if (this.proof) this.proof.log.push({ k: 'fun', op, v, x }); // (C-161): named for check-unsat
+      this.trigs.push({ op, v, x }); if (this.proof) this.proof.log.push({ k: 'fun', op, v, x });
       const sk = 'trig|sin|' + arg;
       if (this.key.has(sk)) {
         const s = this.key.get(sk);
@@ -433,7 +433,7 @@ class Solver {
       const s = this.trigVar('sin', st), c = this.trigVar('cos', ct);
       const prod = this.prodVar({ m: new Map([[v, R.ONE]]), c: R.ZERO }, { m: new Map([[c, R.ONE]]), c: R.ZERO });
       this.addClause([this.bound({ m: new Map([[c, R.ONE]]), c: R.ZERO }, '='), this.bound({ m: new Map([[prod, R.ONE], [s, R.MINUS_ONE]]), c: R.ZERO }, '=')]);
-      this.trigs.push({ op, v, x }); if (this.proof) this.proof.log.push({ k: 'fun', op, v, x }); // (C-161): named for check-unsat
+      this.trigs.push({ op, v, x }); if (this.proof) this.proof.log.push({ k: 'fun', op, v, x });
     }
     return v;
   }
@@ -536,6 +536,7 @@ class Solver {
     if (!added && first.length < broken.length && !refine(broken.filter((x) => !x.on))) return added;
 
     for (const tr of this.trigs) {
+      if (this.abstractPeriodicFunctions && (tr.op === 'sin' || tr.op === 'cos')) continue;
       const a = val(tr.x), fv = val(tr.v), b = tr.op === 'pow' ? val(tr.y) : null;
       if (a === null || fv === null || (tr.op === 'pow' && b === null)) { this.nlViolated++; continue; }
       const iv = enclose(tr.op, a, b); if (!iv) { this.nlViolated++; continue; }
@@ -702,13 +703,22 @@ class Solver {
     if (!this.ok) return false;
     if (!this.nlLogSkip) this.plog('input', ls);
     if (!Array.isArray(ls)) ls = Array.from(ls);
-    const seen = ls.length > 2 ? new Set() : null; const out = [];
+    // Scan the original prefix for short clauses, including level-zero
+    // literals filtered out of out. Keep linear hashing for long clauses.
+    const seen = ls.length > 8 ? new Set() : null; const out = [];
     for (let i = 0; i < ls.length; i++) {
       const l = ls[i];
       if (seen) {
         if (seen.has(-l)) return true;
         if (seen.has(l)) continue;
         seen.add(l);
+      } else if (i > 1) {
+        let duplicate = false;
+        for (let j = 0; j < i; j++) {
+          if (ls[j] === -l) return true;
+          if (ls[j] === l) { duplicate = true; break; }
+        }
+        if (duplicate) continue;
       } else if (i) {
         if (ls[0] === -l) return true;
         if (ls[0] === l) continue;

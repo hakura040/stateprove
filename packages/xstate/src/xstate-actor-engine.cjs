@@ -63,8 +63,13 @@ class XStateActorStepEngine {
         clock.clearTimeout(id);
       },
     } });
+    this.runtimeError = null;
+    this.actor.subscribe({error: error => {
+      this.runtimeError = {ok:false, code:'RUNTIME_ERROR', message:String(error?.message ?? error)};
+    }});
     try {
       this.actor.start();
+      if (this.runtimeError) return this.runtimeError;
     } catch (e) {
       const msg = e && e.message ? e.message : String(e);
       const isLoop = /infinite|microstep|maximum call stack/i.test(msg);
@@ -87,6 +92,7 @@ class XStateActorStepEngine {
     }
     try {
       this.actor.send({ type: event, ...(args || {}) });
+      if (this.runtimeError) return this.runtimeError;
     } catch (e) {
       const msg = e && e.message ? e.message : String(e);
       const isLoop = /infinite|microstep|maximum call stack/i.test(msg);
@@ -113,6 +119,7 @@ class XStateActorStepEngine {
       let next = end;
       for (const due of this.pending.values()) if (due < next) next = due;
       this.clock.increment(next - this.logicalTime);
+      if (this.runtimeError) return this.runtimeError;
       this.logicalTime = next;
       const snap = this.snapshot();
       const inv = this._checkInvariants(snap);

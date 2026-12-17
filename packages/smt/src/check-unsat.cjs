@@ -181,42 +181,64 @@ function equalitySolve(ks, isInt, limit) {
 
 // ---- clauses and reverse unit propagation (two watched literals)
 class Clauses {
-  constructor(recordRup) {
-    this.val = new Map();
+  constructor(recordRup, entries) {
+    // Never allocate by a literal ID from an external proof. Ordinary IDs
+    // are dense; sparse IDs retain their exact numeric keys in the map.
+    this.values = new Int8Array(Math.min(262144, 64 + entries * 2));
+    this.sparse = new Map();
     this.trail = [];
     this.watch = new Map();
     this.qhead = 0;
     this.dead = false;
     this.audit = recordRup ? { indices: new WeakMap(), next: 0, roots: [], units: null, closing: null } : null;
   }
-  value(l) { const v = this.val.get(Math.abs(l)); return v === undefined ? 0 : (l > 0 ? v : -v); }
-  set(l) { this.val.set(Math.abs(l), l > 0 ? 1 : -1); this.trail.push(l); }
+  value(l) {
+    const id = Math.abs(l);
+    const v = Number.isInteger(id) && id < this.values.length ? this.values[id] : this.sparse.get(id);
+    return !v ? 0 : (l > 0 ? v : -v);
+  }
+  set(l) {
+    const id = Math.abs(l), v = l > 0 ? 1 : -1;
+    if (Number.isInteger(id) && id < this.values.length) this.values[id] = v;
+    else this.sparse.set(id, v);
+    this.trail.push(l);
+  }
+  unset(l) {
+    const id = Math.abs(l);
+    if (Number.isInteger(id) && id < this.values.length) this.values[id] = 0;
+    else this.sparse.delete(id);
+  }
   w(l) { let a = this.watch.get(l); if (!a) { a = []; this.watch.set(l, a); } return a; }
   watchReason(c) {
     return { index: this.audit.indices.get(c), other: c[0], failed: c[1], tail: c.slice(2) };
   }
   propagate() {
     while (this.qhead < this.trail.length) {
-      const p = this.trail[this.qhead++], ws = this.w(p), keep = []; // the clauses watching -p (now false)
+      const p = this.trail[this.qhead++], ws = this.watch.get(p); // the clauses watching -p (now false)
+      if (!ws) continue;
+      // Compact in watch order. A replacement cannot watch -p: it must
+      // be non-false, and -p is false under this assignment.
+      let kept = 0;
       for (let i = 0; i < ws.length; i++) {
         const c = ws[i];
         if (c[0] === -p) { c[0] = c[1]; c[1] = -p; }
-        if (this.value(c[0]) > 0) { keep.push(c); continue; }
+        if (this.value(c[0]) > 0) { ws[kept++] = c; continue; }
         let moved = false;
         for (let k = 2; k < c.length; k++) if (this.value(c[k]) >= 0) { c[1] = c[k]; c[k] = -p; this.w(-c[1]).push(c); moved = true; break; }
         if (moved) continue;
-        keep.push(c);
+        ws[kept++] = c;
         if (this.value(c[0]) < 0) {
           if (this.audit) this.audit.closing = { kind: 'watchedConflict', reason: this.watchReason(c) };
-          for (let j = i + 1; j < ws.length; j++) keep.push(ws[j]);
-          this.watch.set(p, keep);
+          // A temporary conflict must not discard unvisited watches.
+          for (let j = i + 1; j < ws.length; j++) ws[kept++] = ws[j];
+          ws.length = kept;
           return true;
         }
         if (this.audit?.units) this.audit.units.push(this.watchReason(c));
         else if (this.audit) this.audit.roots.push([this.audit.indices.get(c), c[0]]);
         this.set(c[0]);
       }
-      this.watch.set(p, keep);
+      ws.length = kept;
     }
     return false;
   }
@@ -263,7 +285,7 @@ class Clauses {
         if (v === 0) this.set(-l);
       }
       if (!ok) ok = this.propagate();
-      while (this.trail.length > mark) this.val.delete(Math.abs(this.trail.pop()));
+      while (this.trail.length > mark) this.unset(this.trail.pop());
       this.qhead = Math.min(q, mark);
     }
     if (this.audit) {
@@ -351,7 +373,7 @@ function nlChecker(atoms, isInt, prods, prodOf) {
 }
 // deadline (ms since the epoch), optional: past it the check stops and the answer is not ok (unverified 'time'), never ok
 function checkProof(proof, { limit = 4000, assumptions, recordRup = false, recordArithmetic = false, deadline = null } = {}) {
-  const atoms = proof.atoms, isInt = (x) => proof.ints[x] === true, db = new Clauses(recordRup);
+  const atoms = proof.atoms, isInt = (x) => proof.ints[x] === true, db = new Clauses(recordRup, proof.log.length);
   const out = { ok: false, finals: 0, theory: 0, int: 0, learned: 0, farkas: 0, nl: 0, enc: 0, unverified: [], assumed: new Set() }, prods = new Map(), prodOf = new Map(), funs = new Map();
   if (recordRup) out.rupTraces = [];
   if (recordArithmetic) out.arithmeticTraces = [];

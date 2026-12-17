@@ -11,26 +11,57 @@ function search(P, E, names, { maxPrefix = 8, maxTurn = 10, deadline, accept = n
   const decl = (U) => [...U.free].map(([n, so]) => '(declare-const ' + n + ' ' + so + ')');
 
   const solve = (lines) => { const o = SMT.runText(['(set-logic ALL)', ...lines, '(check-sat)', ''].join('\n'), { deadline: Math.min(deadline, Date.now() + 20000), theoryProp: false, minimize: false }); return o.answers[o.answers.length - 1] === 'sat' ? o.solver : null; };
-
+  // Cache second turns by exact length, independently of the first turn.
   const ucOf = new Map(), Ucache = (c) => { if (!ucOf.has(c)) ucOf.set(c, P.unroll(E, c + 1)); return ucOf.get(c); };
+  // K increases monotonically. Second turns can be shorter, so they must
+  // keep their own exact-depth declarations in Ucache above.
+  // Only the first-turn feasibility filter is incremental. Each new depth
+  // strengthens the path. Closing constraints are scoped by push/pop.
+  // Reuse at most one adjacent prefix. Longer chains grew the learned
+  // clause database and increased propagation on input-heavy searches.
+  // Discard the entire cache at a pair boundary, never individual reasons.
+  const reuse = !(typeof process !== 'undefined' && process.env?.SML_LASSO_REUSE === '0');
+  let extend, filter;
+  const exclude = [];
   let tried = 0, rejected = 0, unconfirmed = 0, lastWhy = null;
   for (let K = 1; K <= maxPrefix + maxTurn; K += 1) {
     if (Date.now() > deadline) return { why: 'the time limit', tried, rejected, unconfirmed };
-    const U = P.unroll(E, K + 1), body = U.tried[K].body;
-    const S0 = new SMT.Solver({ deadline: Math.min(deadline, Date.now() + 20000), theoryProp: false, minimize: false });
-    for (const [n, so] of U.free) S0.declare(n, so);
-    for (const x of ints) S0.declare('|d#' + x + '|', 'Int');
-    for (const b of body) S0.assert(S0.parse(b));
-    // (the report, 3.2 (1)): an event that also sets the inputs is an operation V53 does not take (dispatch: INPUTS_WITH_EVENT,
-    // confirm below). Such a choice is left out here; before, the first loop found was one of them and the search ended without a lasso
-    const exclude = []; for (let i = 0; i < K; i += 1) U.tried[i].ops.forEach((op, oi) => { if (op.op.kind === 'event' && op.op.inputs) exclude.push('(not |c#' + i + '#' + oi + '|)'); });
-    for (const b of exclude) S0.assert(S0.parse(b));
+    extend ??= P.unrollPrefix ? P.unrollPrefix(E) : depth => P.unroll(E, depth);
+    const U = extend(K + 1), body = U.tried[K].body;
+    const end = Math.min(deadline, Date.now() + 20000);
+    // A custom unroller need not have monotone prefixes. Do not carry over
+    // a solver after an incomplete check or beyond its local deadline.
+    if (!reuse || K % 2 === 1 || !P.unrollPrefix || !filter || filter.incomplete || Date.now() >= filter.solver.deadline) {
+      filter = {solver:new SMT.Solver({deadline:end, theoryProp:false, minimize:false}),
+        declared:new Set(), asserted:0, excluded:0};
+    }
+    const S0 = filter.solver;
+    S0.deadline = end;
+    for (const [n, so] of U.free) {
+      if (!filter.declared.has(n)) {
+        S0.declare(n, so);
+        filter.declared.add(n);
+      }
+    }
+    if (!filter.asserted) for (const x of ints) S0.declare('|d#' + x + '|', 'Int');
+    for (; filter.asserted < body.length; filter.asserted++)
+      S0.assert(S0.parse(body[filter.asserted]));
+    // V53 does not dispatch an event and set inputs in the same operation.
+    // Keep the full list for the independent model-producing query below.
+    if (!P.unrollPrefix) exclude.length = 0;
+    for (let i = P.unrollPrefix ? K - 1 : 0; i < K; i++) U.tried[i].ops.forEach((op, oi) => {
+      if (op.op.kind === 'event' && op.op.inputs) exclude.push('(not |c#' + i + '#' + oi + '|)');
+    });
+    for (; filter.excluded < exclude.length; filter.excluded++)
+      S0.assert(S0.parse(exclude[filter.excluded]));
     for (let c = 1; c <= Math.min(maxTurn, K); c += 1) {
       const k = K - c; if (k > maxPrefix) continue; if (Date.now() > deadline) return { why: 'the time limit', tried, rejected, unconfirmed };
       tried += 1;
       const Sk = U.S[k], Se = U.S[K], close = ['(= ' + Sk.phase + ' 0)', names.length ? '(or ' + names.map((n) => '(>= |d#' + n + '| 1)').join(' ') + ')' : 'false']; // (or) of nothing is false (smt refuses (or))
       for (const x of E.keys) if (ints.includes(x)) close.push('(= ' + Se[x] + ' (+ ' + Sk[x] + ' |d#' + x + '|))'); else close.push('(= ' + Se[x] + ' ' + Sk[x] + ')');
-      S0.push(); for (const b of close) S0.assert(S0.parse(b)); const ans = S0.check(); S0.pop(); if (ans !== 'sat') continue;
+      S0.push(); for (const b of close) S0.assert(S0.parse(b)); const ans = S0.check(); S0.pop();
+      if (ans === 'unknown') filter.incomplete = true;
+      if (ans !== 'sat') continue;
       // a sat answer is asked again of a new solver, as before the model a solver gives depends on what it learned before, and the
       // lasso must grow in V53's binary64 and keep the truth of every atom (Zoom: the model of the reused solver broke an atom at turn n*)
       const S1 = solve([...decl(U), ...ints.map((x) => '(declare-const |d#' + x + '| Int)'), ...body.map((b) => '(assert ' + b + ')'), ...exclude.map((b) => '(assert ' + b + ')'), ...close.map((b) => '(assert ' + b + ')')]); if (!S1) continue;

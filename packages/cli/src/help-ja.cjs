@@ -11,7 +11,7 @@ module.exports = `オプション一覧
   --json-trace         計測値とトレースを JSONL で出力
   --sarif              CI 用 SARIF 2.1.0 レポートを出力
   --junit              CI 用 JUnit XML レポートを出力
-  --emit-node-test     DPP の反例から node:test 回帰テストを生成
+  --emit-node-test     DPP・XState v5 の反例から node:test 回帰テストを生成
   --emit-vitest        反例から Vitest/Jest 回帰テストを生成
   --to-mermaid         .dpp を Mermaid stateDiagram-v2 に変換
   --to-xstate          .dpp を XState v5 の JavaScript に変換

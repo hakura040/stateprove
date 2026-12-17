@@ -26,12 +26,13 @@ function readCallback(fn) {
   }
   if (!['ArrowFunctionExpression','FunctionExpression'].includes(f?.type)
       || f.async || f.generator) reject(f);
-  let binding;
+  let binding, eventBinding;
   for (const [i, param] of f.params.entries()) {
     if (param.type === 'Identifier') continue;
     if (param.type !== 'ObjectPattern' || i !== 0) reject(param);
     for (const p of param.properties) {
       if (p.computed || p.key?.type !== 'Identifier' || p.value?.type !== 'Identifier') reject(p);
+      if (p.key.name === 'event') eventBinding = p.value.name;
       if (p.key.name === 'context') binding = p.value.name;
     }
   }
@@ -41,7 +42,8 @@ function readCallback(fn) {
     body = body.body[0].argument;
   }
   const isContext = n => binding !== undefined && n.type === 'Identifier' && n.name === binding;
-  return { body, isContext };
+  const isEvent = n => eventBinding !== undefined && n.type === 'Identifier' && n.name === eventBinding;
+  return { body, isContext, isEvent };
 }
 
 const operators = new Map([
@@ -49,8 +51,8 @@ const operators = new Map([
   ['===','=='], ['!==','!='], ['&&','AND'], ['||','OR']
 ]);
 
-function lower(node, isContext) {
-  const visit = n => lower(n, isContext);
+function lower(node, isContext, isEvent, fields) {
+  const visit = n => lower(n, isContext, isEvent, fields);
   switch (node?.type) {
     case 'Literal': {
       const value = node.value;
@@ -60,7 +62,8 @@ function lower(node, isContext) {
       break;
     }
     case 'MemberExpression':
-      if (!node.computed && node.property.type === 'Identifier' && isContext(node.object))
+      if (!node.computed && node.property.type === 'Identifier' && ((isContext(node.object) && !fields?.has(node.property.name)) ||
+          (isEvent(node.object) && fields?.has(node.property.name))))
         return { kind: 'NameExpression', parts: [node.property.name] };
       break;
     case 'UnaryExpression':
@@ -78,13 +81,13 @@ function lower(node, isContext) {
   reject(node);
 }
 
-function callbackExpr(fn) {
-  const { body, isContext } = readCallback(fn);
-  return lower(body, isContext);
+function callbackExpr(fn, fields) {
+  const { body, isContext, isEvent } = readCallback(fn);
+  return lower(body, isContext, isEvent, fields);
 }
 
-function callbackAssignment(fn) {
-  const { body, isContext } = readCallback(fn);
+function callbackAssignment(fn, fields) {
+  const { body, isContext, isEvent } = readCallback(fn);
   if (body?.type !== 'ObjectExpression') reject(body);
   const updates = Object.create(null);
   for (const [i, p] of body.properties.entries()) {
@@ -92,7 +95,7 @@ function callbackAssignment(fn) {
     if (p.type !== 'Property' || p.computed || p.method || p.kind !== 'init') reject(p);
     const name = p.key.type === 'Identifier' ? p.key.name : p.key.value;
     if (typeof name !== 'string' || name === '__proto__' || Object.hasOwn(updates,name)) reject(p);
-    updates[name] = lower(p.value, isContext);
+    updates[name] = lower(p.value, isContext, isEvent, fields);
   }
   return updates;
 }

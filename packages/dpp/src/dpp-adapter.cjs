@@ -99,7 +99,7 @@ function modelOf(source, opts = {}) {
       const tn = triggerNameOf(d.trigger);
       const pri = PRI[d.priority] !== undefined ? PRI[d.priority] : 1;
       const depth = sk === 'state' || sk === 'descendants' ? (d.source.path ? d.source.path.length : 0) : 0;
-      const exact = sk === 'state' && !kids.has(sn) ? 1 : 0;
+      const exact = sk === 'state' ? 1 : 0; // V53 ranks an explicit parent above its wildcard.
       return {
         id: t.name,
         source: sn,

@@ -58,7 +58,8 @@ test('browser playground single-HTML bundle runs cleanly in a Node-free VM conte
 
   // Regression: real-valued model (timed-drive.dpp) must prove cleanly in Node-free browser VM without requiring node:child_process
   const timedRes = sandbox.Stateprove.dpp.proveDpp(sandbox.Stateprove.dpp.SAMPLES['timed-drive.dpp'], { timeoutMs: 10000 });
-  assert.equal(timedRes.result, 'PROVED_EXACT_REALS');
+  assert.equal(timedRes.result, 'PROVED');
+  assert.equal(timedRes.realInterval.status, 'CERTIFIED_BINARY64');
 
   // Regression: Playground diagnoseDpp & fixDpp work in Node-free browser VM
   const fixed = sandbox.Stateprove.dpp.fixDpp('model M { var x: int = 0; event E; initial S; state S {} transition T from S on E external to S priority normal { guard x >= 0 && x < 2; action { x++; } } }');

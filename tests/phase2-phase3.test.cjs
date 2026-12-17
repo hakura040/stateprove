@@ -91,8 +91,9 @@ test('CLI --junit, --emit-vitest, --to-mermaid, --from-mermaid, --to-dpp, --esca
 
     const rv2 = capture([xFile, '--emit-vitest']);
     assert.equal(rv2.code, 1);
-    assert.match(rv2.stdout, /from 'xstate'/);
-    assert.match(rv2.stdout, /actor\.send\(\{"type":"INC"\}\)/);
+    assert.match(rv2.stdout, /runActorRegression/);
+    assert.match(rv2.stdout, /INC/);
+    assert.doesNotMatch(rv2.stdout, /toBeDefined/);
 
     // --to-mermaid, --from-mermaid, --to-dpp
     const rm1 = capture([pumpFile, '--to-mermaid']);

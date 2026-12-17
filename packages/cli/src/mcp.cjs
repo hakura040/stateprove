@@ -9,7 +9,9 @@ const xstate = require('@stateprove/xstate');
 const { McpSessionMachine } = require('./mcp-session-machine.cjs');
 
 const xstateTools = require('./mcp-xstate.cjs');
+const repair=require('./mcp-repair.cjs');
 const TOOLS = [
+  repair.tool,
   ...xstateTools.tools,
   {
     name: 'review_dpp',
@@ -62,6 +64,7 @@ const TOOLS = [
     inputSchema: {
       type: 'object',
       properties: {
+        eventParameters: repair.eventParameters,
         config: { type: 'object', description: 'XState v5 machine configuration object' },
         timeoutMs: { type: 'integer', minimum: 1, maximum: 30000, description: 'Timeout in milliseconds (default 30000)' },
         abstractEffects: { type: 'boolean', description: 'Abstract unsupported actions/effects as symbolic transitions (default false)' },
@@ -139,7 +142,9 @@ function handleRequest(req,lang) {
         }
         return args.source;
       };
-      if (name === 'prove_xstate_v6') {
+      if (name === 'review_xstate_repair') {
+        data = repair.review(args);
+      } else if (name === 'prove_xstate_v6') {
         data = xstateTools.proveText(args);
       } else if (name === 'check_xstate') {
         data = xstateTools.checkRegistered(args,lang);
@@ -162,7 +167,7 @@ function handleRequest(req,lang) {
         }
         if (args.emitNodeTest === true) data.nodeTest = args.property ? null : require('./node-regression.cjs').nodeRegression(data);
       } else if (name === 'prove_xstate') {
-        data = xstate.proveXState(args.config, { timeoutMs: args.timeoutMs || 30000, abstractEffects: !!args.abstractEffects });
+        data = xstate.proveXState(args.config, { eventParameters:args.eventParameters, timeoutMs: args.timeoutMs || 30000, abstractEffects: !!args.abstractEffects });
       } else if (name === 'generate_lean') {
         data = dppLean.generateLean(requireSource(), { ...(args.name ? { name: args.name } : {}) });
       } else if (name === 'certify_lean') {
