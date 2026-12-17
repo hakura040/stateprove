@@ -5,7 +5,7 @@
 ## npm から導入する
 
 ~~~sh
-npm install -D -E @stateprove/cli@0.2.2
+npm install -D -E @stateprove/cli@0.3.0
 npx stateprove init
 npx stateprove ts stateprove/stock.ts.txt
 ~~~
