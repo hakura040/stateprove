@@ -18,8 +18,8 @@
 <a href="mcp-ja.html">日本語</a></nav>
 <main><h1>Verify AI-generated XState code with MCP</h1><p>Catch duplicate charges with a local Stateprove server for Claude Code or Codex.</p>
 <div class="actions"><a href="https://github.com/hakura040/stateprove/blob/main/docs/agents.en.md">Connect a client →</a><a href="https://github.com/hakura040/stateprove/blob/main/docs/mcp.en.md">Nine tools</a></div>
-<section><h2>Claude Code</h2><pre><code>claude mcp add --transport stdio --scope local stateprove -- npx -y @stateprove/cli@0.2.2 --mcp --lang en</code></pre>
-<h2>Codex</h2><pre><code>codex mcp add stateprove -- npx -y @stateprove/cli@0.2.2 --mcp --lang en</code></pre><p>Only submit non-sensitive inputs. Your AI client may transmit code to its provider. Static proof does not execute the submitted TypeScript. Actor replay executes trusted project code and requires separate authorization.</p></section>
+<section><h2>Claude Code</h2><pre><code>claude mcp add --transport stdio --scope local stateprove -- npx -y @stateprove/cli@0.3.0 --mcp --lang en</code></pre>
+<h2>Codex</h2><pre><code>codex mcp add stateprove -- npx -y @stateprove/cli@0.3.0 --mcp --lang en</code></pre><p>Only submit non-sensitive inputs. Your AI client may transmit code to its provider. Static proof does not execute the submitted TypeScript. Actor replay executes trusted project code and requires separate authorization.</p></section>
 <section><h2>Review a duplicate charge</h2><p>The AI-written draft increments the charge count on every confirmation. Two CONFIRM events yield FAILS. The fix ignores duplicates. PROVED applies only to the corrected model and invariant, not to an external payment gateway.</p>
 <code>CONFIRM → CONFIRM → <b>FAILS</b></code>
 <p>Check that charges never exceed one. Read examples/agent/draft.ts as text and call prove_xstate_v6. Show the counterexample. Keep the invariant unchanged and recheck examples/agent/fixed.ts. Do not execute either file.</p><a href="https://github.com/hakura040/stateprove/tree/main/examples/agent">Inspect both models</a></section></main>

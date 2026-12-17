@@ -5,11 +5,11 @@
   "description": "Verify XState and DPP models, find counterexamples and check safety properties locally.",
   "repository": {"url": "https://github.com/hakura040/stateprove", "source": "github"},
   "websiteUrl": "https://hakura040.github.io/stateprove/mcp.html",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "packages": [{
     "registryType": "npm",
     "identifier": "@stateprove/cli",
-    "version": "0.2.2",
+    "version": "0.3.0",
     "runtimeHint": "npx",
     "runtimeArguments": [{"type": "named", "name": "-y"}],
     "packageArguments": [{"type": "named", "name": "--mcp"}],
