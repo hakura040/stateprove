@@ -71,6 +71,9 @@ bootstrap uses a short-lived NPM_TOKEN Actions secret scoped to @stateprove
 packages with write and publishing rights. Revoke it and remove the secret
 after use. For later releases configure npm Trusted Publishing for each package
 with hakura040/stateprove and npm-publish.yml (no environment), then use oidc.
+After publication the job waits up to ten minutes across all packages for npm to show
+the expected integrity. Only registry reads are retried. If verification times out,
+check the pending versions on npm before rerunning the job.
 Retry a partial release with the same commit and version. Published versions
 with different integrity stop the run. Check the public install step.
 
@@ -78,7 +81,9 @@ main の CI 成功後、Actions の Publish npm packages を main で手動実�
 全5件の共通バージョンを v なしで入力し、dry-run で検査してください。
 初回の bootstrap は @stateprove に限定した短期の NPM_TOKEN を使います。
 公開後にトークンを失効し Secret を削除してください。以降は各パッケージで
-上記の Trusted Publishing を設定して oidc を選びます。途中で停止した場合は
+上記の Trusted Publishing を設定して oidc を選びます。
+公開後は全5件の配布物のハッシュを照合し、全体で最長10分間、読み取りだけを再試行します。
+時間切れの場合はログに残ったパッケージの反映状況をnpmで確認してから、
 同じコミットとバージョンで再実行し、公開後の導入試験まで確認してください。
 
 ## Change review / 変更点レビュー
