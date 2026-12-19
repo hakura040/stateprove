@@ -1,5 +1,18 @@
 {
   "packs": {
+    "v6-timed-delivery": {"targets": ["packages/xstate/v6.cjs", "examples/v6/child-deadline.cjs", "examples/v6/delivery-race.cjs", "examples/v6/pending.cjs"], "what": "Verify timed delivery behavior using XState v6 and regression fixtures."},
+    "v6-replicas": {"targets": ["packages/xstate/v6.cjs", "packages/xstate/v6-replicas.cjs"], "what": "Verify replicas behavior using XState v6 and regression fixtures."},
+    "v6-late": {"targets": ["packages/xstate/v6.cjs", "examples/v6/late-payment.cjs"], "what": "Verify late behavior using XState v6 and regression fixtures."},
+    "v6-key": {"targets": ["packages/xstate/v6.cjs", "packages/xstate/v6-key.cjs"], "what": "Verify key behavior using XState v6 and regression fixtures."},
+    "v6-frontier": {"targets": ["packages/xstate/v6.cjs", "examples/v6/refund-race.cjs"], "what": "Verify frontier behavior using XState v6 and regression fixtures."},
+    "v6-frontier-limit": {"targets": ["packages/xstate/v6.cjs", "examples/v6/stock-payment.cjs"], "what": "Verify frontier limit behavior using XState v6 and regression fixtures."},
+    "v6-expiry": {"targets": ["packages/xstate/v6.cjs", "examples/v6/expiry.cjs"], "what": "Verify expiry behavior using XState v6 and regression fixtures."},
+    "v6-dpor": {"targets": ["packages/xstate/v6.cjs", "packages/xstate/v6-dpor.cjs", "packages/xstate/v6-backtrack-machine.cjs", "examples/v6/delivery-race.cjs", "examples/v6/refund-race.cjs", "examples/v6/stock-payment.cjs"], "what": "Verify dpor behavior using XState v6 and regression fixtures."},
+    "v6-dependencies": {"targets": ["packages/xstate/v6.cjs", "packages/xstate/v6-delivery.cjs", "examples/v6/delivery-race.cjs", "examples/v6/refund-race.cjs", "examples/v6/stock-payment.cjs"], "what": "Verify dependencies behavior using XState v6 and regression fixtures."},
+    "v6-delivery-safety": {"targets": ["packages/xstate/v6.cjs", "packages/xstate/v6-delivery.cjs", "packages/xstate/v6-live.cjs", "packages/cli/src/v6.cjs", "examples/v6/delivery-race.cjs"], "what": "Verify delivery safety behavior using XState v6 and regression fixtures."},
+    "v6-cycle": {"targets": ["packages/xstate/v6.cjs", "packages/xstate/v6-cycle.cjs", "examples/v6/child-deadline.cjs", "examples/v6/pending.cjs"], "what": "Verify cycle behavior using XState v6 and regression fixtures."},
+    "v6-auto": {"targets": ["packages/xstate/v6.cjs", "packages/xstate/v6-auto.cjs", "packages/xstate/v6-plan-machine.cjs", "examples/v6/expiry.cjs", "examples/v6/late-payment.cjs", "examples/v6/payment.cjs", "examples/v6/stock-payment.cjs"], "what": "Verify auto behavior using XState v6 and regression fixtures."},
+    "v6-pair-cache": {"targets": ["packages/xstate/v6-delivery.cjs", "packages/xstate/v6-dpor.cjs", "packages/xstate/v6-auto.cjs", "packages/xstate/v6-key.cjs", "packages/xstate/v6.cjs", "benchmarks/v6-pairs.cjs"], "what": "Compare sleep sets and DPOR with BFS for changing conflicts, limits and replayed failures."},
     "binary64-box": {"targets": ["packages/core/src/binary64-box.cjs", "packages/core/src/orchestrator.cjs", "packages/core/src/bounds-analysis.cjs", "packages/core/index.d.ts"], "what": "Check rounded interval induction, safe integer boundaries, fallback and timer-free evaluation costs against runtime behavior."},
     "npm-visibility": {"targets": ["scripts/npm-visibility.cjs", "scripts/npm-release.cjs"], "what": "Check delayed npm propagation, shared time limit, transient reads and immediate integrity failures."},
     "certificate-status": {

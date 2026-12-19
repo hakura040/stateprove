@@ -1,0 +1,334 @@
+{
+ "schema": "sml-logic-contract/0.1",
+ "model": "DeliveryBacktrack",
+ "glossary": {
+  "events": {
+   "CONSUMED": {
+    "meaning": "Selection handled",
+    "words": [
+     "consumed"
+    ]
+   },
+   "PICK": {
+    "meaning": "Select a branch",
+    "words": [
+     "pick"
+    ]
+   }
+  },
+  "states": {
+   "Explore": {
+    "meaning": "Explore another prefix",
+    "words": [
+     "explore"
+    ]
+   },
+   "Leave": {
+    "meaning": "Leave exhausted prefix",
+    "words": [
+     "leave"
+    ]
+   },
+   "Ready": {
+    "meaning": "Await a choice",
+    "words": [
+     "ready"
+    ]
+   },
+   "Reverse": {
+    "meaning": "Reverse a conflicting order",
+    "words": [
+     "reverse"
+    ]
+   }
+  },
+  "values": {
+   "busy": {
+    "meaning": "A selection is outstanding",
+    "words": [
+     "busy"
+    ]
+   }
+  }
+ },
+ "basis": {
+  "path": "requirements/delivery-backtrack.md",
+  "reference": "DPOR-1"
+ },
+ "contracts": [
+  {
+   "id": "deliverybacktrack.explored",
+   "binding": {
+    "kind": "transition",
+    "transition": "Explored"
+   },
+   "summary": "Resume selection",
+   "preconditions": [
+    "Ordinary choice consumed"
+   ],
+   "postconditions": [
+    "Resume selection"
+   ],
+   "onFailure": "Return an inconclusive result",
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "78166aacaa729a8d0922d734ed015853071ebfd3f9f76fd634780a72112a37b0",
+    "sectionDigest": "6a80c14dc671fb80f60c203241df68230398df706d19126f89c0b85ba6906958",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Explore"
+      ]
+     },
+     "target": [
+      "Ready"
+     ],
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "CONSUMED"
+     },
+     "transitionKind": "external",
+     "priority": "normal",
+     "guardDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "actionDigest": "5fec811f89928073285729c30c82905cff50d93f420208b2846c7f3f1597eac4",
+     "behaviorDigest": "fe9a36c18934ecfc49c869bd35af033052120a5215a38bd79501a8b2a4d794a5"
+    }
+   }
+  },
+  {
+   "id": "deliverybacktrack.left",
+   "binding": {
+    "kind": "transition",
+    "transition": "Left"
+   },
+   "summary": "Resume selection",
+   "preconditions": [
+    "Prefix exhausted and removed"
+   ],
+   "postconditions": [
+    "Resume selection"
+   ],
+   "onFailure": "Return an inconclusive result",
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "78166aacaa729a8d0922d734ed015853071ebfd3f9f76fd634780a72112a37b0",
+    "sectionDigest": "6a80c14dc671fb80f60c203241df68230398df706d19126f89c0b85ba6906958",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Leave"
+      ]
+     },
+     "target": [
+      "Ready"
+     ],
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "CONSUMED"
+     },
+     "transitionKind": "external",
+     "priority": "normal",
+     "guardDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "actionDigest": "5fec811f89928073285729c30c82905cff50d93f420208b2846c7f3f1597eac4",
+     "behaviorDigest": "8767fda80dd9e1705e58b2f15cb867728db80ff00f3e768a2a6013077d8a5cf6"
+    }
+   }
+  },
+  {
+   "id": "deliverybacktrack.nextchoice",
+   "binding": {
+    "kind": "transition",
+    "transition": "NextChoice"
+   },
+   "summary": "Explore one ordinary delivery",
+   "preconditions": [
+    "Only ordinary alternatives remain"
+   ],
+   "postconditions": [
+    "Explore one ordinary delivery"
+   ],
+   "onFailure": "Return an inconclusive result",
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "78166aacaa729a8d0922d734ed015853071ebfd3f9f76fd634780a72112a37b0",
+    "sectionDigest": "6a80c14dc671fb80f60c203241df68230398df706d19126f89c0b85ba6906958",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Ready"
+      ]
+     },
+     "target": [
+      "Explore"
+     ],
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "PICK"
+     },
+     "transitionKind": "external",
+     "priority": "normal",
+     "guardDigest": "2722dbe412df831b55bbfdd43c280b0a0dc84dc4b06a780c51364b6155d6427d",
+     "actionDigest": "7a618b140f5a90ecbbdb6d480c2eddc10e9549d826a1a81df0eba72ac6aef089",
+     "behaviorDigest": "e3d2e6dfe5a135870fa58a9a60fbe469be8b2c420409fa6f535e870a74b8a761"
+    }
+   }
+  },
+  {
+   "id": "deliverybacktrack.prioritize",
+   "binding": {
+    "kind": "transition",
+    "transition": "Prioritize"
+   },
+   "summary": "Select a conflict first",
+   "preconditions": [
+    "Conflict remains"
+   ],
+   "postconditions": [
+    "Select a conflict first"
+   ],
+   "onFailure": "Return an inconclusive result",
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "78166aacaa729a8d0922d734ed015853071ebfd3f9f76fd634780a72112a37b0",
+    "sectionDigest": "6a80c14dc671fb80f60c203241df68230398df706d19126f89c0b85ba6906958",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Ready"
+      ]
+     },
+     "target": [
+      "Reverse"
+     ],
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "PICK"
+     },
+     "transitionKind": "external",
+     "priority": "normal",
+     "guardDigest": "507530b7fb807144093b74b80f63702c403475f660cb3b3510f48c779abe024d",
+     "actionDigest": "7a618b140f5a90ecbbdb6d480c2eddc10e9549d826a1a81df0eba72ac6aef089",
+     "behaviorDigest": "7392361c6bdd6a5700de9e55ec1f1b24961d555adfe5bf5ec9f0126f46202144"
+    }
+   }
+  },
+  {
+   "id": "deliverybacktrack.returnup",
+   "binding": {
+    "kind": "transition",
+    "transition": "ReturnUp"
+   },
+   "summary": "Leave this prefix",
+   "preconditions": [
+    "No alternatives remain"
+   ],
+   "postconditions": [
+    "Leave this prefix"
+   ],
+   "onFailure": "Return an inconclusive result",
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "78166aacaa729a8d0922d734ed015853071ebfd3f9f76fd634780a72112a37b0",
+    "sectionDigest": "6a80c14dc671fb80f60c203241df68230398df706d19126f89c0b85ba6906958",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Ready"
+      ]
+     },
+     "target": [
+      "Leave"
+     ],
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "PICK"
+     },
+     "transitionKind": "external",
+     "priority": "normal",
+     "guardDigest": "6978acbd73f77746bbd54b1304f9ab3e9dd1e770a3e1e0eaeb498c55989099fc",
+     "actionDigest": "7a618b140f5a90ecbbdb6d480c2eddc10e9549d826a1a81df0eba72ac6aef089",
+     "behaviorDigest": "2a51b49ba2471fbe442a5debf32bdd92235a2caa5bbe9cb40881c71e6adda7a4"
+    }
+   }
+  },
+  {
+   "id": "deliverybacktrack.reversed",
+   "binding": {
+    "kind": "transition",
+    "transition": "Reversed"
+   },
+   "summary": "Resume selection",
+   "preconditions": [
+    "Conflict choice consumed"
+   ],
+   "postconditions": [
+    "Resume selection"
+   ],
+   "onFailure": "Return an inconclusive result",
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "78166aacaa729a8d0922d734ed015853071ebfd3f9f76fd634780a72112a37b0",
+    "sectionDigest": "6a80c14dc671fb80f60c203241df68230398df706d19126f89c0b85ba6906958",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Reverse"
+      ]
+     },
+     "target": [
+      "Ready"
+     ],
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "CONSUMED"
+     },
+     "transitionKind": "external",
+     "priority": "normal",
+     "guardDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "actionDigest": "5fec811f89928073285729c30c82905cff50d93f420208b2846c7f3f1597eac4",
+     "behaviorDigest": "302b21b05db4c1aa17211845b1bcd189d5230c20c3d3a2618fa449cacd5e1d24"
+    }
+   }
+  }
+ ],
+ "rejects": [
+  {
+   "id": "reject.ready",
+   "state": "Ready",
+   "triggers": [
+    "CONSUMED"
+   ],
+   "reason": "No outstanding selection"
+  },
+  {
+   "id": "reject.reverse",
+   "state": "Reverse",
+   "triggers": [
+    "PICK"
+   ],
+   "reason": "Consume this selection first"
+  },
+  {
+   "id": "reject.explore",
+   "state": "Explore",
+   "triggers": [
+    "PICK"
+   ],
+   "reason": "Consume this selection first"
+  },
+  {
+   "id": "reject.leave",
+   "state": "Leave",
+   "triggers": [
+    "PICK"
+   ],
+   "reason": "Consume this selection first"
+  }
+ ]
+}

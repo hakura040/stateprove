@@ -35,37 +35,68 @@ function trace(node) {
   return steps.reverse();
 }
 function search(options, build, collect) {
-  let states=0, transitions=0;
-  const report=(result,code,extra={})=>({result,code,states,transitions,...extra});
+  let states=0, transitions=0, head=0, peakFrontier=0;
+  const frontierLimit=Symbol('frontier limit');
+  const maxFrontier=options?.maxFrontier;
+  const report=(result,code,extra={})=>({result,code,states,transitions,...(maxFrontier===undefined?{}:{peakFrontier}),...extra});
   try {
     const {maxStates=1000,maxDepth=100,invariant,events}=options;
     if (!Number.isSafeInteger(maxStates) || maxStates<1 || !Number.isSafeInteger(maxDepth) ||
         maxDepth<0 || typeof invariant!=='function' || !Array.isArray(events)) throw Error('INVALID_OPTIONS');
+    if (maxFrontier!==undefined && (!Number.isSafeInteger(maxFrontier) || maxFrontier<1))
+      throw Error('INVALID_MAX_FRONTIER');
+    if (collect && options.requireDelivery) throw Error('DELIVERY_SAFETY_ONLY');
     for (const event of events) validateEvent(event);
     const graph=build();
     const queue=[], seen=new Map();
+    // Only untimed, one-shot system inputs consume exactly one delivery
+    // per edge. Remaining batch length then uniquely determines BFS depth.
+    const layered=!collect && graph.pending?.length>0 && !events.length &&
+      graph.horizon===undefined && options.responses===undefined;
     let truncated=false;
     function enqueue(state, parent, op) {
       const depth=parent ? parent.depth+1 : 0;
       const pending=parent ? parent.pending.filter(i=>i!==op.delivery) : graph.pending || [];
-      const key=JSON.stringify([graph.key(state),pending]);
+      const key=graph.populationKey ? graph.populationKey(state,pending) : JSON.stringify([graph.key(state),pending]);
       if (seen.has(key)) return seen.get(key);
       if (depth>maxDepth || states>=maxStates) { truncated=true; return; }
+      // Only novel, admissible successors need a waiting slot.
+      if (maxFrontier!==undefined && queue.length-head>=maxFrontier) throw frontierLimit;
       states++;
       seen.set(key,queue.length);
       queue.push({state,depth,parent,op,pending,edges:collect ? [] : undefined});
+      if (maxFrontier!==undefined) peakFrontier=Math.max(peakFrontier,queue.length-head);
       return queue.length-1;
     }
     enqueue(graph.start());
-    for (const node of queue) {
+    let layerEnd=0;
+    for (let index=0;index<queue.length;index++) {
+      const node=queue[index];
+      head=index+1;
+      // The current layer is already fully enqueued. Deduplication and
+      // subtree IDs are needed only among successors in the next layer.
+      if (layered && index===layerEnd) {
+        layerEnd=queue.length;
+        seen.clear();
+        if (!graph.populationKey) graph.key=require('./v6-key.cjs').keyFactory();
+      }
       const {state}=node;
       if (!predicate(invariant,state)) {
         return report('FAILS','INVARIANT_VIOLATION',{trace:trace(node)});
       }
+      const blocked=graph.blocked?.(state,node.pending);
+      if (blocked?.length) return report('FAILS','UNDELIVERABLE',{trace:trace(node),blocked});
       for (const op of graph.choices(state,node.pending)) {
         transitions++;
         const to=enqueue(graph.apply(state,op),node,op);
         if (collect) node.edges.push({op,to});
+      }
+      // Safety traces follow parent/op only. Temporal queries retain the
+      // entire graph, including snapshots and pending delivery identities.
+      if (!collect) {
+        node.state=undefined;
+        node.pending=undefined;
+        queue[index]=undefined;
       }
     }
     if (truncated) return report('UNKNOWN','LIMIT');
@@ -77,12 +108,13 @@ function search(options, build, collect) {
     return graph.horizon !== undefined ? report('BOUNDED','TIME_GRID',{untilMs:graph.horizon})
       : report('EXHAUSTED','INPUT_GRAPH');
   } catch (err) {
+    if (err===frontierLimit) return report('UNKNOWN','FRONTIER_LIMIT');
     return report('UNKNOWN','UNSUPPORTED',{reason:String(err?.message || err)});
   }
 }
 
-function singleGraph(runtime,machine,options) {
-  if (['deliveries','responses','untilMs','tickMs'].some(k=>options[k]!==undefined)) throw Error('USE_SYSTEM');
+function singleGraph(runtime,machine,options,project) {
+  if (['deliveries','responses','untilMs','tickMs','requireDelivery'].some(k=>options[k]!==undefined)) throw Error('USE_SYSTEM');
   const a=adapter(runtime);
   function check([s,effects]) {
     if (effects.length || s.timers.length || Object.keys(s.children).length ||
@@ -91,13 +123,15 @@ function singleGraph(runtime,machine,options) {
   }
   return {
     start:()=>check(a.initial(machine,options.input)),
-    key:singleKey(),
+    key:singleKey(project),
     choices:()=>options.events.map(event=>({kind:'event',event})),
     apply:(s,op)=>check(a.step(machine,s,op.event))
   };
 }
 function explore(runtime,machine,options) {
-  return search(options,()=>singleGraph(runtime,machine,options));
+  const breadth=()=>search(options,()=>singleGraph(runtime,machine,options));
+  if (options?.strategy!=='auto') return breadth();
+  return require('./v6-auto.cjs').autoSearch(options,breadth);
 }
 module.exports.explore=explore;
 
@@ -105,12 +139,22 @@ function systemGraph(runtime,logic,options,allowSilence=false) {
   const a=adapter(runtime);
   const {untilMs:horizon,tickMs=1,deliveries=[]}=options;
   if (!Array.isArray(deliveries)) throw Error('INVALID_DELIVERIES');
+  if (options.requireDelivery!==undefined && typeof options.requireDelivery!=='boolean')
+    throw Error('INVALID_DELIVERY_POLICY');
+  if (options.requireDelivery && !deliveries.length) throw Error('DELIVERIES_REQUIRED');
   for (const d of deliveries) {
     if (typeof d.address!=='string' || typeof d.incarnation!=='string') throw Error('INVALID_RECIPIENT');
     validateEvent(d.event);
+    if (d.notBeforeMs!==undefined && (horizon===undefined || !Number.isSafeInteger(d.notBeforeMs) ||
+        d.notBeforeMs<0 || d.notBeforeMs>horizon || d.notBeforeMs%tickMs))
+      throw Error('INVALID_DELIVERY_TIME');
+    if (d.notAfterMs!==undefined && (horizon===undefined || !Number.isSafeInteger(d.notAfterMs) ||
+        d.notAfterMs<(d.notBeforeMs??0) || d.notAfterMs>horizon || d.notAfterMs%tickMs))
+      throw Error('INVALID_DELIVERY_DEADLINE');
   }
   if (horizon!==undefined && (!Number.isSafeInteger(horizon) || horizon<0 ||
       !Number.isSafeInteger(tickMs) || tickMs<=0 || horizon%tickMs)) throw Error('INVALID_GRID');
+  const order=require('./v6-delivery.cjs').prerequisites(deliveries);
   function checked([state]) {
     if (state.actors[state.root].snapshot.status==='error') throw Error('ACTOR_ERROR');
     for (const timer of state.timers) {
@@ -126,7 +170,19 @@ function systemGraph(runtime,logic,options,allowSilence=false) {
     return state;
   }
   return {
+    order,
     pending:deliveries.map((_,i)=>i),
+    // Observe the runtime snapshot only. Do not send a stale message to
+    // a replacement actor, even if it is active at the same address.
+    blocked:options.requireDelivery ? (s,pending)=>pending.flatMap(delivery=>{
+      const {address,incarnation,event,notAfterMs}=deliveries[delivery];
+      if (s.now>notAfterMs)
+        return [{delivery,address,incarnation,type:event.type,reason:'EXPIRED',notAfterMs,now:s.now}];
+      const actor=s.actors[address];
+      const reason=!actor?'ABSENT':actor.incarnation!==incarnation?'REPLACED':
+        actor.snapshot.status!=='active'?'INACTIVE':null;
+      return reason?[{delivery,address,incarnation,type:event.type,reason,status:actor?.snapshot.status}]:[];
+    }):undefined,
     start() {
       const s=checked(a.system(logic,options.input));
       for (const d of deliveries) {
@@ -141,7 +197,10 @@ function systemGraph(runtime,logic,options,allowSilence=false) {
       if (allowSilence && Object.keys(s.externalEffects).length) ops.push({kind:"silence"});
       // One-shot external inputs, bound to the initial actor incarnation.
       // XState itself drains all internal sends in FIFO order.
+      const unsent=order && new Set(pending);
       for (const delivery of pending) {
+        if (order && order.before[delivery].some(i=>unsent.has(i))) continue;
+        if (s.now < (deliveries[delivery].notBeforeMs??0) || s.now>deliveries[delivery].notAfterMs) continue;
         const {address,incarnation,event}=deliveries[delivery];
         const actor=s.actors[address];
         if (actor?.incarnation===incarnation && actor.snapshot.status==='active')
@@ -171,13 +230,44 @@ function systemGraph(runtime,logic,options,allowSilence=false) {
   };
 }
 function exploreSystem(runtime,logic,options) {
-  return search(options,()=>systemGraph(runtime,logic,options));
+  const breadth=()=>search(options,()=>systemGraph(runtime,logic,options));
+  if (options?.strategy!=='auto') return breadth();
+  const {autoSearch}=require('./v6-auto.cjs');
+  const reduced={...options,symmetry:true};
+  const probe=()=>delivery.batch(()=>systemGraph(runtime,logic,options),options,
+    (graph,start)=>delivery.probe(graph,start,reduced,predicate));
+  function reduce(sample) {
+    if (sample.result==='UNKNOWN') return sample;
+    try {
+      return delivery.reduce(sample.graph,sample.start,reduced,predicate,true,sample);
+    } catch (error) {
+      return {result:'UNKNOWN',reason:String(error?.message||error)};
+    }
+  }
+  return autoSearch(options,breadth,reduce,
+    steps=>replay(runtime,logic,options,steps,{system:true}).confirmed,probe);
 }
 module.exports.exploreSystem=exploreSystem;
 
-function singleKey() {
+// Only the closed, validated replica API can install the permutation key.
+module.exports.exploreReplicas=function exploreReplicas(runtime,input) {
+  try {
+    const {model,options,actorInvariant,quotient}=require('./v6-replicas.cjs').prepare(runtime,input);
+    const result=search(options,()=>quotient(systemGraph(runtime,model,options)));
+    if (result.result==='FAILS') {
+      result.confirmation=replay(runtime,model,options,result.trace,{system:true,actorInvariant});
+      if (!result.confirmation.confirmed)
+        return {...result,result:'UNKNOWN',code:'REPLAY_MISMATCH'};
+    }
+    return result;
+  } catch (err) {
+    return {result:'UNKNOWN',code:'UNSUPPORTED',reason:String(err?.message||err)};
+  }
+};
+
+function singleKey(project) {
   const key=require('./v6-key.cjs').keyFactory();
-  return s=>key([s.status,s.value,s.context,s.output,s._stateInputs,s._nextTimerId,
+  return s=>key([s.status,s.value,project?project(s.context):s.context,s.output,s._stateInputs,s._nextTimerId,
     s._nextTimerOccurrence,s._nextActorIds]);
 }
 
@@ -190,35 +280,43 @@ function replay(runtime, model, options, steps, {system=false,actorInvariant}={}
     const graph=(system?systemGraph:singleGraph)(runtime,model,options);
     const key=require('./v6-key.cjs').keyFactory();
     let state=graph.start(), pending=graph.pending || [], error;
+    const bindings=new Map();
     const clock=actorInvariant && new runtime.SimulatedClock();
     if (actorInvariant) {
-      if (steps.some(op=>op.kind==='respond' || op.delivery!==undefined) ||
-          (system && (Object.keys(state.actors).length!==1 || Object.keys(state.externalEffects).length)))
+      if (steps.some(op=>op.kind==='respond') || (system && Object.keys(state.externalEffects).length))
         throw Error('MODEL_REPLAY_ONLY');
       actor=runtime.createActor(system?model.root:model,{clock,input:options.input});
       actor.subscribe({error:e=>{error=e;}});
       actor.start();
     }
     for (let i=0;i<=steps.length;i++) {
-      const ok=predicate(options.invariant,state);
+      const holds=predicate(options.invariant,state);
+      const blocked=holds && graph.blocked?.(state,pending);
+      const ok=holds && !blocked?.length;
       if (ok !== (i<steps.length)) throw Error('VERDICT_MISMATCH');
       if (actor) {
         const actual=actor.getSnapshot();
         const expected=system?state.actors[state.root].snapshot:state;
         const view=s=>[s.value,s.context,s.status];
         if (error || actual.status==='error' || key(view(actual))!==key(view(expected)) ||
-            predicate(actorInvariant,actual)!==ok) throw Error('ACTOR_MISMATCH');
+            predicate(actorInvariant,actual)!==holds) throw Error('ACTOR_MISMATCH');
+        if (system) require('./v6-live.cjs').matchTree(actor,state,bindings,key,blocked,clock);
       }
-      if (!ok) return {confirmed:true,mode:actor?'ACTOR':'MODEL',step:i};
+      if (!ok) return {confirmed:true,mode:actor?'ACTOR':'MODEL',step:i,
+        ...(blocked?.length?{code:'UNDELIVERABLE',blocked}:{})};
       const op=graph.choices(state,pending).find(o=>key(o)===key(steps[i]));
       if (!op) throw Error('INVALID_STEP');
       pending=pending.filter(id=>id!==op.delivery);
       state=graph.apply(state,op);
       if (actor) {
-        if (system && (Object.keys(state.actors).length!==1 || Object.keys(state.externalEffects).length))
-          throw Error('MODEL_REPLAY_ONLY');
+        if (system && Object.keys(state.externalEffects).length) throw Error('MODEL_REPLAY_ONLY');
         if (op.kind==='advance') clock.set(op.time);
-        else actor.send(op.event);
+        else if (op.delivery!==undefined) {
+          const target=bindings.get(op.address);
+          if (!target || target.incarnation!==op.incarnation || target.ref.getSnapshot().status!=='active')
+            throw Error('ACTOR_MISMATCH');
+          target.ref.send(op.event);
+        } else actor.send(op.event);
       }
     }
   } catch (e) {
@@ -245,22 +343,64 @@ module.exports.ltl=(runtime,model,options,formula)=>temporal(runtime,model,optio
 
 // Untimed environment: an outstanding external effect may wait indefinitely.
 // Check each effect separately so alternating successful requests do not stall.
-module.exports.stall=(runtime,logic,options)=>search({...options,invariant:()=>true},()=>{
-  if (options.untilMs!==undefined || options.tickMs!==undefined) throw Error('UNTIMED_ONLY');
-  return systemGraph(runtime,logic,options,true);
-},nodes=>{
-  const ids=new Set(nodes.flatMap(n=>Object.keys(n.state.externalEffects)));
+function waitGraph(runtime,logic,options,check) {
+  return search({...options,invariant:()=>true},()=>{
+    if (options.untilMs!==undefined || options.tickMs!==undefined) throw Error('UNTIMED_ONLY');
+    if (options.responseFairness!==undefined && !['weak','strong'].includes(options.responseFairness))
+      throw Error('INVALID_RESPONSE_FAIRNESS');
+    if (options.fairness!==undefined && (!Array.isArray(options.fairness) ||
+        options.fairness.some(rule=>!['weak','strong'].includes(rule?.kind)||typeof rule.action!=='function')))
+      throw Error('INVALID_FAIRNESS');
+    return systemGraph(runtime,logic,options,true);
+  },nodes=>{
+    const ids=new Set(nodes.flatMap(n=>Object.keys(n.state.externalEffects)));
+    const fairness=[...(options.fairness??[])];
+    // Fairness of one service must not stand in for another service.
+    if (options.responseFairness) for (const id of ids) {
+      fairness.push({kind:options.responseFairness,action:({op})=>op.kind==='respond' && op.effectId===id});
+    }
+    return check(nodes,ids,fairness);
+  });
+}
+module.exports.stall=(runtime,logic,options)=>waitGraph(runtime,logic,options,(nodes,ids,fairness)=>{
   for (const effectId of ids) {
     const pending=s=>Object.hasOwn(s.externalEffects,effectId);
-    const r=require('./v6-ltl.cjs')(nodes,['response',pending,s=>!pending(s)],predicate,trace,options.fairness);
+    const r=require('./v6-ltl.cjs')(nodes,['response',pending,s=>!pending(s)],predicate,trace,fairness);
     if (r.result==='FAILS') return {...r,code:'PERMANENT_WAIT',effectId};
   }
   return {result:'HOLDS',code:'NO_PERMANENT_WAIT'};
 });
 
+// Rebuild the finite graph with the same runtime, budgets and assumptions.
+// Node identity includes pending deliveries, not just the visible snapshot.
+module.exports.replayCycle=(runtime,model,options,report,formula)=>{
+  const verify=require('./v6-cycle.cjs');
+  const wait=report?.code==='PERMANENT_WAIT';
+  const r=wait ? waitGraph(runtime,model,options,(nodes,ids,fairness)=>{
+    if (!ids.has(report.effectId) || formula!==undefined) throw Error('INVALID_EFFECT');
+    const pending=s=>Object.hasOwn(s.externalEffects,report.effectId);
+    return {confirmation:verify(nodes,report,['response',pending,s=>!pending(s)],fairness,predicate)};
+  }) : temporal(runtime,model,options,nodes=>({confirmation:verify(nodes,report,formula,options.fairness,predicate)}));
+  return r.confirmation??{confirmed:false,reason:r.reason||r.code};
+};
+
+module.exports.diagnoseProgress=(runtime,model,options,goal)=>temporal(runtime,model,options,nodes=>{
+  const formula=['F',goal];
+  const r=require('./v6-ltl.cjs')(nodes,formula,predicate,trace,options.fairness);
+  if (r.result!=='FAILS') return r;
+  const confirmation=require('./v6-cycle.cjs')(nodes,r,formula,options.fairness,predicate);
+  return {...r,diagnosis:confirmation.diagnosis,confirmation};
+});
+
 const delivery=require('./v6-delivery.cjs');
-module.exports.dependencies=(runtime,logic,options)=>
-  delivery.batch(()=>systemGraph(runtime,logic,options),options,delivery.dependencies);
+module.exports.dependencies=(runtime,logic,options,prefix=[]) =>
+  delivery.batch(()=>systemGraph(runtime,logic,options),options,
+    (graph,start)=>delivery.dependencies(graph,start,prefix,options));
+module.exports.dporDeliveries=(runtime,logic,options)=>{
+  const {exploreDpor}=require('./v6-dpor.cjs');
+  return delivery.batch(()=>systemGraph(runtime,logic,options),options,
+    (graph,start)=>exploreDpor(graph,start,options,predicate));
+};
 module.exports.reduceDeliveries=(runtime,logic,options)=>
   delivery.batch(()=>systemGraph(runtime,logic,options),options,
     (graph,start)=>delivery.reduce(graph,start,options,predicate));
@@ -277,12 +417,17 @@ module.exports.minimize=(runtime,model,options,steps,settings={})=>{
   }
   let confirmation=verify(steps);
   if (!confirmation.confirmed) return {result:'UNKNOWN',code:'INVALID_TRACE',checks};
+  const required=confirmation.blocked;
   let trace=steps.slice();
   for (let i=0;i<trace.length;) {
     if (checks>=maxChecks) return {result:'FAILS',trace,confirmation,checks,minimal:false};
     const candidate=trace.slice(0,i).concat(trace.slice(i+1));
     const next=verify(candidate);
-    if (next.confirmed) {
+    // A shorter path must still expose the original violation. In
+    // particular, deleting a successful send can strand a different input.
+    if (next.confirmed && next.code===confirmation.code &&
+        (!required || required.every(b=>
+          next.blocked.some(c=>c.delivery===b.delivery && c.reason===b.reason)))) {
       trace=candidate;
       confirmation=next;
       i=0;

@@ -1,0 +1,225 @@
+{
+ "format": "dpp-test-1",
+ "cases": [
+  {
+   "id": "ordinary",
+   "operations": [
+    {
+     "kind": "start",
+     "inputs": {},
+     "expect": {
+      "code": "OK",
+      "state": "Ready"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "CONSUMED",
+     "arguments": {},
+     "expect": {
+      "code": "EVENT_UNHANDLED",
+      "state": "Ready"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "PICK",
+     "arguments": {
+      "conflict": false,
+      "ordinary": true
+     },
+     "expect": {
+      "code": "OK",
+      "state": "Explore"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "PICK",
+     "arguments": {
+      "conflict": false,
+      "ordinary": true
+     },
+     "expect": {
+      "code": "EVENT_UNHANDLED",
+      "state": "Explore"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "CONSUMED",
+     "arguments": {},
+     "expect": {
+      "code": "OK",
+      "state": "Ready"
+     }
+    }
+   ]
+  },
+  {
+   "id": "conflict",
+   "operations": [
+    {
+     "kind": "start",
+     "inputs": {},
+     "expect": {
+      "code": "OK",
+      "state": "Ready"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "CONSUMED",
+     "arguments": {},
+     "expect": {
+      "code": "EVENT_UNHANDLED",
+      "state": "Ready"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "PICK",
+     "arguments": {
+      "conflict": true,
+      "ordinary": true
+     },
+     "expect": {
+      "code": "OK",
+      "state": "Reverse"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "PICK",
+     "arguments": {
+      "conflict": true,
+      "ordinary": true
+     },
+     "expect": {
+      "code": "EVENT_UNHANDLED",
+      "state": "Reverse"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "CONSUMED",
+     "arguments": {},
+     "expect": {
+      "code": "OK",
+      "state": "Ready"
+     }
+    }
+   ]
+  },
+  {
+   "id": "only-conflict",
+   "operations": [
+    {
+     "kind": "start",
+     "inputs": {},
+     "expect": {
+      "code": "OK",
+      "state": "Ready"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "CONSUMED",
+     "arguments": {},
+     "expect": {
+      "code": "EVENT_UNHANDLED",
+      "state": "Ready"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "PICK",
+     "arguments": {
+      "conflict": true,
+      "ordinary": false
+     },
+     "expect": {
+      "code": "OK",
+      "state": "Reverse"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "PICK",
+     "arguments": {
+      "conflict": true,
+      "ordinary": false
+     },
+     "expect": {
+      "code": "EVENT_UNHANDLED",
+      "state": "Reverse"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "CONSUMED",
+     "arguments": {},
+     "expect": {
+      "code": "OK",
+      "state": "Ready"
+     }
+    }
+   ]
+  },
+  {
+   "id": "drain",
+   "operations": [
+    {
+     "kind": "start",
+     "inputs": {},
+     "expect": {
+      "code": "OK",
+      "state": "Ready"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "CONSUMED",
+     "arguments": {},
+     "expect": {
+      "code": "EVENT_UNHANDLED",
+      "state": "Ready"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "PICK",
+     "arguments": {
+      "conflict": false,
+      "ordinary": false
+     },
+     "expect": {
+      "code": "OK",
+      "state": "Leave"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "PICK",
+     "arguments": {
+      "conflict": false,
+      "ordinary": false
+     },
+     "expect": {
+      "code": "EVENT_UNHANDLED",
+      "state": "Leave"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "CONSUMED",
+     "arguments": {},
+     "expect": {
+      "code": "OK",
+      "state": "Ready"
+     }
+    }
+   ]
+  }
+ ]
+}

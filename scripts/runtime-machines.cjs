@@ -9,6 +9,8 @@ const cli = 'packages/cli/src/cli.cjs';
 const extension = 'editors/vscode-stateprove/extension.js';
 const playground = 'packages/playground/index.html';
 const routes = {
+  DeliveryBacktrack: ['packages/xstate/v6.cjs','exploreDpor','ordinary conflict drain'],
+  DeliveryPlan: ['packages/xstate/v6.cjs','autoSearch','breadth witness reduced fallback'],
   ProveRun: [null,'proveOwn','prove-2-certified-then-proved prove-4-error-stops prove-4-budget-unknown'],
   WorkerPortfolio: [playground,'createPortfolioController','parallel-spawn-bmc-aux-done-phase1-then-settle parallel-aux-fails-preempts-primary cancel-and-reset error-and-reset'],
   McpSession: [cli,'startMcpServer','initialize-then-serve-and-ready ping-before-initialize'],

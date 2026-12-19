@@ -40,6 +40,16 @@
       "id": "WorkerPortfolio",
       "model": "model/WorkerPortfolio.dpp",
       "path": "tests/WorkerPortfolio.tests.json"
+    },
+    {
+      "id": "DeliveryPlan",
+      "model": "model/DeliveryPlan.dpp",
+      "path": "tests/DeliveryPlan.tests.json"
+    },
+    {
+      "id": "DeliveryBacktrack",
+      "model": "model/DeliveryBacktrack.dpp",
+      "path": "tests/DeliveryBacktrack.tests.json"
     }
   ]
 }

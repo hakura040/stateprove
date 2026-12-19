@@ -1,0 +1,32 @@
+language dpp 1.0;
+model DeliveryBacktrack {
+  var busy: bool = false;
+  event PICK(conflict: bool, ordinary: bool);
+  event CONSUMED;
+  initial Ready;
+  state Ready { invariant NOT busy; }
+  state Reverse { invariant busy; }
+  state Explore { invariant busy; }
+  state Leave { invariant busy; }
+  transition Prioritize from Ready on PICK external to Reverse priority normal {
+    guard conflict;
+    action { busy = true; }
+  }
+  transition NextChoice from Ready on PICK external to Explore priority normal {
+    guard NOT conflict AND ordinary;
+    action { busy = true; }
+  }
+  transition ReturnUp from Ready on PICK external to Leave priority normal {
+    guard NOT conflict AND NOT ordinary;
+    action { busy = true; }
+  }
+  transition Reversed from Reverse on CONSUMED external to Ready priority normal {
+    action { busy = false; }
+  }
+  transition Explored from Explore on CONSUMED external to Ready priority normal {
+    action { busy = false; }
+  }
+  transition Left from Leave on CONSUMED external to Ready priority normal {
+    action { busy = false; }
+  }
+}

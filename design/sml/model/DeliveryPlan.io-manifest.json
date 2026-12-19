@@ -1,0 +1,19 @@
+{
+ "schema": "sml-io-manifest/2",
+ "model": "DeliveryPlan",
+ "completenessClaim": "NONE",
+ "entries": [
+  {
+   "ioId": "deliveryplan.out.retried",
+   "kind": "OUTPUT_SIGNAL",
+   "name": "retried",
+   "bindings": [
+    {
+     "actionRef": "var:retried"
+    }
+   ],
+   "provenance": "MODEL_DERIVED",
+   "notes": "Whether breadth first restarted the search"
+  }
+ ]
+}

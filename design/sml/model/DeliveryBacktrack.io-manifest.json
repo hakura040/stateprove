@@ -1,0 +1,19 @@
+{
+ "schema": "sml-io-manifest/2",
+ "model": "DeliveryBacktrack",
+ "completenessClaim": "NONE",
+ "entries": [
+  {
+   "ioId": "deliverybacktrack.out.busy",
+   "kind": "OUTPUT_SIGNAL",
+   "name": "busy",
+   "bindings": [
+    {
+     "actionRef": "var:busy"
+    }
+   ],
+   "provenance": "MODEL_DERIVED",
+   "notes": "One outstanding selection"
+  }
+ ]
+}

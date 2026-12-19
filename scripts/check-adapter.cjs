@@ -10,6 +10,18 @@ const ROOT = path.resolve(__dirname, '..');
 
 const ADAPTERS = [
   {
+    file: 'packages/xstate/v6-dpor.cjs',
+    models: ['DeliveryBacktrack'],
+    mode: 'events',
+    sendPattern: /machine\.dispatch\('(\w+)'/g,
+  },
+  {
+    file: 'packages/xstate/v6-auto.cjs',
+    models: ['DeliveryPlan'],
+    mode: 'events',
+    sendPattern: /machine\.dispatch\('(\w+)'/g,
+  },
+  {
     file: 'packages/cli/src/project.cjs',
     models: ['ReportReview'],
     mode: 'events',

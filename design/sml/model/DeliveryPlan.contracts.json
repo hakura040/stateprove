@@ -1,0 +1,400 @@
+{
+ "schema": "sml-logic-contract/0.1",
+ "model": "DeliveryPlan",
+ "glossary": {
+  "events": {
+   "PLAN": {
+    "meaning": "Classify the batch",
+    "words": [
+     "plan"
+    ]
+   },
+   "RESULT": {
+    "meaning": "Evaluate a search outcome",
+    "words": [
+     "result"
+    ]
+   },
+   "PROBED": {
+    "meaning": "Shallow witness check completed",
+    "words": [
+     "probed"
+    ]
+   }
+  },
+  "states": {
+   "Breadth": {
+    "meaning": "Run breadth first",
+    "words": [
+     "breadth"
+    ]
+   },
+   "Done": {
+    "meaning": "Return final result",
+    "words": [
+     "done"
+    ]
+   },
+   "Idle": {
+    "meaning": "Await classification",
+    "words": [
+     "idle"
+    ]
+   },
+   "Reduced": {
+    "meaning": "Run reduced search",
+    "words": [
+     "reduced"
+    ]
+   },
+   "Probe": {
+    "meaning": "Check enabled first steps",
+    "words": [
+     "probe"
+    ]
+   }
+  },
+  "values": {
+   "retried": {
+    "meaning": "Restarted from the root",
+    "words": [
+     "retried"
+    ]
+   }
+  }
+ },
+ "basis": {
+  "path": "requirements/delivery-plan.md",
+  "reference": "PLAN-1"
+ },
+ "contracts": [
+  {
+   "id": "deliveryplan.accept",
+   "binding": {
+    "kind": "transition",
+    "transition": "Accept"
+   },
+   "summary": "Finish without restart",
+   "preconditions": [
+    "Reduced outcome accepted"
+   ],
+   "postconditions": [
+    "Finish without restart"
+   ],
+   "onFailure": "Report an inconclusive search",
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "e3dbaedd75d5fa703b446439c405f7df14e59241d0a89885f4e57ea69ec6e790",
+    "sectionDigest": "2b9cfc00671d1c2187b71c94427a19d1a031eac355abac93b19671f5e3457557",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Reduced"
+      ]
+     },
+     "target": [
+      "Done"
+     ],
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "RESULT"
+     },
+     "transitionKind": "external",
+     "priority": "normal",
+     "guardDigest": "dabc9226192e8122898d1a1222a93c4a56e3fbb711a458b3dacd400323efa1a4",
+     "actionDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "behaviorDigest": "3dcdd88aa5db6efed27dd5123204d048502fc9be4007ff56f65ae1782e7eabe6"
+    }
+   }
+  },
+  {
+   "id": "deliveryplan.choosebreadth",
+   "binding": {
+    "kind": "transition",
+    "transition": "ChooseBreadth"
+   },
+   "summary": "Start breadth first",
+   "preconditions": [
+    "No reduction selected"
+   ],
+   "postconditions": [
+    "Start breadth first"
+   ],
+   "onFailure": "Report an inconclusive search",
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "e3dbaedd75d5fa703b446439c405f7df14e59241d0a89885f4e57ea69ec6e790",
+    "sectionDigest": "2b9cfc00671d1c2187b71c94427a19d1a031eac355abac93b19671f5e3457557",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Idle"
+      ]
+     },
+     "target": [
+      "Breadth"
+     ],
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "PLAN"
+     },
+     "transitionKind": "external",
+     "priority": "normal",
+     "guardDigest": "d86544dfb532091574b41d0be219907e5a82fe95624c335c215ab778ad70e801",
+     "actionDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "behaviorDigest": "64dcc937f84c54fe6930bb46fefbfb5b42d2e98fb035b6f018458e9e78f4c7ae"
+    }
+   }
+  },
+  {
+   "id": "deliveryplan.choosereduced",
+   "binding": {
+    "kind": "transition",
+    "transition": "ChooseReduced"
+   },
+   "summary": "Probe before reduction",
+   "preconditions": [
+    "Reduction selected"
+   ],
+   "postconditions": [
+    "Start shallow checks"
+   ],
+   "onFailure": "Report an inconclusive search",
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "e3dbaedd75d5fa703b446439c405f7df14e59241d0a89885f4e57ea69ec6e790",
+    "sectionDigest": "2b9cfc00671d1c2187b71c94427a19d1a031eac355abac93b19671f5e3457557",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Idle"
+      ]
+     },
+     "target": [
+      "Probe"
+     ],
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "PLAN"
+     },
+     "transitionKind": "external",
+     "priority": "normal",
+     "guardDigest": "d5e65aff3787daa7e13ad155bf88eecb6a98f70468c3a1ab2715fa7d4a2b0cdf",
+     "actionDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "behaviorDigest": "58121835a30273cd6b303aea9719dea949917e4867672bc1cea84be1cc3778bb"
+    }
+   }
+  },
+  {
+   "id": "deliveryplan.finish",
+   "binding": {
+    "kind": "transition",
+    "transition": "Finish"
+   },
+   "summary": "Finish with its outcome",
+   "preconditions": [
+    "Breadth first search returned"
+   ],
+   "postconditions": [
+    "Finish with its outcome"
+   ],
+   "onFailure": "Report an inconclusive search",
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "e3dbaedd75d5fa703b446439c405f7df14e59241d0a89885f4e57ea69ec6e790",
+    "sectionDigest": "2b9cfc00671d1c2187b71c94427a19d1a031eac355abac93b19671f5e3457557",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Breadth"
+      ]
+     },
+     "target": [
+      "Done"
+     ],
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "RESULT"
+     },
+     "transitionKind": "external",
+     "priority": "normal",
+     "guardDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "actionDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "behaviorDigest": "74113348bb05e27cd64b4bd384582d39aea7a418d502ebf67698c0363d9e2db0"
+    }
+   }
+  },
+  {
+   "id": "deliveryplan.restart",
+   "binding": {
+    "kind": "transition",
+    "transition": "Restart"
+   },
+   "summary": "Run breadth first from root",
+   "preconditions": [
+    "Reduced work or outcome requires fallback"
+   ],
+   "postconditions": [
+    "Run breadth first from root"
+   ],
+   "onFailure": "Report an inconclusive search",
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "e3dbaedd75d5fa703b446439c405f7df14e59241d0a89885f4e57ea69ec6e790",
+    "sectionDigest": "2b9cfc00671d1c2187b71c94427a19d1a031eac355abac93b19671f5e3457557",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Reduced"
+      ]
+     },
+     "target": [
+      "Breadth"
+     ],
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "RESULT"
+     },
+     "transitionKind": "external",
+     "priority": "normal",
+     "guardDigest": "a69a320cb69dada8f6f24f45636a094cfb8bc2459e00b890eacac44846e1854a",
+     "actionDigest": "50e625481ad9dcfac755dc8038c36d9fa6e71f934a110842479b3195344af6e6",
+     "behaviorDigest": "23f0df36dd4465c2562630375d068f5675e196ef602c7156278d6f8d7707b9e8"
+    }
+   }
+  },
+  {
+   "id": "deliveryplan.witness",
+   "binding": {
+    "kind": "transition",
+    "transition": "Witness"
+   },
+   "summary": "Return the violation",
+   "preconditions": [
+    "Replay confirmed a shallow violation"
+   ],
+   "postconditions": [
+    "Return the violation"
+   ],
+   "onFailure": "Report an inconclusive search",
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "e3dbaedd75d5fa703b446439c405f7df14e59241d0a89885f4e57ea69ec6e790",
+    "sectionDigest": "2b9cfc00671d1c2187b71c94427a19d1a031eac355abac93b19671f5e3457557",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Probe"
+      ]
+     },
+     "target": [
+      "Done"
+     ],
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "PROBED"
+     },
+     "transitionKind": "external",
+     "priority": "normal",
+     "guardDigest": "4c24dce29acab22b8153bec43fc980164bd866b9128d58e29fc0c1c691e9db66",
+     "actionDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "behaviorDigest": "48f1f215044fa4d926d7519f4b7ad0ce9fe4d9905e8d3b696878417dadb3619a"
+    }
+   }
+  },
+  {
+   "id": "deliveryplan.continue",
+   "binding": {
+    "kind": "transition",
+    "transition": "Continue"
+   },
+   "summary": "Continue to reduced search",
+   "preconditions": [
+    "No confirmed shallow violation"
+   ],
+   "postconditions": [
+    "Continue to reduced search"
+   ],
+   "onFailure": "Report an inconclusive search",
+   "stamp": {
+    "schema": "sml-contract-stamp/1",
+    "basisDigest": "e3dbaedd75d5fa703b446439c405f7df14e59241d0a89885f4e57ea69ec6e790",
+    "sectionDigest": "2b9cfc00671d1c2187b71c94427a19d1a031eac355abac93b19671f5e3457557",
+    "model": {
+     "source": {
+      "kind": "StateSource",
+      "path": [
+       "Probe"
+      ]
+     },
+     "target": [
+      "Reduced"
+     ],
+     "trigger": {
+      "kind": "EventTrigger",
+      "event": "PROBED"
+     },
+     "transitionKind": "external",
+     "priority": "normal",
+     "guardDigest": "56e2abaa634faf61c05acb7957ed5631bc3792b623d6fd5a225473d62c668a15",
+     "actionDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+     "behaviorDigest": "40adc2f1d4a423d60877a2fc7f07402db313bd02fe2bcd3035b67396cd3fdc29"
+    }
+   }
+  }
+ ],
+ "rejects": [
+  {
+   "id": "reject.idle",
+   "state": "Idle",
+   "triggers": [
+    "RESULT",
+    "PROBED"
+   ],
+   "reason": "No search started"
+  },
+  {
+   "id": "reject.reduced",
+   "state": "Reduced",
+   "triggers": [
+    "PLAN",
+    "PROBED"
+   ],
+   "reason": "Search already selected"
+  },
+  {
+   "id": "reject.breadth",
+   "state": "Breadth",
+   "triggers": [
+    "PLAN",
+    "PROBED"
+   ],
+   "reason": "Search already selected"
+  },
+  {
+   "id": "reject.done",
+   "state": "Done",
+   "triggers": [
+    "PLAN",
+    "RESULT",
+    "PROBED"
+   ],
+   "reason": "Result already returned"
+  },
+  {
+   "id": "reject.probe",
+   "state": "Probe",
+   "triggers": [
+    "PLAN",
+    "RESULT"
+   ],
+   "reason": "Await shallow check before handling search outcomes"
+  }
+ ]
+}

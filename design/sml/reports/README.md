@@ -14,5 +14,7 @@ Open a model for transitions, a replay sequence, invariants, vocabulary, rejecti
 | [VsCodePreview](VsCodePreview.md) | PROVED | 14 | 100% | 100% | 100% | 100% | 100% |
 | [VsCodeLiveCheck](VsCodeLiveCheck.md) | PROVED | 12 | 100% | 100% | 100% | 100% | 100% |
 | [ReportReview](ReportReview.md) | PROVED | 12 | 100% | 100% | 100% | 100% | 100% |
+| [DeliveryPlan](DeliveryPlan.md) | PROVED | 4 | 100% | 100% | 100% | 100% | 100% |
+| [DeliveryBacktrack](DeliveryBacktrack.md) | PROVED | 4 | 100% | 100% | 100% | 100% | 100% |
 
 更新 / Refresh: `npm run docs:models`. CI: `npm run check:models`. モデル・テスト変更時は管理者が SML で再測定します。Maintainers refresh [SML measurements](coverage.json) with `SML_HOME=/path/to/sml npm run docs:models -- --measure`.
