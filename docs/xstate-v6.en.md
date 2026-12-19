@@ -105,7 +105,7 @@ Choose exactly one trigger for each deferred delivery.
 - `bindOn: 'spawn'` pins the first new incarnation at `childPath`, including a replacement. Omit the path to select a unique new descendant with a runtime-assigned ID. Multiple new actors in one step yield UNKNOWN. Register dynamic logic in `model.actors`.
 - `bindAtMs: 20` observes `childPath` after advancing to 20 ms and draining timers. Use a positive multiple of `tickMs` within `untilMs`. A missing target at that instant yields UNKNOWN.
 
-Only stable snapshots are visible. A trigger that never occurs creates no delivery obligation, even with `requireDelivery`. Untimed one-shot batches support `dependencies`, `reduceDeliveries`, `dporDeliveries` and automatic selection. Both orders must preserve the snapshot and all pending bindings. Timed or repeatable inputs use BFS. Run the example for an actor-confirmed failure (exit 1).
+Only stable snapshots are visible. A trigger that never occurs creates no delivery obligation, even with `requireDelivery`. Untimed one-shot batches support `dependencies`, `reduceDeliveries`, `dporDeliveries` and automatic selection. Both orders must preserve the snapshot and all pending bindings. Auto uses BFS for timed or repeatable inputs. Run the example for an actor-confirmed failure (exit 1).
 
 ```sh
 node packages/cli/bin/stateprove.cjs v6 examples/v6/late-recipient.cjs --actor
@@ -124,3 +124,11 @@ else console.log(report.reason);
 ```
 
 Pass `accessAnalysis: report` or `accessAnalysis: source` in safety search options. Reuse the report across runs to avoid parsing on each call. Writes to invariant fields and control changes run first. UNKNOWN leaves the order unchanged. This can find failures earlier, but ordering costs time and never removes a candidate.
+
+## Reducing concurrent safety searches
+
+- In `exploreReplicas`, set `staticReduction: true` to omit optional inputs that leave the local state unchanged. For independent identical children, replace the counts callback with `forbidStates: ['error']` to check a local prohibition on one representative. A callback over counts still needs all children. The closed table format excludes messages, guards, actions and timers.
+- Dynamic batches cache pair decisions within one search, including the snapshot, remaining recipients and incarnations. Use `dynamicPairCache: false` for comparison. DPOR may probe up to eight initial successors on broad batches. A miss does not prove safety.
+- For one-shot inputs with `events: []`, call `v.dporDeliveries(x, model, {...options, timedPor: true, untilMs: 10, tickMs: 1})` or `reduceDeliveries`. The clock never commutes with an input. No sleeping operation survives a tick. Success is BOUNDED on the specified grid. Timed batches disable symmetry and exclude responses, fairness and frontier limits. Resource exhaustion yields UNKNOWN.
+
+[Measurements and reproduction](../benchmarks/v6-concurrency.md)
