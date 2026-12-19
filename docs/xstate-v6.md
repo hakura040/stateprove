@@ -107,7 +107,13 @@ auto は重複配送をまとめる効果とペア検査の費用を見積もり
 
 [受注の例](../examples/v6/late-recipient.cjs)では配送番号0で注文を開きます。次の `options.deliveries` の要素を `{bindAfter:0, childPath:['worker'], event:{type:'ACK'}}` とすると、配送0の処理が落ち着いた時点でルートから子IDをたどり、宛先と世代を固定します。子を再生成しても ACK は転送しません。子が見つからなければ UNKNOWN です。配送0は暗黙の先行条件です。他の先行条件や時間枠は送信時に適用します。
 
-自動選択では幅優先探索を使います。縮約の明示指定と依存関係の照会は UNKNOWN です。指定した一回限りの配送を契機にできます。`requireDelivery` でも、契機が発生しない場合の到達は保証しません。次のコマンドで実アクターの不変条件違反を確認できます（終了1）。
+宛先を後から決める配送には、次の契機を1つ指定します。
+
+- `bindAfter: 0` は配送0の処理直後に宛先を固定します。
+- `bindOn: 'spawn'` は `childPath` に新しい世代が現れたときに固定します。再生成も含みます。パスを省略すると、実行時にIDが決まる子孫も対象になります。同時に複数生成された場合は UNKNOWN です。動的に生成するロジックは `model.actors` に登録します。
+- `bindAtMs: 20` は20ミリ秒まで時計を進め、その時刻のタイマーを処理した後に `childPath` を確認します。`untilMs` 以内で `tickMs` の正の整数倍を指定してください。その時点で宛先が見つからなければ UNKNOWN です。
+
+観測するのは処理が落ち着いた時点です。契機が発生しなければ `requireDelivery` でも配送義務は生じません。時間指定のない一回限りの配送では、依存関係の照会、睡眠集合による縮約、DPOR、自動選択が使えます。順序を入れ替えた後の状態と未配送の宛先・世代を比較します。時間指定や反復入力がある場合は幅優先探索を使います。次の例では実アクターの不変条件違反を確認できます（終了1）。
 
 ```sh
 node packages/cli/bin/stateprove.cjs v6 examples/v6/late-recipient.cjs --actor
@@ -124,3 +130,5 @@ const report = v.analyzeAccess(source);
 if (report.result === 'ANALYZED') console.table(report.events);
 else console.log(report.reason);
 ```
+
+安全性探索のオプションに `accessAnalysis: report` または `accessAnalysis: source` を渡すと、不変条件が参照する変数への書き込みと制御状態の変更を優先します。解析結果を再利用すると毎回の構文解析を省けます。UNKNOWN なら元の順です。反例を早く発見できる場合がありますが、並べ替えのコストがかかります。候補は削りません。
