@@ -160,5 +160,5 @@ model BoundedCounter {
 
 検証コマンド:
 ```bash
-node packages/cli/bin/stateprove.cjs BoundedCounter.dpp
+node packages/cli/bin/stateprove.cjs BoundedCounter.dpp --lang ja --verify-cert
 ```

@@ -161,7 +161,12 @@ function propertyAst(source, text, beforeAfter = false) {
   }).join('');
   const probe = src.slice(0, end) + '\n' + bdecl + ins.map(([n]) => '  var ' + n + ': bool = false;\n').join('') + '  event SMLPROBE0;\n  transition SMLPROBE1 from ' + top.name + ' on SMLPROBE0 internal priority normal { guard ' + t2 + '; }\n' + src.slice(end);
   let M1;
-  try { M1 = modelOf(probe); } catch { throw new Unsupported('the expression does not compile in the model: ' + text); }
+  try { M1 = modelOf(probe); } catch {
+    // the reasons of the compiler (codes and messages, without the offsets of the probe) go with the error, so a caller can say why
+    let diagnostics = [];
+    try { diagnostics = (compileDpp(probe).diagnostics || []).filter((d) => d.severity === 'error').map((d) => ({ code: d.code, message: d.message })); } catch { diagnostics = []; }
+    throw Object.assign(new Unsupported('the expression does not compile in the model: ' + text), { diagnostics });
+  }
   const t = M1.transitions.find((x) => x.trigger === 'SMLPROBE0');
   if (!t || !t.guard) throw new Unsupported('the expression ' + text);
   return { ast: t.guard, ins, before };

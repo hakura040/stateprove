@@ -4,7 +4,13 @@ const LG = require('./lean-gen.cjs');
 const { DPP } = require('./dpp-compat.cjs');
 const P = require('./dpp-compat.cjs').PROVE_COMPAT;
 const { sexprs } = require('@stateprove/smt');
-const id = (n) => '«' + n + '»';
+// A Lean name between « and » must not contain « or », a line break or another control character: such a name ends the
+// quoted identifier and puts its rest into the Lean file as commands (#eval runs code when Lean checks the file)
+const id = (n) => {
+  const s = String(n);
+  if (!s || /[«»\u0000-\u001f\u007f\u2028\u2029]/.test(s)) throw Object.assign(new Error('Invalid Lean name ' + JSON.stringify(s) + ': it must be non-empty, without «, », line breaks or control characters'), { code: 'LEAN_NAME_INVALID' });
+  return '«' + s + '»';
+};
 const MAXI = '9007199254740991';
 
 // ---- the invariant (SMT-LIB over the keys of the encoder) as a Lean proposition on S ----
@@ -508,6 +514,8 @@ function build(src, inv, name) {
   if (!M.events.length && !M.timers.length && !M.values.some((v) => v.storage === 'input')) throw new Error('a model with no event, input or timer (its Lean step has no case)');
   const E = P.encoder(M, { math: true });
   const g = LG.generate(src, { name });
+  // a refusal of the generator (an invalid name, an unsupported construct) is its reason, not a TypeError on the missing text
+  if (typeof g.lean !== 'string') throw Object.assign(new Error([].concat(g.unsupported || g.message || 'Lean generation failed').join('; ')), { code: g.code || 'LEAN_NOT_SUPPORTED' });
   let s = g.lean;
   const c0 = 'def chkI (x : Int) : Option Int := if -MAXI ≤ x ∧ x ≤ MAXI then some x else none';
   if (!s.includes(c0)) throw new Error('chkI');

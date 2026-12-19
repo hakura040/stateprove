@@ -95,3 +95,13 @@ try {
   }
 } finally { fs.rmSync(dir,{recursive:true,force:true}); }
 console.log('Verified bilingual CLI reference, guide links and CI examples');
+
+// Every guide pair lists the same CLI commands, whatever the language flag (before: only cli, ci and compatibility were compared,
+// so the English xstate-async, traces, xstate-v5 and prove-design guides lacked commands and steps of the Japanese ones)
+const guideCommands=text=>[...new Set([...text.matchAll(/node packages\/cli\/bin\/stateprove\.cjs [^\n`<]*/g)]
+  .map(m=>m[0].replace(/ --lang (en|ja)\b/g,'').trim()))].sort();
+for (const file of fs.readdirSync('docs').filter(f=>f.endsWith('.en.md'))) {
+  const ja='docs/'+file.replace(/\.en\.md$/,'.md');
+  if (!fs.existsSync(ja)) continue;
+  assert.deepEqual(guideCommands(read('docs/'+file)),guideCommands(read(ja)),'docs/'+file+' and '+ja+' list different commands');
+}

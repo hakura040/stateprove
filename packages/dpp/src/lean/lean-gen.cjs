@@ -3,7 +3,13 @@
 const crypto = require('crypto'), fs = require('fs'), path = require('path'), cp = require('child_process');
 const sha = (t) => crypto.createHash('sha256').update(String(t), 'utf8').digest('hex');
 const ALLOWED_AXIOMS = Object.freeze(['propext', 'Classical.choice', 'Quot.sound']);
-const id = (n) => '«' + n + '»';
+// A Lean name between « and » must not contain « or », a line break or another control character: such a name ends the
+// quoted identifier and puts its rest into the Lean file as commands (#eval runs code when Lean checks the file)
+const id = (n) => {
+  const s = String(n);
+  if (!s || /[«»\u0000-\u001f\u007f\u2028\u2029]/.test(s)) throw Object.assign(new Error('Invalid Lean name ' + JSON.stringify(s) + ': it must be non-empty, without «, », line breaks or control characters'), { code: 'LEAN_NAME_INVALID' });
+  return '«' + s + '»';
+};
 const aid = (n) => id('arg ' + n); // an argument of an event: its own name, never one of the generated code (s, k, p, …)
 const ctor = (st) => 'St.' + id(st.replace(/\./g, '_'));
 const utf8 = (a, b) => Buffer.compare(Buffer.from(a, 'utf8'), Buffer.from(b, 'utf8'));

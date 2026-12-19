@@ -19,6 +19,7 @@ Run `npm ci` at the repository root with Node.js 22. Start with the
 npm run check:research
 node packages/cli/bin/stateprove.cjs benchmarks/smt-unsat/models/Steps.dpp --ablation no-ice --json-trace
 node packages/cli/bin/stateprove.cjs benchmarks/smt-unsat/models/Steps.dpp --export-chc > steps.smt2
+node packages/cli/bin/stateprove.cjs examples/payment-checkout.dpp --verify-cert --json
 node packages/cli/bin/stateprove.cjs examples/payment-checkout.dpp --emit-lean --lean-out Cert.lean
 ```
 

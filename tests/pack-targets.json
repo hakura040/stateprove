@@ -349,6 +349,20 @@
         "benchmarks/integers/cases.cjs"
       ],
       "what": "XState v5/v6 model evidence, actor confirmation and replay limits"
+    },
+    "input-hardening": {
+      "targets": [
+        "packages/cli/src/mcp.cjs",
+        "packages/cli/src/cli.cjs",
+        "packages/cli/src/options.cjs",
+        "packages/cli/src/project.cjs",
+        "packages/dpp/src/dpp-adapter.cjs",
+        "packages/dpp/src/lean/lean-gen.cjs",
+        "packages/dpp/src/lean/lean-certificate.cjs",
+        "packages/dpp/src/lean/lean-ic3-certificate.cjs",
+        "scripts/drbfm.cjs"
+      ],
+      "what": "Reject unsafe Lean names, validate MCP arguments and properties, check CLI diagnostics, time units and review guidance."
     }
   }
 }

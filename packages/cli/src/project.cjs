@@ -103,6 +103,7 @@ function review(before,after,changes) {
     reasons:[...baseline.map(r=>'BASELINE:'+r),...current,...new Set(changes.map(c=>'CHANGED:'+c.key))]};
 }
 
+const usage=form=>Object.assign(Error(form),{usage:form});
 function runProject([command,...args],io,ja) {
   const print = value=>io.stdout.write(JSON.stringify(value,null,2)+'\n');
   try {
@@ -111,7 +112,7 @@ function runProject([command,...args],io,ja) {
       const names=args.filter(a=>a!=='--typed');
       const name=names[0] ?? 'stateprove';
       if (names.length>1 || args.length!==names.length+Number(typed) || !/^[A-Za-z0-9_][A-Za-z0-9_-]*$/.test(name)) {
-        throw Error('init [directory] [--typed]');
+        throw usage('init [directory] [--typed]');
       }
       if (typed && !doctor('v6').ok) throw Error('stateprove doctor v6 — npm install -D -E xstate-v6@npm:xstate@6.0.0-beta.12');
       const dir=path.resolve(name);
@@ -129,7 +130,7 @@ function runProject([command,...args],io,ja) {
     if (command==='doctor') {
       const mode=args.find(a=>a!=='--json') || 'static';
       if (!['static','v5','v6'].includes(mode) || new Set(args).size!==args.length ||
-          args.some(a=>a!==mode && a!=='--json')) throw Error('doctor [v5|v6] [--json]');
+          args.some(a=>a!==mode && a!=='--json')) throw usage('doctor [v5|v6] [--json]');
       const report=doctor(mode);
       if (args.includes('--json')) print(report);
       else {
@@ -151,8 +152,10 @@ function runProject([command,...args],io,ja) {
       print({result:after.result,state,passed:exit===0,reasons,hint,changes});
       return exit;
     }
-    throw Error('init [directory] [--typed] | doctor [v5|v6] [--json] | compare <baseline.json> <current.json>');
+    // only compare reaches here (init and doctor return above): its own form (before: the forms of all three, after "Error")
+    throw usage('compare <baseline.json> <current.json>');
   } catch (error) {
+    if (error.usage) { io.stderr.write((ja?'使い方: ':'Usage: ')+'stateprove '+error.usage+'\n'); return 2; }
     const hint=error.code==='EEXIST' ? (ja?'既存の stateprove を保持しました':'Preserved existing stateprove directory') : error.message;
     io.stderr.write((ja?'エラー':'Error')+' '+hint+'\n');
     return 2;

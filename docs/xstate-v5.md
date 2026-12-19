@@ -126,6 +126,8 @@ createMachine または provide 呼び出しと default export のある .ts / .
 inferred.locations に import、guard、invoke、after、assign 等のソース位置を、
 observedRanges に探索中に観測した context 直下の整数値の最小・最大を記録します。
 
+ローカルのタイムラインは `node packages/cli/bin/stateprove.cjs examples/xstate-typed.ts --explore examples/xstate-typed.json --trace-html > trace.html` で確認できます。トレースには入力データが含まれるため、共有しないでください。
+
 [非同期処理や時間の探索](xstate-async.md) · [保存した反例を調べる](traces.md)
 
 ## 静的検証で使える関数
@@ -137,3 +139,14 @@ observedRanges に探索中に観測した context 直下の整数値の最小�
 文字列で書く不変条件には引き続き `==` を使えます。
 
 開発時には `node benchmarks/xstate/fuzz/static.cjs 300 12345` で、生成した初期値に対する静的判定と実際のアクターの動作を比較できます。引数はケース数と乱数シードです。
+
+## 実行前に確認する
+
+リポジトリ直下で、信頼できるソースだけに次のコマンドを実行します。1行目はマシンを実行せずに候補の一覧を確認します。2行目は指定した条件でマシンを実行します。
+
+~~~sh
+node packages/cli/bin/stateprove.cjs inspect examples/project
+node packages/cli/bin/stateprove.cjs verify examples/xstate-finite.ts --property 'currency == "JPY"'
+~~~
+
+推定した PAY と CANCEL の入力で EXHAUSTED になります。inferred.events で入力の範囲を確認してください。複数のマシンを含むディレクトリには [CI での検証漏れ防止](ci.md) を使います。

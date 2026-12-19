@@ -35,7 +35,7 @@ A 100-order test passes. Replay order 101 on an XState actor, then prove the cor
 ## Install from npm
 
 ~~~sh
-npm install -D -E @stateprove/cli@0.3.0
+npm install -D -E @stateprove/cli@0.4.0
 npx stateprove init
 npx stateprove ts stateprove/stock.ts.txt
 ~~~

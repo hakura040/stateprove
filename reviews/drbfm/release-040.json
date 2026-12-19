@@ -1,0 +1,169 @@
+{
+  "schema": "stateprove-drbfm/1",
+  "release": "release-040",
+  "choice": "table",
+  "base": "6f8c1e251712572f544128768494718ca2510e51",
+  "forUser": true,
+  "changes": [
+    {
+      "id": "lean",
+      "change": "Guard quoted Lean identifiers and preserve property diagnostics",
+      "files": [
+        "packages/dpp/src/dpp-adapter.cjs",
+        "packages/dpp/src/lean/lean-certificate.cjs",
+        "packages/dpp/src/lean/lean-gen.cjs",
+        "packages/dpp/src/lean/lean-ic3-certificate.cjs"
+      ],
+      "failureModes": [
+        {
+          "mode": "A delimiter or line break changes the generated Lean program",
+          "effect": "Checking a certificate could execute unintended commands",
+          "tests": [
+            "input-hardening",
+            "lean",
+            "security-controls",
+            "dpp-oracle"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tools",
+      "change": "Validate tool arguments, duration units and CLI suggestions",
+      "files": [
+        "packages/cli/src/cli.cjs",
+        "packages/cli/src/help-ja.cjs",
+        "packages/cli/src/mcp.cjs",
+        "packages/cli/src/options.cjs",
+        "packages/cli/src/project.cjs",
+        "tests/input-hardening.test.cjs"
+      ],
+      "failureModes": [
+        {
+          "mode": "An invalid property or budget reaches a solver or a mistyped option silently passes",
+          "effect": "Clients could mistake malformed input for an inconclusive proof",
+          "tests": [
+            "input-hardening",
+            "cli-and-mcp",
+            "mcp-entry",
+            "mcp-regression",
+            "mcp-review",
+            "mcp-xstate",
+            "diagnostic-language",
+            "discovery",
+            "explain",
+            "inspect-project",
+            "language",
+            "payload-guidance",
+            "project",
+            "typescript"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "review",
+      "change": "Check bilingual command parity and show available review IDs",
+      "files": [
+        "scripts/check-docs.cjs",
+        "scripts/drbfm.cjs",
+        "tests/pack-targets.json"
+      ],
+      "failureModes": [
+        {
+          "mode": "An example or test pack is omitted",
+          "effect": "Users miss verification steps and maintainers miss regressions",
+          "tests": [
+            "english-guides",
+            "drbfm"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "delivery",
+      "change": "Align the five package versions, offline Playground and MCP manifests",
+      "files": [
+        "package-lock.json",
+        "packages/cli/package.json",
+        "packages/core/package.json",
+        "packages/dpp/package.json",
+        "packages/playground/index.html",
+        "packages/smt/package.json",
+        "packages/xstate/package.json",
+        "server.json",
+        "site/mcp-ja.html",
+        "site/mcp.html"
+      ],
+      "failureModes": [
+        {
+          "mode": "A stale dependency or bundled adapter changes proof behavior",
+          "effect": "An installed client produces a different verdict than the reviewed source",
+          "tests": [
+            "code-audit-regressions",
+            "purity-and-playground",
+            "prove-corpus",
+            "public-soundness",
+            "audit-regressions",
+            "bound-groups",
+            "bridge-loss",
+            "certificate-status",
+            "ci-policy",
+            "core-and-dpp",
+            "counter-paths",
+            "deadline-policy",
+            "dpp-fix",
+            "dpp-semantics",
+            "ecosystem",
+            "explosion",
+            "guard-paths",
+            "incremental",
+            "integer-box",
+            "integer-cycle",
+            "integer-inputs",
+            "integer-lattice",
+            "integer-paths",
+            "integer-sites",
+            "integer-witness",
+            "lasso-budget",
+            "lasso-incremental",
+            "lasso-prefix",
+            "mixed",
+            "phase2-phase3",
+            "proof-engine",
+            "proof-planning",
+            "proof-work",
+            "propagation-budget",
+            "quadratic-growth",
+            "query-reuse",
+            "quick-concrete",
+            "recovered-verdicts",
+            "relational-lemmas",
+            "relations",
+            "release-and-bugfixes",
+            "repair-review",
+            "research-models",
+            "research-telemetry",
+            "runtime-machines",
+            "runtime-replay",
+            "shared-deep",
+            "timer-plan",
+            "v6",
+            "worker-bmc",
+            "xstate-auto-invoke",
+            "xstate-command",
+            "xstate-integers",
+            "xstate-integration",
+            "xstate-oracle",
+            "xstate-real",
+            "xstate-time-replay",
+            "xstate-typed"
+          ]
+        }
+      ]
+    }
+  ],
+  "all": {
+    "why": "Check every public pack for the CLI and API release including certificate generation and MCP input validation."
+  }
+}
