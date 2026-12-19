@@ -37,7 +37,11 @@ function withActorReplay(result, machine, M, opts) {
       abstractResult: result,
     };
   }
-  if (!opts.replayOnActor || result.result !== 'FAILS' || !result.replay?.length) return result;
+  if (!opts.replayOnActor || result.result !== 'FAILS') return result;
+  if (!result.replay?.length) {
+    return result.confirmation?.reason==='REPLAY_LIMIT'
+      ? {...result,result:'UNKNOWN',code:'REPLAY_LIMIT',modelResult:'FAILS'} : result;
+  }
   const actorReplay = replayStepsOnActor(machine, M, result.replay, opts.xstate);
   if (!actorReplay.failed || actorReplay.code !== result.code ||
       actorReplay.trace.length !== result.replay.length || actorReplay.trace.some(t => t.result.rejected)) {
@@ -51,8 +55,9 @@ function proveXState(machineOrConfig, opts = {}) {
   try {
     const M = xstateToIR(machineOrConfig, opts);
     const factory = factoryFor(machineOrConfig, M, opts);
+    const end=Date.now()+(opts.timeoutMs??120000);
     const result = core.prove(M, factory, opts.proofEngine ? opts : { ...opts, quickConcrete: opts.quickConcrete ?? 'auto' });
-    return withActorReplay(result, machineOrConfig, M, opts);
+    return withActorReplay(require('./integer-report.cjs').integerReport(M,result,opts,end), machineOrConfig, M, opts);
   } catch (e) {
     if (e instanceof core.Unsupported || (e && e.code === 'PROVE_NOT_SUPPORTED')) {
       return {
@@ -70,8 +75,9 @@ async function proveXStateAsync(machineOrConfig, opts = {}) {
   try {
     const M = xstateToIR(machineOrConfig, opts);
     const factory = factoryFor(machineOrConfig, M, opts);
+    const end=Date.now()+(opts.timeoutMs??120000);
     const result = await core.proveAsync(M, factory, opts.proofEngine ? opts : { ...opts, quickConcrete: opts.quickConcrete ?? 'auto' });
-    return withActorReplay(result, machineOrConfig, M, opts);
+    return withActorReplay(require('./integer-report.cjs').integerReport(M,result,opts,end), machineOrConfig, M, opts);
   } catch (e) {
     if (e instanceof core.Unsupported || (e && e.code === 'PROVE_NOT_SUPPORTED')) {
       return {
@@ -107,7 +113,13 @@ function replayStepsOnActor(machine, M, replaySteps, xstateRuntime) {
       else if (st.op === 'setInputs') r = eng.setInputs(st.inputs || {});
       else if (st.op === 'advance') r = eng.advance(st.d);
       else continue;
-      trace.push({ step: st, result: r, snapshot: eng.snapshot() });
+      const snapshot=eng.snapshot();
+      if ((r.ok || r.code==='INVARIANT_VIOLATION') && M.values.some(v=>
+          v.storage==='var' && v.type==='int' && typeof snapshot.variables[v.name]==='number' &&
+          !Number.isSafeInteger(snapshot.variables[v.name]))) {
+        r={ok:false,code:'EVAL_OVERFLOW',message:'Actor context exceeds the safe integer range.'};
+      }
+      trace.push({ step: st, result: r, snapshot });
       if (!r.ok && !r.rejected) return { failed: true, code: r.code, message: r.message, trace };
     }
     return { failed: false, trace };

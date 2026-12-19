@@ -302,7 +302,8 @@ module.exports.prove=(source,{timeoutMs=5000,eventParameters}={})=>{
       const short=core.probeConcrete(model,core.createIRStepEngineFactory(model),{budgetMs});
       if (short.result==='FAILS' && ['EVAL_OVERFLOW','INVARIANT_VIOLATION'].includes(short.code)) return short;
     }
-    const report=run(model,timeoutMs-budgetMs);
+    const end=Date.now()+timeoutMs-budgetMs;
+    const report=require('./src/integer-report.cjs').integerReport(model,run(model,timeoutMs-budgetMs),{},end);
     if (report.result==='PROVED' && (report.overflow?.result!=='NONE' ||
         !report.overflow.expressions?.startsWith('checked:')))
       return {result:'UNKNOWN',code:'UNPROVEN_INTEGER_SAFETY',overflow:report.overflow};
@@ -317,6 +318,8 @@ module.exports.prove=(source,{timeoutMs=5000,eventParameters}={})=>{
 module.exports.replayTrusted=(source,runtime,report,options={})=>{
   let actor;
   try {
+    if (!report.replay && report.confirmation?.reason==='REPLAY_LIMIT')
+      return {confirmed:false,mode:'ACTOR',reason:'REPLAY_LIMIT'};
     const steps=report.replay;
     if (report.result!=='FAILS' || !['INVARIANT_VIOLATION','EVAL_OVERFLOW'].includes(report.code) ||
         !Array.isArray(steps) || !steps.length || steps.length>10000) throw Error('INVALID_TRACE');

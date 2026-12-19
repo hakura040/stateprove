@@ -11,7 +11,7 @@ const analyze = text => quadraticGrowth(dpp.modelOf(text),factory(text),['y','x'
 test('quadratic estimate does not assert an executed failure or safe arithmetic',()=>{
   const r = dpp.proveDpp(src,{timeoutMs:20000});
   assert.equal(r.result,'PROVED');
-  assert.equal(r.overflow.result,'NOT_EXCLUDED');
+  assert.equal(r.overflow.result,'FOUND');
   assert.deepEqual(r.overflow.unbounded,['x','y']);
   const q = r.overflow.quadraticGrowth;
   assert.equal(q.firstUnsafeDispatch,'134217728');

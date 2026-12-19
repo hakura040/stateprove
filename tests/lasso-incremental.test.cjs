@@ -60,7 +60,7 @@ test('explicit opt-out uses fresh depth filters',t=>{
   }
 });
 
-test('single variable Z3 bound is asked once and an unknown stays not excluded',t=>{
+test('single variable Z3 bound is asked once and unknown requires separate evidence',t=>{
   const {proveDpp} = require('@stateprove/dpp');
   const {branch} = require('../benchmarks/capacity/branching.cjs');
   const queries = [];
@@ -70,7 +70,17 @@ test('single variable Z3 bound is asked once and an unknown stays not excluded',
     queries.push(opts.input);
     return {stdout:queries.length===1?'sat':'unknown'};
   });
-  const result = proveDpp(branch('dpp',3,1,false),{solver:'z3'});
+  const source=branch('dpp',3,1,false);
+  const bounded=proveDpp(source,{solver:'z3'});
+  assert.equal(queries.length,2);
+  assert.equal(bounded.overflow.result,'NONE');
+  assert.equal(bounded.overflow.lemma.kind,'INTEGER_BOX');
+  assert.deepEqual(bounded.overflow.lemma.bounds,[{variable:'x',min:'0',max:'2'}]);
+
+  // A multiplication cannot be certified by the reset/translation lemma.
+  // Z3's unknown must still remain inconclusive without a separate proof.
+  queries.length=0;
+  const result=proveDpp(source.replace('x = 1;', 'x = x * 1;'),{solver:'z3'});
   assert.equal(queries.length,2);
   assert.deepEqual(result.overflow,{result:'NOT_EXCLUDED',unbounded:['x']});
 });

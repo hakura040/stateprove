@@ -107,6 +107,8 @@ export interface ProveOptions {
   z3?: string;
   /** Try replay-confirmed counterexamples first. Defaults on for v5/DPP with integer event arguments, >=32 IR states or >=16 IR states and >=64 transitions. */
   quickConcrete?: boolean;
+  /** Check a repeated DPP event for a first unsafe integer assignment. */
+  integerWitness?: boolean;
   /** Disable binary64 witness search and rounded re-certification. */
   binary64?: boolean;
   /** Attempt a second inductive proof with bounded binary64 rounding errors. */
@@ -147,6 +149,14 @@ export interface ProveResult {
   model: string;
   proofMs?: number;
   overflow?: {
+    lemma?: {kind:'INTEGER_LATTICE'; lo:string; hi:string;
+      bounds:Array<{variable:string; start:string; stride:string; min:string; max:string}>} |
+      {kind:'INTEGER_BOX'|'INTEGER_INPUTS'; bounds:Array<{variable:string; min:string; max:string}>};
+    witness?: {kind:'INDUCTIVE_PATH'|'REPLAYED_PATH'; event:string; firstUnsafeDispatch:string;
+      initialInputs?: Record<string,number>;
+      /** Repeated operations in order. Timer advances count as operations. */
+      steps?: Array<{name:string; input:Record<string,number|boolean>} | {duration:number}>;
+      replayedDispatches:number; prefix?:number; period?:number; variable?:string; unsafeValue?:string};
     result: 'NONE' | 'NOT_EXCLUDED' | 'SKIPPED' | 'FOUND';
     atMostOperations?: Record<string, unknown>;
     atMostNotShown?: string;
@@ -287,3 +297,6 @@ export interface ProofAssessment {
 }
 export function certificateStatus(report: ProveResult): CertificateStatus;
 export function assessProof(report: ProveResult, options?: {strictCi?: boolean}): ProofAssessment;
+
+/** Supplemental integer evidence for flat IR. Deadline is an absolute time in milliseconds. */
+export function integerEvidenceIR(model: TransitionSystemIR, options: {deadline:number; search?:boolean}): NonNullable<ProveResult['overflow']> | null;

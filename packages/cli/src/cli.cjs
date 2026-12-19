@@ -121,6 +121,21 @@ function formatHuman(res, verifyCert, isDpp, opts) {
   lines.push(`[Stateprove] ${res.model || 'Model'}: ${res.result}${res.proofMs !== undefined ? ` (${res.proofMs} ms)` : ''}`);
   if (res.overflow) {
     lines.push(`  ${ja?'53ビット整数オーバーフロー':'53-bit overflow'}: ${res.overflow.result}`);
+    if (['INTEGER_LATTICE','INTEGER_BOX','INTEGER_INPUTS'].includes(res.overflow.lemma?.kind)) {
+      lines.push(ja?'  整数範囲の帰納証明':'  Inductive integer bounds');
+      for (const b of res.overflow.lemma.bounds) lines.push('    '+b.variable+' ∈ ['+b.min+', '+b.max+']');
+    }
+    const path = res.overflow.witness;
+    if (res.result==='PROVED' && res.overflow.result==='FOUND')
+      lines.push(ja?'  数学上の性質は成立しますが、実行時に安全整数範囲を超えます。':
+        '  The mathematical property holds, but execution exceeds the safe integer range.');
+    if (path?.initialInputs && Object.keys(path.initialInputs).length) lines.push((ja?'  初期入力 ':'  Initial inputs ')+JSON.stringify(path.initialInputs));
+    if (path?.steps && (path.prefix>0 || path.initialInputs)) lines.push(ja
+      ? '  '+path.event+' で最初の安全範囲外: '+path.firstUnsafeDispatch+' 回目（再生 '+path.replayedDispatches+' 回、'+path.kind+'）'
+      : '  First unsafe operation on '+path.event+': '+path.firstUnsafeDispatch+' ('+path.kind+', replayed '+path.replayedDispatches+')');
+    else if (path) lines.push(ja
+      ? '  '+path.event+' の反復で最初の安全範囲外: '+path.firstUnsafeDispatch+' 回目（再生 '+path.replayedDispatches+' 回、'+path.kind+'）'
+      : '  First unsafe dispatch on repeated '+path.event+': '+path.firstUnsafeDispatch+' ('+path.kind+', replayed '+path.replayedDispatches+')');
     for (const w of res.overflow.pendingWrites || []) {
       const boundary = w.delta ? `${ja?'、安全範囲外となる条件: オペランド':', unsafe if operand'} ${Number(w.delta)>0 ? '>=' : '<='} ${w.firstUnsafeOperand}` : '';
       lines.push(ja ? `  上下限未確定: ${w.variable} (${w.owner}.${w.phase})${boundary}（到達可能性は未確認）` : `  Bound unresolved: ${w.variable} at ${w.owner}.${w.phase}${boundary} (reachability unknown)`);
@@ -660,7 +675,7 @@ function runCli(argv, io = { stdout: process.stdout, stderr: process.stderr }) {
       if (opts.property) throw Error('UNSUPPORTED_PROPERTY');
       io.stdout.write(xstate.generateActorRegression(M,res,{runner:opts.emitVitest?'vitest':'node'}));
     } catch (e) {
-      io.stderr.write('XState v5 invariant counterexample required ('+e.message+').\n');
+      io.stderr.write('XState v5 invariant or integer overflow counterexample required ('+e.message+').\n');
       return 2;
     }
   } else if (opts.emitNodeTest) {

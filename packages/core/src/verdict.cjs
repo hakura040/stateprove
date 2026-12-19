@@ -24,6 +24,6 @@ function assessProof(report, { strictCi = false } = {}) {
   const ci = { passed: reasons.length === 0, reasons };
   const passed = strictCi ? ci.passed : report.ci?.passed !== false &&
     ['PROVED', 'PROVED_EXACT_REALS'].includes(report.result);
-  return { certificateStatus: status, ci, exitCode: report.result === 'FAILS' ? 1 : passed ? 0 : 2 };
+  return { certificateStatus: status, ci, exitCode: report.result === 'FAILS' || report.overflow?.result === 'FOUND' ? 1 : passed ? 0 : 2 };
 }
 module.exports = { certificateStatus, assessProof };

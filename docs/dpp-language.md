@@ -126,8 +126,10 @@ OR  |  XOR  |  AND  |  == !=  |  < <= > >=  |  + -  |  * / %  |  単項 NOT + -
 2. **`dispatch(event, args, inputs)`**: 一致する遷移のうちガード真かつ最優先の 1 つを発火（`exit` 内→外 → `action` → `entry` 外→内 → `auto` 収束 → `invariant` 検査）。候補なしは `EVENT_UNHANDLED`、全ガード偽は `EVENT_GUARD_REJECTED`（どちらも状態を変更しない正常リジェクト）。
 3. **`advance(d)`**: 期限到来したタイマーを期限昇順（同期限は名前順）に発火。タイムアウトを受け取る遷移がなければエラー。
 4. **Stateprove の保証**:
-   - **Phase 1（数学的安全性）**: あらゆる操作列・入力値に対して `INVARIANT_FALSE` / `TRANSITION_AMBIGUOUS` / `NON_PROGRESS_LOOP` / ゼロ除算 / 未処理タイムアウトが起きないことを IC3ia で記号証明（`PROVED` / `PROVED_EXACT_REALS`）。
-   - **Phase 2（53-bit オーバーフロー検査）**: すべての `int` / `duration` が JS 安全整数 $\pm(2^{53}-1)$ に収まるかを検証（`NONE` / `NOT_EXCLUDED`）。
+   - **数学的安全性**: あらゆる操作列・入力値に対して `INVARIANT_FALSE` / `TRANSITION_AMBIGUOUS` / `NON_PROGRESS_LOOP` / ゼロ除算 / 未処理タイムアウトが起きないことを IC3ia で記号証明（`PROVED` / `PROVED_EXACT_REALS`）。
+   - **53-bit オーバーフロー検査**: すべての `int` / `duration` が JS 安全整数 $\pm(2^{53}-1)$ に収まるかを検証。`NONE` は検査範囲内で安全、`NOT_EXCLUDED` は未確定、`SKIPPED` は未検査です。
+
+数学的に `PROVED` でも、`overflow.result` が `FOUND` なら安全整数範囲を超えるため、CLI は終了コード1を返します。`overflow.witness` がある場合、`firstUnsafeDispatch` は最初に範囲を超える操作番号を10進文字列で示します。`INDUCTIVE_PATH` は繰り返し部分を帰納的に検査した経路、`REPLAYED_PATH` は実際に再生した経路です。XStateの実アクターで再生を要求して長さの上限を超えた場合は `UNKNOWN`（`REPLAY_LIMIT`）になります。
 
 ---
 

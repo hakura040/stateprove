@@ -1,0 +1,18 @@
+language dpp 1.0;
+model Settlement {
+  input credit: int = 0;
+  var reserved: int = 0;
+  var micros: int = 0;
+  event RESERVE(amount: int, approved: int);
+  event COMMIT;
+  initial Ready;
+  state Ready { invariant reserved >= 0 AND reserved <= 12347; }
+  transition Reserve from Ready on RESERVE internal priority normal {
+    guard amount >= 0 AND amount <= approved AND approved <= credit AND credit <= 12347;
+    action { reserved = amount; }
+  }
+  transition Settle from Ready on COMMIT internal priority normal {
+    guard reserved <= 12347;
+    action { reserved = reserved * 1000000; micros = reserved * 1000000; reserved = 0; }
+  }
+}

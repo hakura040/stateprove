@@ -34,7 +34,7 @@ export interface XStateOptions extends ProveOptions {
 
 export type XStateResult = ProveResult & { actorReplay?: ActorReplay; abstractResult?: ProveResult };
 export function generateActorRegression(model: TransitionSystemIR, report: ProveResult, options?: {runner?: 'node'|'vitest'}): string;
-export function runActorRegression(machine: XStateMachine, fixture: {steps: NonNullable<ProveResult['replay']>; expected?: unknown[]; eventParameters?: XStateOptions['eventParameters']}): void;
+export function runActorRegression(machine: XStateMachine, fixture: {checkArithmetic?: boolean; steps: NonNullable<ProveResult['replay']>; expected?: unknown[]; eventParameters?: XStateOptions['eventParameters']}): void;
 export function xstateToIR(input: XStateInput, opts?: XStateOptions): TransitionSystemIR;
 export function xstateToDpp(input: XStateInput, opts?: XStateOptions): string;
 export function createXStateStepEngineFactory(input: XStateInput, opts?: XStateOptions): StepEngineFactory;

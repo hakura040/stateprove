@@ -53,7 +53,7 @@ test('@stateprove/dpp proves bounded counter with NONE 53-bit overflow (zero fal
 test('@stateprove/dpp detects unbounded 53-bit overflow on UnboundedCounter', () => {
   const r = dpp.proveDpp(UNBOUNDED_COUNTER, { timeoutMs: 15000 });
   assert.equal(r.result, 'PROVED');
-  assert.equal(r.overflow.result, 'NOT_EXCLUDED');
+  assert.equal(r.overflow.result, 'FOUND');
 });
 
 test('@stateprove/dpp finds and replays counterexample on pump.dpp', () => {

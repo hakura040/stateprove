@@ -39,5 +39,5 @@ for(const file of files){
 const {inventory, review} = require('./public-inventory.cjs');
 for (const file of files) review(file, fs.readFileSync(file,'utf8'));
 const digest = inventory(files);
-if (digest !== '8ed0a9a5ea8eae2a974e5594dacf3b4b1b05701f17a74256aa709a90ab50dcfb') throw Error('Review DPP sources before updating inventory to '+digest);
+if (digest !== '38a3884cd86d2efaddbfd1112252efaf7b1136ccaec12c87e24c67594d68902d') throw Error('Review DPP sources before updating inventory to '+digest);
 console.log('Reviewed '+files.length+' tracked files and verified DPP inventory');

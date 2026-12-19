@@ -111,6 +111,8 @@ Built-ins include `to_real(i)`, `abs(x)`, `min(a,b)`, `max(a,b)`, `floor(r)`, `c
 
 The mathematical safety check covers the modeled operations, inputs and supported expressions. It checks for invariant violations, ambiguous transitions, automatic loops without progress, division by zero and unhandled timeouts. PROVED_EXACT_REALS uses exact real arithmetic and does not guarantee identical floating-point behavior. A separate check examines 53-bit integer and duration safety. Inspect overflow.result. NONE rules out overflow within the checked scope. NOT_EXCLUDED leaves it unresolved. SKIPPED means the check was omitted. UNKNOWN cannot establish safety. For CI see the [worked example](first-proof.en.md).
 
+Even when a mathematical invariant is PROVED, `overflow.result` can be `FOUND`. The CLI exits with code 1 in this case. When present, `overflow.witness.firstUnsafeDispatch` gives the first unsafe operation as a decimal string. An `INDUCTIVE_PATH` verifies a repeated segment by induction. A `REPLAYED_PATH` was executed. When XState actor confirmation is requested and a compressed path exceeds the replay limit, the result is `UNKNOWN` with code `REPLAY_LIMIT`.
+
 ## 8. Bounded counter
 
 Save this as BoundedCounter.dpp. The guard prevents an increment at ten. RESET remains available.

@@ -24,6 +24,8 @@ function analyzeSource(source,{timeoutMs=5000,replayFile,eventParameters}={}) {
     const api=require('@stateprove/xstate/typescript.cjs');
     report=api.prove(source,{timeoutMs,eventParameters});
     if (replayFile && report.result==='FAILS') {
+      if (report.confirmation?.reason==='REPLAY_LIMIT')
+        return {...report,result:'UNKNOWN',code:'REPLAY_LIMIT',modelResult:'FAILS'};
       const runtime=require('node:module').createRequire(require('node:path').resolve(replayFile))('xstate-v6');
       report.confirmation=api.replayTrusted(source,runtime,report,{eventParameters});
       if (!report.confirmation.confirmed) {
