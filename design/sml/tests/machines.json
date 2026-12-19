@@ -56,6 +56,20 @@
       "tests": "design/sml/tests/ReportReview.tests.json",
       "output": "packages/cli/src/report-review-machine.cjs",
       "adapter": "packages/cli/src/project.cjs"
+    },
+    {
+      "name": "DeliveryPlan",
+      "model": "design/sml/model/DeliveryPlan.dpp",
+      "tests": "design/sml/tests/DeliveryPlan.tests.json",
+      "output": "packages/xstate/v6-plan-machine.cjs",
+      "adapter": "packages/xstate/v6-auto.cjs"
+    },
+    {
+      "name": "DeliveryBacktrack",
+      "model": "design/sml/model/DeliveryBacktrack.dpp",
+      "tests": "design/sml/tests/DeliveryBacktrack.tests.json",
+      "output": "packages/xstate/v6-backtrack-machine.cjs",
+      "adapter": "packages/xstate/v6-dpor.cjs"
     }
   ]
 }

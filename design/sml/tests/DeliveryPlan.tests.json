@@ -1,0 +1,405 @@
+{
+ "format": "dpp-test-1",
+ "cases": [
+  {
+   "id": "breadth",
+   "operations": [
+    {
+     "kind": "start",
+     "inputs": {},
+     "expect": {
+      "code": "OK",
+      "state": "Idle"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "PROBED",
+     "arguments": {
+      "hit": false
+     },
+     "expect": {
+      "code": "EVENT_UNHANDLED",
+      "state": "Idle"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "RESULT",
+     "arguments": {
+      "retry": true
+     },
+     "expect": {
+      "code": "EVENT_UNHANDLED",
+      "state": "Idle"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "PLAN",
+     "arguments": {
+      "reduce": false
+     },
+     "expect": {
+      "code": "OK",
+      "state": "Breadth"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "PROBED",
+     "arguments": {
+      "hit": true
+     },
+     "expect": {
+      "code": "EVENT_UNHANDLED",
+      "state": "Breadth"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "PLAN",
+     "arguments": {
+      "reduce": false
+     },
+     "expect": {
+      "code": "EVENT_UNHANDLED",
+      "state": "Breadth"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "RESULT",
+     "arguments": {
+      "retry": false
+     },
+     "expect": {
+      "code": "OK",
+      "state": "Done",
+      "variables": {
+       "retried": {
+        "type": "bool",
+        "value": false
+       }
+      }
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "PLAN",
+     "arguments": {
+      "reduce": true
+     },
+     "expect": {
+      "code": "EVENT_UNHANDLED",
+      "state": "Done"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "RESULT",
+     "arguments": {
+      "retry": true
+     },
+     "expect": {
+      "code": "EVENT_UNHANDLED",
+      "state": "Done"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "PROBED",
+     "arguments": {
+      "hit": true
+     },
+     "expect": {
+      "code": "EVENT_UNHANDLED",
+      "state": "Done"
+     }
+    }
+   ]
+  },
+  {
+   "id": "reduced",
+   "operations": [
+    {
+     "kind": "start",
+     "inputs": {},
+     "expect": {
+      "code": "OK",
+      "state": "Idle"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "PLAN",
+     "arguments": {
+      "reduce": true
+     },
+     "expect": {
+      "code": "OK",
+      "state": "Probe"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "PLAN",
+     "arguments": {
+      "reduce": true
+     },
+     "expect": {
+      "code": "EVENT_UNHANDLED",
+      "state": "Probe"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "RESULT",
+     "arguments": {
+      "retry": true
+     },
+     "expect": {
+      "code": "EVENT_UNHANDLED",
+      "state": "Probe"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "PROBED",
+     "arguments": {
+      "hit": false
+     },
+     "expect": {
+      "code": "OK",
+      "state": "Reduced"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "PROBED",
+     "arguments": {
+      "hit": true
+     },
+     "expect": {
+      "code": "EVENT_UNHANDLED",
+      "state": "Reduced"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "PLAN",
+     "arguments": {
+      "reduce": false
+     },
+     "expect": {
+      "code": "EVENT_UNHANDLED",
+      "state": "Reduced"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "RESULT",
+     "arguments": {
+      "retry": false
+     },
+     "expect": {
+      "code": "OK",
+      "state": "Done",
+      "variables": {
+       "retried": {
+        "type": "bool",
+        "value": false
+       }
+      }
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "PLAN",
+     "arguments": {
+      "reduce": true
+     },
+     "expect": {
+      "code": "EVENT_UNHANDLED",
+      "state": "Done"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "RESULT",
+     "arguments": {
+      "retry": true
+     },
+     "expect": {
+      "code": "EVENT_UNHANDLED",
+      "state": "Done"
+     }
+    }
+   ]
+  },
+  {
+   "id": "fallback",
+   "operations": [
+    {
+     "kind": "start",
+     "inputs": {},
+     "expect": {
+      "code": "OK",
+      "state": "Idle"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "PLAN",
+     "arguments": {
+      "reduce": true
+     },
+     "expect": {
+      "code": "OK",
+      "state": "Probe"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "PLAN",
+     "arguments": {
+      "reduce": true
+     },
+     "expect": {
+      "code": "EVENT_UNHANDLED",
+      "state": "Probe"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "RESULT",
+     "arguments": {
+      "retry": true
+     },
+     "expect": {
+      "code": "EVENT_UNHANDLED",
+      "state": "Probe"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "PROBED",
+     "arguments": {
+      "hit": false
+     },
+     "expect": {
+      "code": "OK",
+      "state": "Reduced"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "PROBED",
+     "arguments": {
+      "hit": true
+     },
+     "expect": {
+      "code": "EVENT_UNHANDLED",
+      "state": "Reduced"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "PLAN",
+     "arguments": {
+      "reduce": false
+     },
+     "expect": {
+      "code": "EVENT_UNHANDLED",
+      "state": "Reduced"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "RESULT",
+     "arguments": {
+      "retry": true
+     },
+     "expect": {
+      "code": "OK",
+      "state": "Breadth"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "RESULT",
+     "arguments": {
+      "retry": false
+     },
+     "expect": {
+      "code": "OK",
+      "state": "Done",
+      "variables": {
+       "retried": {
+        "type": "bool",
+        "value": true
+       }
+      }
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "PLAN",
+     "arguments": {
+      "reduce": true
+     },
+     "expect": {
+      "code": "EVENT_UNHANDLED",
+      "state": "Done"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "RESULT",
+     "arguments": {
+      "retry": true
+     },
+     "expect": {
+      "code": "EVENT_UNHANDLED",
+      "state": "Done"
+     }
+    }
+   ]
+  },
+  {
+   "id": "witness",
+   "operations": [
+    {
+     "kind": "start",
+     "inputs": {},
+     "expect": {
+      "code": "OK",
+      "state": "Idle"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "PLAN",
+     "arguments": {
+      "reduce": true
+     },
+     "expect": {
+      "code": "OK",
+      "state": "Probe"
+     }
+    },
+    {
+     "kind": "dispatch",
+     "event": "PROBED",
+     "arguments": {
+      "hit": true
+     },
+     "expect": {
+      "code": "OK",
+      "state": "Done"
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -46,7 +46,7 @@ if (result.result === 'FAILS') {
 - システムの untilMs と tickMs（既定1）は絶対期限と観測刻み。全タイマーを刻みに合わせる。各時刻で時計を進める分岐と入力の分岐を探索する。期限の処理順は v6 の規則に従う。同時刻のタイマーは登録順、内部通信は FIFO。処理途中の全割り込みや連続時間は扱わない。
 - responses(effect, state) は @xstate.effect に対して {kind:'resolve' または 'reject', data} の候補配列を返す。非同期処理の応答候補として使い、外部 I/O は実行しない。時計を進める分岐により無応答も表現する。期限までの無応答と永久待機は別の性質。
 - deliveries は初期スナップショットから得た {address, incarnation, event} の配列。それぞれ最大1回送れる。世代が変わった後の誤配送は行わない。内部送信の並べ替え、任意の途中生成先は対象外。[2台の子への例](../tests/v6.test.cjs) を参照。
-- API の FAILS は候補。replay の confirmed を確認する。システムなら {system:true} を渡す。CLI は JSON 往復後に自動照合する。実機照合には actorInvariant を指定する。実 Actor を起動し、各手の値・context・status と指定した述語を確認する。単一のルートとタイマーが対象。外部応答や複数 Actor の反例にはモデル再生を使う。MODEL の成功は実サービスでの発生を保証しない。
+- API の FAILS は候補。replay の confirmed を確認する。システムなら {system:true} を渡す。CLI は JSON 往復後に自動照合する。実機照合には actorInvariant を指定する。実 Actor を起動し、各手の値・context・status と指定した述語を確認する。子 Actor の再生では宛先・世代・状態を照合する。外部応答にはモデル再生を使う。MODEL の成功は実サービスでの発生を保証しない。
 
 ## 時間論理・永久待機・配送縮約
 
@@ -72,5 +72,33 @@ const progress = v.ltl(x, order, input, ['F', shipped]);
 ### 在庫の二重引き当て
 
 - `v.dependencies(x, {root}, options)` は初期状態での配送ペアの可換性を返す。別の状態には流用しない。
-- `v.reduceDeliveries(x, {root}, options)` は events:[] と一回限りの deliveries を指定し、各接頭辞で invariant を検査する。局所的な可換性を再計算する sleep set 方式。競合の逆追跡を伴う DPOR、内部 FIFO の並べ替え、時間論理への縮約は対象外。symmetry:true は同じ宛先・世代・イベントの配送番号だけを交換可能とする。異なる Actor の同一視はしない。通常探索より遅い例は [計測結果](../benchmarks/v6-scale.md) を参照。
 - `v.minimize(x, model, options, trace, {system:true, maxChecks:1000})` は同じ不変条件の違反を再生できる限り1手を削除する。minimal:true はこれ以上1手を削れない意味で、大域的な最短性ではない。予算切れは minimal:false。単一マシンは system を省き、信頼できる実 Actor で確認する場合だけ actorInvariant を渡す。循環反例は対象外。
+
+## 配送順の探索方式を選ぶ
+
+この機能を含むソース版で、在庫確保と決済の修正済みモデルを試します。
+
+~~~js
+const v = require('@stateprove/xstate/v6.cjs');
+const { order } = require('./examples/v6/stock-payment.cjs');
+const { runtime, model, options } = order({ copies: 4, repair: true });
+const r = v.exploreSystem(runtime, model, { ...options, strategy: 'auto' });
+console.log(r.result, r.selection.method, r.states);
+~~~
+
+結果は EXHAUSTED、por-symmetry、25状態です。既定は幅優先探索です。
+auto は重複配送をまとめる効果とペア検査の費用を見積もります。
+異なる入力のみ、時間制約あり、必須配送、待ち行列上限ありの場合は幅優先探索を使います。
+縮約の途中で打ち切ったときは初期状態から最大1回やり直します。履歴は selection.attempts に残ります。
+最短の反例が必要なら幅優先探索を指定し、待ち行列の上限には maxFrontier を使います。
+
+- 一回限りの配送では events: [] を指定します。afterDeliveries は先に送る配送の添字です。
+  時間付き幅優先探索では notBeforeMs と notAfterMs で両端を含む配送時間帯を指定できます。
+  requireDelivery が有効な場合、配送先の消失・世代交代・停止や期限超過は UNDELIVERABLE となります。
+- reduceDeliveries は sleep set、dporDeliveries は競合する順序の優先探索を使います。
+  どちらも途中の状態を検査します。symmetry: true で宛先・世代・イベントが一致する配送をまとめます。
+  先行条件として参照される番号は区別します。内部 FIFO の並べ替えと時間論理の縮約は対象外です。
+  同型の子の集合には[専用APIの例](../tests/v6-replicas.test.cjs)があります。
+- dependencies の第4引数には先に送った配送番号の配列を渡せます。
+  pairCacheHits は同じ探索内で状態全体と配送番号の組が一致し、判定を再利用した回数です。
+  データは変更せず、純粋な関数を使ってください。[性能と適用範囲](../benchmarks/v6-pairs.md)

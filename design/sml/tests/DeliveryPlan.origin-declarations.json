@@ -1,0 +1,30 @@
+{
+ "schema": "sml-test-origin-declarations/1",
+ "suiteId": "DeliveryPlan",
+ "cases": {
+  "breadth": {
+   "kind": "REQUIREMENT",
+   "reference": "PLAN-1",
+   "sourcePath": "requirements/delivery-plan.md",
+   "note": "Check breadth selection"
+  },
+  "reduced": {
+   "kind": "REQUIREMENT",
+   "reference": "PLAN-1",
+   "sourcePath": "requirements/delivery-plan.md",
+   "note": "Check reduced selection"
+  },
+  "fallback": {
+   "kind": "REQUIREMENT",
+   "reference": "PLAN-1",
+   "sourcePath": "requirements/delivery-plan.md",
+   "note": "Check fallback selection"
+  },
+  "witness": {
+   "kind": "REQUIREMENT",
+   "reference": "PLAN-2",
+   "sourcePath": "requirements/delivery-plan.md",
+   "note": "Confirmed shallow violation"
+  }
+ }
+}

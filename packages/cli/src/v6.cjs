@@ -25,7 +25,8 @@ function runV6(args,io,{toSarif,toJunitXml,ja,config,actor=false,check=false,exp
     report=run(runtime,model,options);
     // Fingerprint trusted runtime options without exposing the input in reports.
     const assumptions=JSON.stringify({input:options.input,fairness:options.fairness,
-      responses:options.responses,actorInvariant},(_,v)=>typeof v==='function'?String(v):v);
+      responses:options.responses,actorInvariant,deliveries:options.deliveries,
+      requireDelivery:options.requireDelivery},(_,v)=>typeof v==='function'?String(v):v);
     report.scope={kind:'v6',initialOnly,system,invariant:digest(String(options.invariant)),
       assumptions:digest(assumptions),events:options.events,untilMs:options.untilMs,tickMs:options.tickMs,
       maxDepth:options.maxDepth??100,maxStates:options.maxStates??1000};
@@ -43,7 +44,9 @@ function runV6(args,io,{toSarif,toJunitXml,ja,config,actor=false,check=false,exp
       report.confirmation=actor && typeof predicate!=='function'
         ? {confirmed:false,reason:'ACTOR_INVARIANT_REQUIRED'}
         : v6.replay(runtime,model,options,JSON.parse(JSON.stringify(report.trace)),{system,actorInvariant:predicate});
-      if (!report.confirmation.confirmed || (actor && report.confirmation.mode!=='ACTOR')) {
+      const sameFailure=report.confirmation.code===(report.code==='UNDELIVERABLE'?report.code:undefined) &&
+        JSON.stringify(report.confirmation.blocked)===JSON.stringify(report.blocked);
+      if (!sameFailure || !report.confirmation.confirmed || (actor && report.confirmation.mode!=='ACTOR')) {
         report.result='UNKNOWN';
         report.code='REPLAY_MISMATCH';
       }

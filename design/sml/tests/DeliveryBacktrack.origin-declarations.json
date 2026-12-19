@@ -1,0 +1,30 @@
+{
+ "schema": "sml-test-origin-declarations/1",
+ "suiteId": "DeliveryBacktrack",
+ "cases": {
+  "ordinary": {
+   "kind": "REQUIREMENT",
+   "reference": "DPOR-1",
+   "sourcePath": "requirements/delivery-backtrack.md",
+   "note": "Check ordinary selection"
+  },
+  "conflict": {
+   "kind": "REQUIREMENT",
+   "reference": "DPOR-1",
+   "sourcePath": "requirements/delivery-backtrack.md",
+   "note": "Check conflict selection"
+  },
+  "only-conflict": {
+   "kind": "REQUIREMENT",
+   "reference": "DPOR-1",
+   "sourcePath": "requirements/delivery-backtrack.md",
+   "note": "Check only-conflict selection"
+  },
+  "drain": {
+   "kind": "REQUIREMENT",
+   "reference": "DPOR-1",
+   "sourcePath": "requirements/delivery-backtrack.md",
+   "note": "Check drain selection"
+  }
+ }
+}

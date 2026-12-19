@@ -14,6 +14,8 @@ BUDGET は探索予算の消費、TIMEOUT は外部プロセスの期限です�
 | VsCodePreview | [VsCodePreview.dpp](../../design/sml/model/VsCodePreview.dpp) | [vscode-preview-machine.cjs](../../editors/vscode-stateprove/vscode-preview-machine.cjs) | [vscode-preview.cjs](../../editors/vscode-stateprove/vscode-preview.cjs) | [createPreviewController](../../editors/vscode-stateprove/extension.js) | [VsCodePreview.tests.json](../../design/sml/tests/VsCodePreview.tests.json) |
 | VsCodeLiveCheck | [VsCodeLiveCheck.dpp](../../design/sml/model/VsCodeLiveCheck.dpp) | [vscode-live-check-machine.cjs](../../editors/vscode-stateprove/vscode-live-check-machine.cjs) | [vscode-live-check.cjs](../../editors/vscode-stateprove/vscode-live-check.cjs) | [createLiveCheckController](../../editors/vscode-stateprove/extension.js) | [VsCodeLiveCheck.tests.json](../../design/sml/tests/VsCodeLiveCheck.tests.json) |
 | ReportReview | [ReportReview.dpp](../../design/sml/model/ReportReview.dpp) | [report-review-machine.cjs](../../packages/cli/src/report-review-machine.cjs) | [project.cjs](../../packages/cli/src/project.cjs) | [runProject](../../packages/cli/src/cli.cjs) | [ReportReview.tests.json](../../design/sml/tests/ReportReview.tests.json) |
+| DeliveryPlan | [DeliveryPlan.dpp](../../design/sml/model/DeliveryPlan.dpp) | [v6-plan-machine.cjs](../../packages/xstate/v6-plan-machine.cjs) | [v6-auto.cjs](../../packages/xstate/v6-auto.cjs) | [autoSearch](../../packages/xstate/v6.cjs) | [DeliveryPlan.tests.json](../../design/sml/tests/DeliveryPlan.tests.json) |
+| DeliveryBacktrack | [DeliveryBacktrack.dpp](../../design/sml/model/DeliveryBacktrack.dpp) | [v6-backtrack-machine.cjs](../../packages/xstate/v6-backtrack-machine.cjs) | [v6-dpor.cjs](../../packages/xstate/v6-dpor.cjs) | [exploreDpor](../../packages/xstate/v6.cjs) | [DeliveryBacktrack.tests.json](../../design/sml/tests/DeliveryBacktrack.tests.json) |
 | CdclLoop | [CdclLoop.dpp](../../design/sml/shared/CdclLoop.dpp) | [cdcl-loop-machine.cjs](../../packages/smt/src/cdcl-loop-machine.cjs) | [smt.cjs](../../packages/smt/src/smt.cjs) | [cdclStep](../../packages/smt/src/smt.cjs) | [CdclLoop.tests.json](../../design/sml/tests/CdclLoop.tests.json) |
 
 ## ProveRun
@@ -294,6 +296,127 @@ sequenceDiagram
   M-->>A: Blocked OK
   A->>M: CURRENT (violation=false, complete=true, changed=false)
   M-->>A: Blocked EVENT_UNHANDLED
+~~~
+
+## DeliveryPlan
+
+~~~mermaid
+sequenceDiagram
+  participant A as autoSearch
+  participant M as DeliveryPlan
+  Note over A,M: breadth
+  A->>M: start
+  M-->>A: Idle OK
+  A->>M: PROBED (hit=false)
+  M-->>A: Idle EVENT_UNHANDLED
+  A->>M: RESULT (retry=true)
+  M-->>A: Idle EVENT_UNHANDLED
+  A->>M: PLAN (reduce=false)
+  M-->>A: Breadth OK
+  A->>M: PROBED (hit=true)
+  M-->>A: Breadth EVENT_UNHANDLED
+  A->>M: PLAN (reduce=false)
+  M-->>A: Breadth EVENT_UNHANDLED
+  A->>M: RESULT (retry=false)
+  M-->>A: Done OK
+  A->>M: PLAN (reduce=true)
+  M-->>A: Done EVENT_UNHANDLED
+  A->>M: RESULT (retry=true)
+  M-->>A: Done EVENT_UNHANDLED
+  A->>M: PROBED (hit=true)
+  M-->>A: Done EVENT_UNHANDLED
+  Note over A,M: witness
+  A->>M: start
+  M-->>A: Idle OK
+  A->>M: PLAN (reduce=true)
+  M-->>A: Probe OK
+  A->>M: PROBED (hit=true)
+  M-->>A: Done OK
+  Note over A,M: reduced
+  A->>M: start
+  M-->>A: Idle OK
+  A->>M: PLAN (reduce=true)
+  M-->>A: Probe OK
+  A->>M: PLAN (reduce=true)
+  M-->>A: Probe EVENT_UNHANDLED
+  A->>M: RESULT (retry=true)
+  M-->>A: Probe EVENT_UNHANDLED
+  A->>M: PROBED (hit=false)
+  M-->>A: Reduced OK
+  A->>M: PROBED (hit=true)
+  M-->>A: Reduced EVENT_UNHANDLED
+  A->>M: PLAN (reduce=false)
+  M-->>A: Reduced EVENT_UNHANDLED
+  A->>M: RESULT (retry=false)
+  M-->>A: Done OK
+  A->>M: PLAN (reduce=true)
+  M-->>A: Done EVENT_UNHANDLED
+  A->>M: RESULT (retry=true)
+  M-->>A: Done EVENT_UNHANDLED
+  Note over A,M: fallback
+  A->>M: start
+  M-->>A: Idle OK
+  A->>M: PLAN (reduce=true)
+  M-->>A: Probe OK
+  A->>M: PLAN (reduce=true)
+  M-->>A: Probe EVENT_UNHANDLED
+  A->>M: RESULT (retry=true)
+  M-->>A: Probe EVENT_UNHANDLED
+  A->>M: PROBED (hit=false)
+  M-->>A: Reduced OK
+  A->>M: PROBED (hit=true)
+  M-->>A: Reduced EVENT_UNHANDLED
+  A->>M: PLAN (reduce=false)
+  M-->>A: Reduced EVENT_UNHANDLED
+  A->>M: RESULT (retry=true)
+  M-->>A: Breadth OK
+  A->>M: RESULT (retry=false)
+  M-->>A: Done OK
+  A->>M: PLAN (reduce=true)
+  M-->>A: Done EVENT_UNHANDLED
+  A->>M: RESULT (retry=true)
+  M-->>A: Done EVENT_UNHANDLED
+~~~
+
+## DeliveryBacktrack
+
+~~~mermaid
+sequenceDiagram
+  participant A as exploreDpor
+  participant M as DeliveryBacktrack
+  Note over A,M: ordinary
+  A->>M: start
+  M-->>A: Ready OK
+  A->>M: CONSUMED
+  M-->>A: Ready EVENT_UNHANDLED
+  A->>M: PICK (conflict=false, ordinary=true)
+  M-->>A: Explore OK
+  A->>M: PICK (conflict=false, ordinary=true)
+  M-->>A: Explore EVENT_UNHANDLED
+  A->>M: CONSUMED
+  M-->>A: Ready OK
+  Note over A,M: conflict
+  A->>M: start
+  M-->>A: Ready OK
+  A->>M: CONSUMED
+  M-->>A: Ready EVENT_UNHANDLED
+  A->>M: PICK (conflict=true, ordinary=true)
+  M-->>A: Reverse OK
+  A->>M: PICK (conflict=true, ordinary=true)
+  M-->>A: Reverse EVENT_UNHANDLED
+  A->>M: CONSUMED
+  M-->>A: Ready OK
+  Note over A,M: drain
+  A->>M: start
+  M-->>A: Ready OK
+  A->>M: CONSUMED
+  M-->>A: Ready EVENT_UNHANDLED
+  A->>M: PICK (conflict=false, ordinary=false)
+  M-->>A: Leave OK
+  A->>M: PICK (conflict=false, ordinary=false)
+  M-->>A: Leave EVENT_UNHANDLED
+  A->>M: CONSUMED
+  M-->>A: Ready OK
 ~~~
 
 ## CdclLoop

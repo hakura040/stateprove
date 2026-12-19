@@ -1,0 +1,34 @@
+language dpp 1.0;
+// PLAN-1. Select one search engine. Restart at most once from the root.
+model DeliveryPlan {
+  var retried: bool = false;
+  event PLAN(reduce: bool);
+  event PROBED(hit: bool);
+  event RESULT(retry: bool);
+  initial Idle;
+  state Idle { invariant NOT retried; }
+  state Probe { invariant NOT retried; }
+  state Reduced { invariant NOT retried; }
+  state Breadth {}
+  state Done {}
+  transition ChooseReduced from Idle on PLAN external to Probe priority normal {
+    guard reduce;
+  }
+  transition ChooseBreadth from Idle on PLAN external to Breadth priority normal {
+    guard NOT reduce;
+  }
+  transition Witness from Probe on PROBED external to Done priority normal {
+    guard hit;
+  }
+  transition Continue from Probe on PROBED external to Reduced priority normal {
+    guard NOT hit;
+  }
+  transition Restart from Reduced on RESULT external to Breadth priority normal {
+    guard retry;
+    action { retried = true; }
+  }
+  transition Accept from Reduced on RESULT external to Done priority normal {
+    guard NOT retry;
+  }
+  transition Finish from Breadth on RESULT external to Done priority normal {}
+}

@@ -47,7 +47,7 @@ if (result.result === 'FAILS') {
 - For timers set an absolute untilMs and a grid interval tickMs (default 1). All deadlines must align. Each time point permits inputs or clock advancement. Simultaneous timers follow registration order. Internal messages follow FIFO. Continuous time and arbitrary interruptions inside a transition are outside this model.
 - For @xstate.effect, provide `responses(effect, state)` returning candidate objects such as `{kind:'resolve', data:true}` or `{kind:'reject', data:'failed'}`. Advancing time permits silence. No external service is called by this response model.
 - `deliveries` contains one-shot inputs with address, incarnation and event taken from the initial system. A delivery cannot target a replacement actor. See the [two-child test](../tests/v6.test.cjs).
-- An API failure is a candidate until replay returns confirmed. Pass `{system:true}` for system traces. The CLI checks a JSON round trip. For a single root and timers, actorInvariant enables real actor replay and compares value, context, status and the predicate at each step. External responses and multi-actor deliveries use model replay. MODEL cannot confirm a production outage.
+- An API failure is a candidate until replay returns confirmed. Pass `{system:true}` for system traces. The CLI checks a JSON round trip. For root and child actors, actorInvariant enables real actor replay and compares value, context, status and the predicate at each step. Replay checks child identity and generation. External responses require model replay. MODEL cannot confirm a production outage.
 
 ## Temporal logic and concurrency
 
@@ -61,6 +61,36 @@ Run `npm run demo:v6:temporal` for [shipping, payment and inventory](../examples
 
 **Payment.** In an untimed system `v.stall(x, {root}, {events:[], responses})` adds a silence self-loop when an effect is pending. It checks whether each effect ID eventually disappears. Cancellation counts. Timers or a horizon return UNKNOWN. Use exploreSystem for a deadline instead.
 
-**Inventory.** Use `v.dependencies(x, {root}, options)` for pairwise commutativity at the initial snapshot only. With events:[] and one-shot deliveries, reduceDeliveries checks every relevant prefix using dynamic sleep sets. It recomputes local independence. It does not reorder internal FIFO traffic, backtrack conflicts as full DPOR would, or reduce temporal checks. symmetry:true merges interchangeable delivery indices only when recipient, generation and event match. Run `npm run bench:v6` to measure the cost. Commutativity checks can make some workloads slower.
 
 For an invariant failure, `v.minimize(x, model, options, trace, {system:true, maxChecks:1000})` removes one step at a time and replays the candidate. minimal:true means no single deletion works. It does not guarantee the shortest trace. Budget exhaustion returns minimal:false. Omit system for one machine. Supply actorInvariant only for trusted live replay. Cyclic witnesses are unsupported.
+
+## Choose a delivery search
+
+Use the source checkout for these APIs. For a trusted, deterministic model, try the repaired stock and payment example.
+
+~~~js
+const v = require('@stateprove/xstate/v6.cjs');
+const { order } = require('./examples/v6/stock-payment.cjs');
+const { runtime, model, options } = order({ copies: 4, repair: true });
+const r = v.exploreSystem(runtime, model, { ...options, strategy: 'auto' });
+console.log(r.result, r.selection.method, r.states);
+~~~
+
+Expect EXHAUSTED, por-symmetry and 25 states. The default is breadth-first search (BFS).
+Auto estimates the benefit of combining identical deliveries and the cost of pair checks.
+It keeps BFS for distinct inputs and timed, required or frontier-limited schedules.
+A reduced attempt can restart once from the original state. See selection.attempts.
+For a shortest counterexample, use BFS. maxFrontier limits waiting states in BFS.
+
+- Use events: [] for a one-shot batch. afterDeliveries lists prerequisite indices.
+  notBeforeMs and notAfterMs are inclusive grid times for timed BFS.
+  requireDelivery reports UNDELIVERABLE when a pending recipient disappears,
+  is replaced, stops or misses its deadline. Use replay to confirm the failure.
+- reduceDeliveries uses sleep sets. dporDeliveries prioritizes conflicting alternatives.
+  Both check intermediate states. symmetry: true groups matching recipients, generations
+  and events while preserving prerequisite identities. Neither reorders internal FIFO
+  messages or reduces temporal checks. For closed populations see [replicas](../tests/v6-replicas.test.cjs).
+- dependencies accepts an optional fourth argument with the prefix of delivery indices.
+  pairCacheHits counts repeated comparisons saved in one search. Only a full snapshot
+  and the same pair of indices can reuse a result. Keep model data immutable and callbacks pure.
+  See [measurements and limitations](../benchmarks/v6-pairs.md).

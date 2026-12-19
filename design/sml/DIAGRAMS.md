@@ -163,3 +163,49 @@ stateDiagram-v2
   Ready --> Blocked : CURRENT
   Ready --> Failed : CURRENT
 ```
+
+## DeliveryPlan
+
+- Model: `design/sml/model/DeliveryPlan.dpp`
+- Generated machine: `packages/xstate/v6-plan-machine.cjs`
+- Adapter: `packages/xstate/v6-auto.cjs`
+
+```mermaid
+stateDiagram-v2
+  %% Mermaid is a structural view, omitting state behavior, guards/actions, data/timers
+  [*] --> Idle
+  state "Breadth" as Breadth
+  state "Done" as Done
+  state "Idle" as Idle
+  state "Probe" as Probe
+  state "Reduced" as Reduced
+  Reduced --> Done : RESULT
+  Idle --> Breadth : PLAN
+  Idle --> Probe : PLAN
+  Probe --> Reduced : PROBED
+  Breadth --> Done : RESULT
+  Reduced --> Breadth : RESULT
+  Probe --> Done : PROBED
+```
+
+## DeliveryBacktrack
+
+- Model: `design/sml/model/DeliveryBacktrack.dpp`
+- Generated machine: `packages/xstate/v6-backtrack-machine.cjs`
+- Adapter: `packages/xstate/v6-dpor.cjs`
+
+```mermaid
+stateDiagram-v2
+  %% Mermaid is a structural view, omitting state behavior, guards/actions, data/timers
+  [*] --> Ready
+  state "Explore" as Explore
+  state "Leave" as Leave
+  state "Ready" as Ready
+  state "Reverse" as Reverse
+  Explore --> Ready : CONSUMED
+  Leave --> Ready : CONSUMED
+  Ready --> Explore : PICK
+  Ready --> Reverse : PICK
+  Ready --> Leave : PICK
+  Reverse --> Ready : CONSUMED
+```
