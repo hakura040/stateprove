@@ -51,7 +51,7 @@ const TOOLS = [
       type: 'object',
       properties: {
         source: { type: 'string', description: 'The .dpp model source code' },
-        timeoutMs: { type: 'integer', minimum: 1, maximum: 30000, description: 'Timeout in milliseconds (default 30000)' },
+        timeoutMs: { type: 'integer', minimum: 1, maximum: 30000, description: 'Timeout in milliseconds, 1-30000 (default 30000)' },
         emitNodeTest: { type: 'boolean', description: 'Include a node:test regression for a confirmed model failure (no property)' },
         property: { type: 'string', description: 'Optional invariant expression to check' },
       },
@@ -66,7 +66,7 @@ const TOOLS = [
       properties: {
         eventParameters: repair.eventParameters,
         config: { type: 'object', description: 'XState v5 machine configuration object' },
-        timeoutMs: { type: 'integer', minimum: 1, maximum: 30000, description: 'Timeout in milliseconds (default 30000)' },
+        timeoutMs: { type: 'integer', minimum: 1, maximum: 30000, description: 'Timeout in milliseconds, 1-30000 (default 30000)' },
         abstractEffects: { type: 'boolean', description: 'Abstract unsupported actions/effects as symbolic transitions (default false)' },
       },
       required: ['config'],
@@ -93,7 +93,7 @@ const TOOLS = [
         source: { type: 'string', description: 'The .dpp model source code' },
         name: { type: 'string', description: 'Optional Lean 4 namespace/module name' },
         verify: { type: 'boolean', description: 'Requires STATEPROVE_MCP_ALLOW_LEAN=1 to invoke the local lean CLI to check the certificate (default false)' },
-        timeoutMs: { type: 'integer', minimum: 1, maximum: 30000, description: 'Timeout in milliseconds (default 30000)' },
+        timeoutMs: { type: 'integer', minimum: 1, maximum: 30000, description: 'Timeout in milliseconds, 1-30000 (default 30000)' },
       },
       required: ['source'],
     },
@@ -101,6 +101,13 @@ const TOOLS = [
 ];
 
 const {contentFor,toolsFor}=require('./mcp-language.cjs');
+// The stdio adapter kills a tool process after 35 s (isolatedTool). Every budget, a Lean check included, stays within 30 s
+// (before: a larger timeoutMs ended as "Tool failed" instead of UNKNOWN, and verify:true gave Lean its own full timeoutMs after the proof)
+function toolBudget(value) {
+  if (value === undefined) return 30000;
+  if (!Number.isInteger(value) || value < 1 || value > 30000) throw new Error('Expected timeoutMs in 1..30000');
+  return value;
+}
 function handleRequest(req,lang) {
   // JSON-RPC 2.0: a request is an object with jsonrpc "2.0" and a method; else -32600 (before: null threw, and was answered -32700)
   if (!req || typeof req !== 'object' || Array.isArray(req) || typeof req.method !== 'string') {
@@ -131,10 +138,7 @@ function handleRequest(req,lang) {
     // arguments null or absent is no arguments (before: null was kept, and args.source threw)
     const args = params.arguments && typeof params.arguments === 'object' ? params.arguments : {};
     try {
-      if (args.timeoutMs !== undefined && (!Number.isInteger(args.timeoutMs) ||
-          args.timeoutMs < 1 || args.timeoutMs > 30000)) {
-        throw new Error('Expected timeoutMs in 1..30000');
-      }
+      const timeoutMs = toolBudget(args.timeoutMs);
       let data;
       const requireSource = () => {
         if (typeof args.source !== 'string' || !args.source.trim()) {
@@ -160,26 +164,31 @@ function handleRequest(req,lang) {
         if (!diag.ok) {
           data = { result: 'COMPILE_ERROR', ...diag };
         } else {
-          const timeoutMs = args.timeoutMs || 30000;
           data = args.property
             ? dpp.proveDppProperty(src, { id: 'mcp-prop', kind: 'invariant', expression: args.property }, { timeoutMs })
             : dpp.proveDpp(src, { timeoutMs });
         }
         if (args.emitNodeTest === true) data.nodeTest = args.property ? null : require('./node-regression.cjs').nodeRegression(data);
       } else if (name === 'prove_xstate') {
-        data = xstate.proveXState(args.config, { eventParameters:args.eventParameters, timeoutMs: args.timeoutMs || 30000, abstractEffects: !!args.abstractEffects });
+        data = xstate.proveXState(args.config, { eventParameters:args.eventParameters, timeoutMs, abstractEffects: !!args.abstractEffects });
       } else if (name === 'generate_lean') {
         data = dppLean.generateLean(requireSource(), { ...(args.name ? { name: args.name } : {}) });
       } else if (name === 'certify_lean') {
         const src = requireSource();
+        const end = Date.now() + timeoutMs;
         if (args.verify !== undefined && typeof args.verify !== 'boolean') throw new Error('Expected boolean verify');
         if (args.verify) {
+          // a client may not start a local program unless the server allows it
           if (process.env.STATEPROVE_MCP_ALLOW_LEAN !== '1') {
             throw new Error('Local Lean execution disabled. Server requires STATEPROVE_MCP_ALLOW_LEAN=1');
           }
-          data = dppLean.certifyIc3(src, { ...(args.name ? { name: args.name } : {}), timeoutMs: args.timeoutMs || 30000 });
+          // The proof and the Lean check share one budget, so the Lean process ends before the tool process is killed
+          const r = dpp.proveDpp(src, { timeoutMs });
+          data = (r.result === 'PROVED' || r.result === 'PROVED_EXACT_REALS') && r.invariant
+            ? dppLean.certifyIc3(src, { ...(args.name ? { name: args.name } : {}), invariant: r.invariant, lean: process.env.STATEPROVE_LEAN || 'lean', timeoutMs: Math.max(1, end - Date.now()) })
+            : { ok: false, result: 'UNCHECKED', proofResult: r.result || 'UNKNOWN', why: r.message || r.why || 'Model was not proved with an inductive invariant' };
         } else {
-          const r = dpp.proveDpp(src, { timeoutMs: args.timeoutMs || 30000 });
+          const r = dpp.proveDpp(src, { timeoutMs });
           if ((r.result === 'PROVED' || r.result === 'PROVED_EXACT_REALS') && r.invariant) {
             const built = dppLean.buildIc3Certificate(src, r.invariant, { ...(args.name ? { name: args.name } : {}) });
             data = { ok: true, result: r.result, lean: built.lean, shape: built.shape };

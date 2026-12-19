@@ -38,9 +38,14 @@ function createDppCompat() {
         } else if (op.kind === 'setInputs') r = eng.setInputs(op.inputs || {});
         else if (op.kind === 'advance') r = eng.advance(op.duration);
         else r = { ok: false, code: 'UNKNOWN_OP' };
-        steps.push({ ...r, snapshot: eng.snapshot() });
+        // each step with the state and the values (the variables and the inputs) after it, as crossCheck (AT-LEAN-05) reads them (before:
+        // the snapshot alone, and crossCheck stopped on values of undefined); a start that failed has no snapshot
+        let snap = null; try { snap = eng.snapshot(); } catch { snap = null; }
+        steps.push({ ...r, snapshot: snap, state: snap ? snap.leafState : r.state, values: snap ? { ...snap.variables, ...snap.inputs } : undefined });
+        if (!snap) break;
       }
-      const snap = eng.snapshot();
+      let snap = null; try { snap = eng.snapshot(); } catch { snap = null; }
+      if (!snap) return { ok: false, steps, final: null };
       return {
         ok: steps.every((s) => s.ok),
         steps,

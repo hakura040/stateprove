@@ -959,7 +959,7 @@ class V53Engine {
     for (const name of activePath(work.leafState)) {
       const state = this.states.get(name); const invariant = state.declaration.members.find((item) => item.kind === 'Invariant');
       if (invariant) {
-        try { if (!evaluate(invariant.expression, work, new Map(), counter).value) throw new RuntimeError('INVARIANT_FALSE', `${name}のInvariantがfalseです。`, invariant.expression); }
+        try { if (!evaluate(invariant.expression, work, new Map(), counter).value) throw new RuntimeError('INVARIANT_FALSE', `${name}のInvariant${invariant.label ? " " + invariant.label : ""}がfalseです。`, invariant.expression); }
         catch (error) { if (error.code === 'INVARIANT_FALSE') throw error; throw new RuntimeError('INVARIANT_EVALUATION_ERROR', `${name}のInvariant評価に失敗しました: ${error.message}`, invariant.expression, error); }
       }
     }
@@ -1757,8 +1757,11 @@ class Parser {
           break;
         }
         case 'invariant': {
-          const invariant = this.take(); const expression = this.parseExpression(); this.expect(';');
-          members.push(this.span(invariant, { kind: 'Invariant', expression }));
+          const invariant = this.take();
+          const label = this.current().kind === 'word' && this.current(1).value === ':' ? this.expectIdentifier().value : null;
+          if (label !== null) this.expect(':');
+          const expression = this.parseExpression(); this.expect(';');
+          members.push(this.span(invariant, { kind: 'Invariant', expression, ...(label !== null ? {label} : {}) }));
           break;
         }
         default: this.expected('stateメンバー');

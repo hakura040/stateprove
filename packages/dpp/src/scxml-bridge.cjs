@@ -38,6 +38,17 @@ function parseXmlNodes(xml) {
   return root;
 }
 
+// the initial state given by an <initial><transition target="..."/></initial> child (W3C SCXML 3.6), the form the initial attribute
+// abbreviates (before: ignored, and the first child state was taken — another machine)
+function initialChild(node) {
+  const init = node.children.find((c) => c.tag === 'initial');
+  if (!init) return null;
+  const tr = init.children.find((c) => c.tag === 'transition');
+  const targets = String((tr && tr.attrs.target) || '').trim().split(/\s+/).filter(Boolean);
+  if (targets.length !== 1) throw new Error('Unsupported SCXML: an <initial> without exactly one target');
+  return sanitizeIdent(targets[0]);
+}
+
 function scxmlToDpp(xmlText, { modelName } = {}) {
   const tree = parseXmlNodes(xmlText);
   const scxml = tree.children.find((c) => c.tag === 'scxml');
@@ -54,8 +65,10 @@ function scxmlToDpp(xmlText, { modelName } = {}) {
     // two states whose ids become one name (a-b and a_b, or no id) would make every target ambiguous: refused (before: the last won)
     if (statesByShort.has(id)) throw new Error('Unsupported SCXML: two states named ' + id + ' after sanitizing (' + JSON.stringify(node.attrs.id || '') + ')');
     statesByShort.set(id, fullPath);
+    // <parallel> and <history> have no .dpp form here: refused (before: dropped with their subtree, and a target in them did not compile)
+    for (const c of node.children) if (c.tag === 'parallel' || c.tag === 'history') throw new Error('Unsupported SCXML: <' + c.tag + '> in ' + (node.attrs.id || 'the document'));
     const childStates = node.children.filter((c) => c.tag === 'state' || c.tag === 'final');
-    const initialAttr = node.attrs.initial ? sanitizeIdent(node.attrs.initial) : (childStates[0] ? sanitizeIdent(childStates[0].attrs.id) : null);
+    const initialAttr = node.attrs.initial ? sanitizeIdent(node.attrs.initial) : (initialChild(node) || (childStates[0] ? sanitizeIdent(childStates[0].attrs.id) : null));
 
     for (const tr of node.children.filter((c) => c.tag === 'transition')) {
       // a guard is an expression of the SCXML data model, which .dpp cannot take as it is: refused rather than dropped (before: the
@@ -79,6 +92,7 @@ function scxmlToDpp(xmlText, { modelName } = {}) {
     };
   }
 
+  for (const c of scxml.children) if (c.tag === 'parallel' || c.tag === 'history') throw new Error('Unsupported SCXML: <' + c.tag + '> at the top level');
   const topStates = scxml.children
     .filter((c) => c.tag === 'state' || c.tag === 'final')
     .map((c) => walkState(c, ''));

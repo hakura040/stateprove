@@ -1,0 +1,299 @@
+{
+  "packs": {
+    "certificate-status": {
+      "targets": [
+        "packages/cli/src/certificate-status.cjs"
+      ],
+      "what": "証明書の独立検査の完全性とCLIでの状態表示"
+    },
+    "diagnostic-language": {
+      "targets": [
+        "packages/cli/src/diagnostics-en.json",
+        "packages/cli/src/display-message.cjs"
+      ],
+      "what": "日本語診断テンプレートの英語カタログ網羅と引数・言語の代替"
+    },
+    "discovery": {
+      "targets": [
+        "packages/cli/bin/stateprove.cjs",
+        "examples/compare/compare.cjs",
+        "examples/payment-checkout.dpp",
+        "examples/ai-agent-approval.dpp",
+        "examples/retry-api-client.dpp",
+        "scripts/build-site.cjs"
+      ],
+      "what": "CLI経由の実例・共有モデルの判定とサイト出力のリンク（子プロセス起動のためrequireで追えない）"
+    },
+    "drbfm": {
+      "targets": [
+        "scripts/drbfm.cjs",
+        "tests/pack-targets.json"
+      ],
+      "what": "DRBFMの変更網羅、試験漏れ、輪番、記録の不整合を検出"
+    },
+    "english-guides": {
+      "targets": [
+        "docs/dpp-language.en.md"
+      ],
+      "what": "英語リファレンスのDPP例がすべて安全と判定される"
+    },
+    "explain": {
+      "targets": [
+        "packages/cli/src/explain.cjs"
+      ],
+      "what": "最後に検証された手順の特定と変更コードの拒否"
+    },
+    "integer-sites": {
+      "targets": [
+        "packages/core/src/integer-sites.cjs"
+      ],
+      "what": "局所的な境界の提示と到達可能なオーバーフローの過大主張防止"
+    },
+    "language": {
+      "targets": [
+        "packages/cli/src/trace-html.cjs"
+      ],
+      "what": "呼び出しごとの言語選択、診断の地域化とHTMLのエスケープ"
+    },
+    "lasso-budget": {
+      "targets": [
+        "packages/core/src/concrete-lasso.cjs",
+        "packages/core/src/overflow-lasso.cjs"
+      ],
+      "what": "投げ縄探索の予算内での再試行と最初の具体例の保持"
+    },
+    "mcp-entry": {
+      "targets": [
+        "packages/cli/package.json",
+        "server.json"
+      ],
+      "what": "MCPレジストリの登録内容とローカルstdioサーバーの一致"
+    },
+    "mcp-regression": {
+      "targets": [
+        "packages/cli/src/node-regression.cjs"
+      ],
+      "what": "確定したDPP失敗だけに実行可能な回帰試験を生成"
+    },
+    "mcp-xstate": {
+      "targets": [
+        "packages/cli/bin/stateprove.cjs",
+        "packages/cli/src/mcp-xstate.cjs",
+        "examples/check/payment-v5.cjs",
+        "examples/check/payment-v5.json",
+        "examples/check/payment.ts",
+        "examples/v6/payment.cjs",
+        "examples/ts/stock-bug.ts"
+      ],
+      "what": "MCPのv6静的証明とCLIの一致、登録外コードの非実行（examples/は動的に連結）"
+    },
+    "parallel-benchmark": {
+      "targets": [
+        "benchmarks/parallel/run.cjs"
+      ],
+      "what": "並行シナリオの結果が探索方式によらず独立検査と一致"
+    },
+    "parallel-compare": {
+      "targets": [
+        "benchmarks/parallel/compare.cjs",
+        "benchmarks/parallel/encode.cjs",
+        "benchmarks/parallel/models.cjs"
+      ],
+      "what": "ソルバ極性、有界安全性、不正出力と全ラベルの一致"
+    },
+    "parallel-regression": {
+      "targets": [
+        "benchmarks/parallel/regression.cjs"
+      ],
+      "what": "並行回帰のスキーマ・網羅・判定・作業量の検査"
+    },
+    "parallel-symmetry": {
+      "targets": [
+        "benchmarks/parallel-symmetry/run.cjs"
+      ],
+      "what": "非対称な性質・選択・小さな上限での対称性削減の後退"
+    },
+    "prove-corpus": {
+      "targets": [
+        "benchmarks/prove/manifest.json"
+      ],
+      "what": "証明コーパスの入力保存と重複事例の識別"
+    },
+    "purity-and-playground": {
+      "targets": [
+        "packages/playground/index.html",
+        "scripts/build-playground.cjs"
+      ],
+      "what": "smt/coreのブラウザ純度、dppの分離、Playground単一HTMLの実行"
+    },
+    "quadratic-growth": {
+      "targets": [
+        "packages/core/src/quadratic-growth.cjs"
+      ],
+      "what": "二次的増加の見積もりが実行済み失敗や安全を主張しないこと"
+    },
+    "rational-cost": {
+      "targets": [
+        "packages/smt/src/rational.cjs"
+      ],
+      "what": "有理数演算の符号・単位・約分とBigInt積との一致"
+    },
+    "relational-lemmas": {
+      "targets": [
+        "benchmarks/lemma-study/relations/difference.cjs"
+      ],
+      "what": "カウンタ間の差分補題と矛盾する更新の拒否"
+    },
+    "runtime-machines": {
+      "targets": [
+        "scripts/runtime-machines.cjs"
+      ],
+      "what": "実行時配線の呼び出しをコメントアウトすると検出されること"
+    },
+    "runtime-replay": {
+      "targets": [
+        "packages/cli/src/proof-timeout.cjs"
+      ],
+      "what": "binary64の丸め比較、ガード誘導探索、非有限値への到達"
+    },
+    "rup-storage": {
+      "targets": [
+        "packages/smt/src/check-unsat.cjs"
+      ],
+      "what": "大きなリテラルIDの別名化防止と破損した学習節の拒否"
+    },
+    "smt-bound-index": {
+      "targets": [
+        "packages/smt/src/cdcl-loop-machine.cjs"
+      ],
+      "what": "境界索引の遅延構築、push/popでの順序、SML機械との一致"
+    },
+    "timer-plan": {
+      "targets": [
+        "packages/core/src/timer-plan.cjs",
+        "packages/core/src/compose-slice.cjs"
+      ],
+      "what": "時間に余裕がある場合だけの分割と書き込みの所有"
+    },
+    "workflow-regression": {
+      "targets": [
+        "benchmarks/workflows/models.cjs",
+        "benchmarks/workflows/regressions.cjs"
+      ],
+      "what": "実アクターでの欠陥再現・修正受理と回帰試験の改ざん耐性"
+    },
+    "xstate-command": {
+      "targets": [
+        "packages/cli/bin/stateprove.cjs",
+        "examples/check/payment-v5.cjs",
+        "examples/check/payment-v5.json",
+        "examples/check/payment.ts",
+        "examples/v6/payment.cjs"
+      ],
+      "what": "xstateコマンドの実アクター確認と証明・探索の区別（子プロセス起動）"
+    },
+    "xstate-completion": {
+      "targets": [
+        "examples/xstate-completion.cjs",
+        "examples/xstate-completion.json"
+      ],
+      "what": "always・子の終了・onDoneの順序と自動循環の停止"
+    },
+    "xstate-integration": {
+      "targets": [
+        "examples/checkout/verify.cjs",
+        "examples/checkout/session.cjs",
+        "editors/vscode-stateprove/extension.js"
+      ],
+      "what": "チェックアウト例とV53の一致、VS Codeの設定選択"
+    },
+    "xstate-timers": {
+      "targets": [
+        "examples/xstate-timeout.cjs",
+        "examples/xstate-timeout.json"
+      ],
+      "what": "SimulatedClockでの期限・再試行とタイマーの取り消し"
+    },
+    "xstate-typed": {
+      "targets": [
+        "packages/cli/src/typed-machine.cjs",
+        "packages/cli/src/verify-typed.cjs",
+        "packages/cli/src/infer.cjs"
+      ],
+      "what": "型付きCLIの検証・反例描画・不正ペイロードの型エラー"
+    },
+    "dpp-semantics": {
+      "targets": [
+        "packages/dpp/src/v53-engine.cjs",
+        "packages/dpp/src/v53-step-engine.cjs",
+        "packages/dpp/src/index.cjs"
+      ],
+      "what": "V53の意味論（順位、同点、exit→action→entry、タイマー、round、%、失敗の原子性）を文書どおりに検証"
+    },
+    "dpp-oracle": {
+      "targets": [
+        "packages/dpp/src/v53-engine.cjs",
+        "packages/core/src/ir-stepper.cjs",
+        "packages/dpp/src/lean/lean-gen.cjs",
+        "packages/dpp/src/lean/dpp-compat.cjs"
+      ],
+      "what": "乱数モデルでproveと全探索、IR実行器とV53、Leanのstep（AT-LEAN-05）とV53を比較"
+    },
+    "smt-oracle": {
+      "targets": [
+        "packages/smt/src/smt.cjs"
+      ],
+      "what": "自前SMTのsat/unsatを全数探索とZ3で検証"
+    },
+    "xstate-oracle": {
+      "targets": [
+        "packages/xstate/src/xstate-adapter.cjs",
+        "packages/xstate/src/xstate-to-dpp.cjs",
+        "packages/xstate/src/callback-ast.cjs",
+        "packages/xstate/src/expr-parser.cjs"
+      ],
+      "what": "乱数XState機械でproveXState・xstateToDppを実アクターと比較"
+    },
+    "parallel-oracle": {
+      "targets": [
+        "packages/xstate/src/parallel.cjs",
+        "packages/core/src/parallel-reductions.cjs",
+        "packages/core/src/parallel-proof.cjs"
+      ],
+      "what": "proveParallelXStateの各縮約の判定を積の全探索と比較"
+    },
+    "security-controls": {
+      "targets": [
+        "packages/cli/src/mcp.cjs",
+        "packages/cli/src/mcp-language.cjs",
+        "packages/cli/bin/stateprove.cjs",
+        "docs/mcp.md",
+        "docs/mcp.en.md"
+      ],
+      "what": "MCP の安全制御（certify_lean の Lean 関門、予算、フレーム上限）"
+    },
+    "code-audit-regressions": {
+      "targets": [
+        "packages/core/src/compose.cjs",
+        "packages/cli/src/mcp.cjs",
+        "packages/cli/src/mcp-language.cjs",
+        "packages/dpp/src/formatter.cjs",
+        "packages/dpp/src/scxml-bridge.cjs",
+        "packages/dpp/src/bridges.cjs",
+        "packages/dpp/src/dpp-fix.cjs",
+        "packages/dpp/src/lean/dpp-compat.cjs",
+        "scripts/guard-identity.cjs"
+      ],
+      "what": "Leaf evaluation, MCP budgets, conversion and commit identity"
+    },
+    "proof-planning": {
+      "targets": [
+        "packages/core/src/orchestrator.cjs",
+        "packages/core/src/proof-shapes.cjs",
+        "packages/core/src/timer-plan.cjs",
+        "packages/dpp/src/v53-engine.cjs"
+      ],
+      "what": "Automatic proof hints, named invariants, certificates and replay"
+    }
+  }
+}

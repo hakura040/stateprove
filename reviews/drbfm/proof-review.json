@@ -1,0 +1,224 @@
+{
+  "schema": "stateprove-drbfm/1",
+  "release": "proof-review",
+  "choice": "table",
+  "base": "8d3269b28cdd2da158ef0768e423d908b4f35b92",
+  "forUser": true,
+  "changes": [
+    {
+      "id": "review",
+      "change": "Add local review planning, test rotation, CI validation and commit identity checks",
+      "files": [
+        ".github/workflows/ci.yml",
+        "package.json",
+        "scripts/drbfm.cjs",
+        "scripts/guard-identity.cjs",
+        "tests/code-audit-regressions.test.cjs",
+        "tests/drbfm.test.cjs",
+        "tests/pack-targets.json"
+      ],
+      "failureModes": [
+        {
+          "mode": "An old run, unrelated record or incomplete selection is accepted",
+          "effect": "A regression or a private address reaches a release",
+          "tests": [
+            "drbfm",
+            "public-inventory",
+            "security-controls",
+            "ci-policy",
+            "hosting",
+            "code-audit-regressions",
+            "release-and-bugfixes",
+            "workflow-regression"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tools",
+      "change": "Validate MCP time limits and share one budget with optional Lean verification",
+      "files": [
+        "packages/cli/src/diagnostics-en.json",
+        "packages/cli/src/mcp-language.cjs",
+        "packages/cli/src/mcp.cjs"
+      ],
+      "failureModes": [
+        {
+          "mode": "A client starts a disallowed process or receives a misleading timeout",
+          "effect": "Tools become unavailable or give an incorrect verification status",
+          "tests": [
+            "cli-and-mcp",
+            "mcp-entry",
+            "mcp-regression",
+            "mcp-review",
+            "mcp-xstate",
+            "repair-review",
+            "security-controls",
+            "code-audit-regressions",
+            "diagnostic-language",
+            "certificate-status",
+            "lean",
+            "discovery",
+            "ecosystem",
+            "english-guides",
+            "explain",
+            "inspect-project",
+            "project",
+            "typescript"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "conversion",
+      "change": "Resolve state IDs, preserve transition priorities and reject unsupported conversions",
+      "files": [
+        "packages/dpp/src/bridges.cjs",
+        "packages/dpp/src/scxml-bridge.cjs",
+        "packages/xstate/src/expr-parser.cjs",
+        "packages/xstate/src/xstate-adapter.cjs",
+        "packages/xstate/src/xstate-to-dpp.cjs",
+        "tests/parallel-oracle.test.cjs",
+        "tests/xstate-oracle.test.cjs"
+      ],
+      "failureModes": [
+        {
+          "mode": "Nested targets resolve to a different state or a guard changes meaning",
+          "effect": "Real executions differ from verified paths",
+          "tests": [
+            "bridge-loss",
+            "xstate-oracle",
+            "parallel-oracle",
+            "adapter",
+            "xstate-integration",
+            "guard-paths",
+            "xstate-command",
+            "xstate-typed",
+            "actor-clock",
+            "parallel",
+            "parallel-benchmark",
+            "parallel-certificate",
+            "parallel-compare",
+            "parallel-regression",
+            "parallel-symmetry",
+            "v6",
+            "xstate",
+            "xstate-auto-invoke",
+            "xstate-completion",
+            "xstate-coverage",
+            "xstate-diagnostics",
+            "xstate-differential",
+            "xstate-fuzz",
+            "xstate-integrity",
+            "xstate-invoke",
+            "xstate-liveness",
+            "xstate-mailbox",
+            "xstate-real",
+            "xstate-safety",
+            "xstate-system",
+            "xstate-temporal",
+            "xstate-time-replay",
+            "xstate-timers",
+            "xstate-trace-analysis",
+            "xstate-windows"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dpp",
+      "change": "Accept named invariants and preserve them during formatting and replay",
+      "files": [
+        "packages/dpp/src/dpp-fix.cjs",
+        "packages/dpp/src/formatter.cjs",
+        "packages/dpp/src/lean/dpp-compat.cjs",
+        "packages/dpp/src/v53-engine.cjs",
+        "tests/dpp-oracle.test.cjs",
+        "tests/dpp-semantics.test.cjs"
+      ],
+      "failureModes": [
+        {
+          "mode": "Parsing drops a condition or a repair changes the program",
+          "effect": "A failing execution appears safe or points to the wrong condition",
+          "tests": [
+            "dpp-fix",
+            "core-and-dpp",
+            "dpp-oracle",
+            "dpp-semantics",
+            "code-audit-regressions",
+            "proof-planning",
+            "diagnostic-language",
+            "language"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "proof",
+      "change": "Schedule bounded probes and checked proof hints and rebuild the offline Playground",
+      "files": [
+        "packages/core/src/bmc-and-runners.cjs",
+        "packages/core/src/compose.cjs",
+        "packages/core/src/orchestrator.cjs",
+        "packages/core/src/proof-shapes.cjs",
+        "packages/core/src/timer-plan.cjs",
+        "packages/playground/index.html",
+        "tests/proof-planning.test.cjs",
+        "tests/smt-oracle.test.cjs"
+      ],
+      "failureModes": [
+        {
+          "mode": "An invalid leaf obligation is skipped, a budget expires or a witness cannot replay",
+          "effect": "The reported proof or counterexample cannot be trusted",
+          "tests": [
+            "proof-planning",
+            "public-soundness",
+            "timer-plan",
+            "smt-oracle",
+            "smt",
+            "numeric",
+            "code-audit-regressions",
+            "purity-and-playground",
+            "prove-corpus",
+            "audit-regressions",
+            "bound-groups",
+            "counter-paths",
+            "deadline-policy",
+            "explosion",
+            "hierarchy",
+            "incremental",
+            "integer-sites",
+            "lasso-budget",
+            "lasso-incremental",
+            "lasso-prefix",
+            "mixed",
+            "network",
+            "payload-guidance",
+            "phase2-phase3",
+            "proof-engine",
+            "proof-work",
+            "propagation-budget",
+            "quadratic-growth",
+            "query-reuse",
+            "quick-concrete",
+            "rational-cost",
+            "recovered-verdicts",
+            "relational-lemmas",
+            "relations",
+            "research-models",
+            "research-telemetry",
+            "runtime-machines",
+            "runtime-replay",
+            "rup-storage",
+            "shared-deep",
+            "smt-bound-index",
+            "worker-bmc"
+          ]
+        }
+      ]
+    }
+  ],
+  "all": {
+    "why": "Establish initial times for every public pack and cover cross-package proof changes."
+  }
+}

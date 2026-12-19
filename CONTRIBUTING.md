@@ -80,3 +80,12 @@ main の CI 成功後、Actions の Publish npm packages を main で手動実�
 公開後にトークンを失効し Secret を削除してください。以降は各パッケージで
 上記の Trusted Publishing を設定して oidc を選びます。途中で停止した場合は
 同じコミットとバージョンで再実行し、公開後の導入試験まで確認してください。
+
+## Change review / 変更点レビュー
+
+For changes to proof results, replay, conversions or tool execution, use
+[DRBFM](docs/drbfm.md) to identify failure modes and select regression tests.
+PRs that include a review get an additional check in the existing CI test job.
+
+証明結果・反例再生・変換・外部ツール実行に影響する変更では、
+[変更点レビューの手順](docs/drbfm.md#日本語)に沿って不具合の起こり方と試験を記録します。

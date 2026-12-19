@@ -44,6 +44,8 @@ function tokenize(src) {
       let j = i;
       while (j < src.length && /[0-9.]/.test(src[j])) j++;
       const raw = src.slice(i, j);
+      // a number of JavaScript: one point at most, a digit after it (before: 1.2.3 and 1. became the literal NaN)
+      if (!/^\d+(?:\.\d+)?$/.test(raw)) throw new Error('Unsupported number literal: ' + raw);
       tokens.push({ type: raw.includes('.') ? 'real' : 'int', value: raw });
       i = j;
       continue;

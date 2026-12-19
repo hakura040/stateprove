@@ -48,6 +48,7 @@
   "一macrostepの遷移数が{0}を超えました。": "A macrostep exceeded {0} transitions.",
   "状態{0}がIRにありません。": "State {0} is missing from the IR.",
   "{0}のInvariantがfalseです。": "Invariant failed in {0}.",
+  "{0}のInvariant{1}がfalseです。": "Invariant{1} failed in {0}.",
   "{0}のInvariant評価に失敗しました: {1}": "Cannot evaluate the invariant in {0}: {1}",
   "model initialがありません。": "Missing initial model state.",
   "イベント{0}は未定義です。": "Undefined event {0}.",

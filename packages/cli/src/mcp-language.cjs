@@ -19,7 +19,7 @@ const fields = {
   modelId:'サーバーに登録したモデル ID（パス不可）',
   actor:'許可済みのモデルで反例を実アクター再生する（既定 false）',
   source:'DPP のソースコード', all:'誤字の推定修正も含める（既定 false）',
-  timeoutMs:'時間上限（ミリ秒、既定 30000）', property:'追加検査する不変条件の式',
+  timeoutMs:'時間上限（1〜30000 ミリ秒、既定 30000）', property:'追加検査する不変条件の式',
   emitNodeTest:'モデルの反例を確認した場合に node:test を含める（追加条件なしの場合のみ）',
   config:'XState v5 のマシン設定', name:'Lean 4 名前空間またはモジュール名',
   abstractEffects:'未対応のアクションや副作用を抽象遷移として扱う（既定 false）',

@@ -10,6 +10,7 @@
     "packages/cli"
   ],
   "scripts": {
+    "drbfm": "node scripts/drbfm.cjs",
     "check:docs": "node scripts/check-docs.cjs",
     "fuzz:temporal": "node benchmarks/xstate/fuzz/temporal.cjs",
     "check:checkout": "node examples/checkout/verify.cjs",

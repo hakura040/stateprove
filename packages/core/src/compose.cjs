@@ -16,15 +16,23 @@ function parse(s) {
 const show = (x) => (Array.isArray(x) ? '(' + x.map(show).join(' ') + ')' : x);
 const ids = (x, o = new Set()) => { if (Array.isArray(x)) x.forEach((y) => ids(y, o)); else if (typeof x === 'string' && x[0] === '|') o.add(x); return o; };
 // the value of x when only the leaf is known (undefined when it reads anything else)
+// Integers are BigInt (a literal past 2^53 is not rounded) and every operator takes all of its arguments as SMT-LIB does: n-ary -,
+// chained comparisons and =, right-associative =>. A sort mismatch or an unknown operator is undefined, so no obligation of the
+// certificate is skipped on a wrong value (before: (- l 1 1) dropped the last 1, (= l 1 2) compared two, big literals were rounded)
 function ev(x, leafVar, leaf) {
-  if (!Array.isArray(x)) { if (x === leafVar) return leaf; if (x === 'true') return true; if (x === 'false') return false; if (/^-?\d+$/.test(x)) return Number(x); return undefined; }
-  const [op, ...a] = x, v = a.map((y) => ev(y, leafVar, leaf)); if (v.some((y) => y === undefined)) return undefined;
+  if (!Array.isArray(x)) { if (x === leafVar) return BigInt(leaf); if (x === 'true') return true; if (x === 'false') return false; if (/^-?\d+$/.test(x)) return BigInt(x); return undefined; }
+  const [op, ...a] = x, v = a.map((y) => ev(y, leafVar, leaf)); if (!v.length || v.some((y) => y === undefined)) return undefined;
+  const ints = v.every((y) => typeof y === 'bigint'), bools = v.every((y) => typeof y === 'boolean');
+  const chain = (f) => (ints && v.length >= 2 ? v.slice(1).every((y, i) => f(v[i], y)) : undefined);
   switch (op) {
-    case '-': return v.length === 1 ? -v[0] : v[0] - v[1]; case '+': return v.reduce((p, q) => p + q, 0); case '*': return v.reduce((p, q) => p * q, 1);
-    case '<=': return v[0] <= v[1]; case '>=': return v[0] >= v[1]; case '<': return v[0] < v[1]; case '>': return v[0] > v[1]; case '=': return v[0] === v[1];
-    case 'not': return !v[0]; case 'and': return v.every(Boolean); case 'or': return v.some(Boolean); case '=>': return !v[0] || v[1]; default: return undefined; }
+    case '-': return !ints ? undefined : v.length === 1 ? -v[0] : v.slice(1).reduce((p, q) => p - q, v[0]);
+    case '+': return ints ? v.reduce((p, q) => p + q, 0n) : undefined; case '*': return ints ? v.reduce((p, q) => p * q, 1n) : undefined;
+    case '<=': return chain((p, q) => p <= q); case '>=': return chain((p, q) => p >= q); case '<': return chain((p, q) => p < q); case '>': return chain((p, q) => p > q);
+    case '=': return v.length >= 2 && (ints || bools) ? v.slice(1).every((y, i) => y === v[i]) : undefined;
+    case 'not': return bools && v.length === 1 ? !v[0] : undefined; case 'and': return bools ? v.every(Boolean) : undefined; case 'or': return bools ? v.some(Boolean) : undefined;
+    case '=>': return bools && v.length >= 2 ? v.reduceRight((acc, p) => !p || acc) : undefined; default: return undefined; }
 }
-const lits = (x) => (Array.isArray(x) && x[0] === 'or' ? x.slice(1) : Array.isArray(x) && x[0] === '=>' ? [['not', x[1]], x[2]] : [x]);
+const lits = (x) => (Array.isArray(x) && x[0] === 'or' ? x.slice(1) : Array.isArray(x) && x[0] === '=>' && x.length === 3 ? [['not', x[1]], x[2]] : [x]);
 // the leaves where the lemma is not true by the leaf alone, and what is left of it there
 function byLeaf(E, lemma) {
   const L = lits(parse(lemma)), leafVar = E.conf('a').leaf, out = new Map();

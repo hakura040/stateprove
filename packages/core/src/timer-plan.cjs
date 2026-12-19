@@ -3,6 +3,7 @@
 // Only propose a search order. Neither the fold nor timer density is a proof.
 function timerPlan(M, Em, remaining) {
   const n = M.states.length, timers = Em.timers.length;
+  if (M.timers && require('./proof-shapes.cjs').chain(M,Em,remaining)) return 'slot';
   if (remaining < 10000 || Em.bigStep || Em.hasReal || Em.accel?.loops.length ||
       n < 40 || n > 256 || timers < 8) return null;
   const fold = require('./compose.cjs').fold(M);

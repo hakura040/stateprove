@@ -54,6 +54,8 @@ state Drive {
 
 A composite state requires exactly one initial child. Name a direct child without its parent prefix. A leaf cannot specify an initial child. A timer belongs to the declaring state and is automatically canceled when that state exits. The timer path includes the full owner path. Entry runs from parent to child and exit runs from child to parent.
 
+Use `invariant nonnegative: count >= 0;` to include a name in failure messages. Each state accepts one invariant. Combine conditions with `AND`.
+
 After an operation settles, the engine checks the active leaf and all active ancestors. A false invariant produces INVARIANT_FALSE and a counterexample when reachable.
 
 ## 4. Paths, sources, triggers and priority
