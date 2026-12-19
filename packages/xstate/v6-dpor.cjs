@@ -1,6 +1,6 @@
 'use strict';
 const {DeliveryBacktrackMachine}=require('./v6-backtrack-machine.cjs');
-const {successors,pairTable,duplicateClasses,representatives}=require('./v6-delivery.cjs');
+const {remaining:advance,successors,pairTable,duplicateClasses,representatives}=require('./v6-delivery.cjs');
 
 // Stateful dynamic backtracking for acyclic one-shot deliveries. A local
 // diamond never licenses skipping the intermediate safety observation.
@@ -35,7 +35,7 @@ function exploreDpor(graph,start,options,predicate) {
     if (!remaining.length) return;
     if (trace.length>=maxDepth) { limited=true; return; }
     const after=successors(graph,state);
-    stack.push({pending,asleep,after,independent:pairs.at(stateKey,ids,after),
+    stack.push({state,pending,asleep,after,independent:pairs.at(stateKey,ids,after,state,pending),
       choices:remaining.map(op=>({op,sleep:[]})),reverse:new Set()});
   }
   const initial=enter(start,graph.pending,[]);
@@ -73,7 +73,7 @@ function exploreDpor(graph,start,options,predicate) {
     frame.last=op;
     trace.push(op);
     transitions++;
-    const result=enter(after(op),pending.filter(i=>i!==op.delivery),sleep);
+    const result=enter(after(op),advance(graph,frame.state,pending,op,after(op)),sleep);
     if (result) return result;
   }
   return limited?report('UNKNOWN','LIMIT'):report('EXHAUSTED','DELIVERY_BATCH');

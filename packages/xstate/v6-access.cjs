@@ -61,3 +61,20 @@ module.exports=function analyzeAccess(source,options={}) {
     return {result:'UNKNOWN',reason:err.code||err.message};
   }
 };
+
+// Order only. Even an unrelated source cannot remove an enabled input.
+// Accept a previous report to amortize the TypeScript parse across searches.
+module.exports.order=function order(options) {
+  const input=options.accessAnalysis;
+  if (input===undefined) return;
+  const report=typeof input==='string'?module.exports(input):input;
+  if (report?.result==='UNKNOWN') return;
+  if (report?.result!=='ANALYZED' || !Array.isArray(report.invariantReads) ||
+      !Array.isArray(report.events)) throw Error('INVALID_ACCESS_ANALYSIS');
+  const relevant=new Set(report.invariantReads);
+  const priority=new Set(report.events.filter(e=>e.control ||
+    e.writes.some(field=>relevant.has(field))).map(e=>e.event));
+  if (!priority.size) return;
+  const rank=op=>priority.has(op.event?.type)?0:1;
+  return ops=>ops.sort((a,b)=>rank(a)-rank(b));
+};

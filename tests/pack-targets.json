@@ -1,7 +1,7 @@
 {
   "packs": {
-    "v6-binding": {"targets": ["examples/v6/late-recipient.cjs", "packages/xstate/v6-binding.cjs", "packages/xstate/v6-binding-machine.cjs", "packages/xstate/v6.cjs", "packages/xstate/v6-auto.cjs", "packages/xstate/v6-delivery.cjs", "design/sml/model/DeliveryBinding.dpp"], "what": "Pin children created after a send and check replacement, budgets and actor replay."},
-    "v6-access": {"targets": ["packages/xstate/v6-access.cjs", "packages/xstate/v6.cjs", "packages/xstate/typescript.cjs"], "what": "Check guard reads, context writes, control changes and unsupported TypeScript."},
+    "v6-binding": {"targets": ["examples/v6/late-recipient.cjs", "packages/xstate/v6-binding.cjs", "packages/xstate/v6-binding-machine.cjs", "packages/xstate/v6.cjs", "packages/xstate/v6-auto.cjs", "packages/xstate/v6-delivery.cjs", "design/sml/model/DeliveryBinding.dpp", "packages/xstate/v6-dpor.cjs"], "what": "Compare dynamic POR to BFS and replay spawn and timer triggers."},
+    "v6-access": {"targets": ["packages/xstate/v6-access.cjs", "packages/xstate/v6.cjs", "packages/xstate/typescript.cjs", "packages/xstate/v6-dpor.cjs"], "what": "Check static prioritization without pruning."},
     "v6-timed-delivery": {"targets": ["packages/xstate/v6.cjs", "examples/v6/child-deadline.cjs", "examples/v6/delivery-race.cjs", "examples/v6/pending.cjs"], "what": "Verify timed delivery behavior using XState v6 and regression fixtures."},
     "v6-replicas": {"targets": ["packages/xstate/v6.cjs", "packages/xstate/v6-replicas.cjs"], "what": "Verify replicas behavior using XState v6 and regression fixtures."},
     "v6-late": {"targets": ["packages/xstate/v6.cjs", "examples/v6/late-payment.cjs"], "what": "Verify late behavior using XState v6 and regression fixtures."},

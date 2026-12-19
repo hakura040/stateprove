@@ -99,7 +99,13 @@ For a shortest counterexample, use BFS. maxFrontier limits waiting states in BFS
 
 In [this example](../examples/v6/late-recipient.cjs), delivery 0 opens an order. Set the next entry in `options.deliveries` to `{bindAfter:0, childPath:['worker'], event:{type:'ACK'}}`. After delivery 0 settles, Stateprove follows child IDs from the root and pins the worker's address and incarnation. Replacement never redirects the ACK. A missing path yields UNKNOWN. The trigger is an implicit prerequisite. Other prerequisites and time windows constrain sending, not binding.
 
-Auto selects BFS. Explicit reduction and dependency queries return UNKNOWN. Only specified one-shot triggers are supported. Even with `requireDelivery`, an untriggered binding gives no eventual delivery guarantee. Run the example to reproduce an invariant violation on the actor (exit 1).
+Choose exactly one trigger for each deferred delivery.
+
+- `bindAfter: 0` observes the snapshot immediately after delivery 0.
+- `bindOn: 'spawn'` pins the first new incarnation at `childPath`, including a replacement. Omit the path to select a unique new descendant with a runtime-assigned ID. Multiple new actors in one step yield UNKNOWN. Register dynamic logic in `model.actors`.
+- `bindAtMs: 20` observes `childPath` after advancing to 20 ms and draining timers. Use a positive multiple of `tickMs` within `untilMs`. A missing target at that instant yields UNKNOWN.
+
+Only stable snapshots are visible. A trigger that never occurs creates no delivery obligation, even with `requireDelivery`. Untimed one-shot batches support `dependencies`, `reduceDeliveries`, `dporDeliveries` and automatic selection. Both orders must preserve the snapshot and all pending bindings. Timed or repeatable inputs use BFS. Run the example for an actor-confirmed failure (exit 1).
 
 ```sh
 node packages/cli/bin/stateprove.cjs v6 examples/v6/late-recipient.cjs --actor
@@ -116,3 +122,5 @@ const report = v.analyzeAccess(source);
 if (report.result === 'ANALYZED') console.table(report.events);
 else console.log(report.reason);
 ```
+
+Pass `accessAnalysis: report` or `accessAnalysis: source` in safety search options. Reuse the report across runs to avoid parsing on each call. Writes to invariant fields and control changes run first. UNKNOWN leaves the order unchanged. This can find failures earlier, but ordering costs time and never removes a candidate.

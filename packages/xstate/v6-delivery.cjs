@@ -37,7 +37,7 @@ function batch(build,options,run) {
         options.untilMs!==undefined || options.tickMs!==undefined || options.fairness!==undefined)
       throw Error('DELIVERY_BATCH_ONLY');
     const graph=build();
-    if (graph.advancePending) throw Error('DYNAMIC_BINDING_REQUIRES_BFS');
+    graph.orderChoices=require('./v6-access.cjs').order(options);
     return run(graph,graph.start());
   } catch (err) {
     return {result:'UNKNOWN',reason:String(err?.message||err)};
@@ -47,6 +47,7 @@ function batch(build,options,run) {
 // Group only the transition computation. Pending indices and trace
 // identities remain separate, including inputs unlocking different successors.
 function duplicateClasses(graph,deliveries) {
+  if (graph.advancePending) return null;
   const groups=new Map();
   const ids=deliveries.map(({address,incarnation,event})=>{
     const key=graph.key([address,incarnation,event]);
@@ -70,12 +71,36 @@ function localPairs(graph,ids,after,explain) {
 // fixed delivery indices. Both deliveries must already be enabled here.
 // Never cache eligibility, sleeping sets, traces or invariant results.
 // Only the ordered sends use singleton pending lists (see compare).
+function remaining(graph,state,pending,op,next) {
+  return graph.advancePending ? graph.advancePending(next,pending,op,state)
+    : pending.filter(i=>i!==op.delivery);
+}
+
+// A newly enabled binding can distinguish orders even when the final
+// snapshots coincide. Check both full scheduler states, without pair reuse.
+function dynamicPairs(graph,state,pending,after,explain=false) {
+  function ordered(first,second) {
+    const mid=after(first);
+    const rest=remaining(graph,state,pending,first,mid);
+    const op=graph.choices(mid,rest).find(o=>o.delivery===second.delivery);
+    if (!op || op.address!==second.address || op.incarnation!==second.incarnation) return;
+    const end=graph.apply(mid,op);
+    return graph.key([end,remaining(graph,mid,rest,op,end)]);
+  }
+  return (a,b)=>{
+    const ab=ordered(a,b),ba=ordered(b,a);
+    const disabled=ab===undefined || ba===undefined;
+    const independent=!disabled && ab===ba;
+    return explain?{independent,reason:disabled?'DISABLED':independent?'COMMUTES':'DIFFERENT_CONFIGURATION'}:independent;
+  };
+}
 function pairTable(graph) {
   const results=new Map();
   let hits=0;
   return {
     get hits() { return hits; },
-    at(stateKey,ids,after) {
+    at(stateKey,ids,after,state,pending) {
+      if (graph.advancePending) return dynamicPairs(graph,state,pending,after);
       const evaluate=localPairs(graph,ids,after,false);
       return (a,b)=>{
         const x=a.delivery, y=b.delivery;
@@ -105,14 +130,15 @@ function dependencies(graph,state,prefix,{invariant,deliveries}) {
   for (const id of prefix) {
     const op=graph.choices(state,pending).find(o=>o.delivery===id);
     if (!op) throw Error('INVALID_DELIVERY_PREFIX');
-    state=graph.apply(state,op);
-    pending=pending.filter(i=>i!==id);
+    const next=graph.apply(state,op);
+    pending=remaining(graph,state,pending,op,next);
+    state=next;
   }
   const ops=graph.choices(state,pending), pairs=[],after=successors(graph,state);
-  const evaluate=localPairs(graph,duplicateClasses(graph,deliveries),after,true);
+  const evaluate=graph.advancePending?dynamicPairs(graph,state,pending,after,true):localPairs(graph,duplicateClasses(graph,deliveries),after,true);
   const current=violation(state,pending);
   for (const [i,a] of ops.entries()) {
-    const code=violation(after(a),graph.blocked?pending.filter(id=>id!==a.delivery):pending);
+    const code=violation(after(a),remaining(graph,state,pending,a,after(a)));
     if (code) violations.push({delivery:a.delivery,code});
     for (const b of ops.slice(i+1))
       pairs.push({left:a.delivery,right:b.delivery,...evaluate(a,b)});
@@ -149,9 +175,10 @@ function prerequisites(deliveries) {
   if (ready.length!==deliveries.length) throw Error('CYCLIC_DELIVERY_ORDER');
   return {before,referenced};
 }
-module.exports={batch,dependencies,diamond,prerequisites,successors,localPairs,duplicateClasses,representatives,pairTable};
+module.exports={remaining,batch,dependencies,diamond,prerequisites,successors,localPairs,duplicateClasses,representatives,pairTable};
 
 function representatives(graph,ops,options,onSkip) {
+  if (graph.orderChoices) graph.orderChoices(ops);
   if (!options.symmetry) return ops;
   // Delivery indices are scheduler metadata inaccessible to the model.
   // Preserve recipient identity and event structure, including key order.
@@ -217,7 +244,7 @@ module.exports.reduce=function reduce(graph,start,options,predicate,monitor=fals
     const ops=root?root.ops:representatives(graph,graph.choices(state,pending),options,()=>symmetric++);
     const earlier=ops.filter(op=>sleep.includes(op.delivery));
     const children=[],after=root?root.after:successors(graph,state);
-    const evaluate=pairs.at(stateKey,ops.length>=4?ids:null,after);
+    const evaluate=pairs.at(stateKey,ops.length>=4?ids:null,after,state,pending);
     for (const op of ops) {
       if (sleep.includes(op.delivery)) { skipped++; continue; }
       if (trace.length>=maxDepth) { limited=true; break; }
@@ -231,7 +258,7 @@ module.exports.reduce=function reduce(graph,start,options,predicate,monitor=fals
         if (evaluate(op,other)) { independent++; nextSleep.push(other.delivery); }
       }
       transitions++;
-      children.push({state:after(op),pending:pending.filter(i=>i!==op.delivery),
+      children.push({state:after(op),pending:remaining(graph,state,pending,op,after(op)),
         sleep:nextSleep.sort((a,b)=>a-b),trace:trace.concat(op)});
       earlier.push(op);
     }

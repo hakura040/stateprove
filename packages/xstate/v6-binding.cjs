@@ -2,15 +2,26 @@
 const {DeliveryBindingMachine}=require('./v6-binding-machine.cjs');
 
 const index=item=>typeof item==='number'?item:item.delivery;
-const deferred=d=>d?.childPath!==undefined || d?.bindAfter!==undefined;
+const deferred=d=>d?.childPath!==undefined || d?.bindAfter!==undefined ||
+  d?.bindOn!==undefined || d?.bindAtMs!==undefined;
 
-function schedule(deliveries) {
+function schedule(deliveries,horizon,tickMs) {
   return deliveries.map((d,i)=>{
     if (!deferred(d)) return d;
+    const anySpawn=d.bindOn==='spawn' && d.childPath===undefined;
     if (d.address!==undefined || d.incarnation!==undefined ||
-        !Array.isArray(d.childPath) || !d.childPath.length ||
-        !Array.from(d.childPath).every(s=>typeof s==='string' && s.length) ||
-        !Number.isSafeInteger(d.bindAfter) || d.bindAfter<0 ||
+        !anySpawn && (!Array.isArray(d.childPath) || !d.childPath.length ||
+        !Array.from(d.childPath).every(s=>typeof s==='string' && s.length)) ||
+        [d.bindAfter,d.bindOn,d.bindAtMs].filter(v=>v!==undefined).length!==1)
+      throw Error('INVALID_DELIVERY_BINDING');
+    if (d.bindOn==='spawn') return d;
+    if (d.bindAtMs!==undefined) {
+      if (horizon===undefined || !Number.isSafeInteger(d.bindAtMs) || d.bindAtMs<=0 ||
+          d.bindAtMs>horizon || d.bindAtMs%tickMs || d.bindAtMs>d.notAfterMs)
+        throw Error('INVALID_BINDING_TIME');
+      return d;
+    }
+    if (!Number.isSafeInteger(d.bindAfter) || d.bindAfter<0 ||
         d.bindAfter>=deliveries.length || d.bindAfter===i)
       throw Error('INVALID_DELIVERY_BINDING');
     const before=d.afterDeliveries===undefined?[]:d.afterDeliveries;
@@ -33,14 +44,27 @@ function resolve(snapshot,path) {
   return record;
 }
 
-function bindRecipients(deliveries,snapshot,pending,op) {
+// Match a unique new descendant when its local ID is allocated at runtime.
+function newlyCreated(previous,snapshot) {
+  const created=Object.values(snapshot.actors).filter(a=>a.address!==snapshot.root &&
+    previous.actors[a.address]?.incarnation!==a.incarnation);
+  if (created.length>1) throw Error('AMBIGUOUS_SPAWN');
+  return created[0];
+}
+
+function bindRecipients(deliveries,snapshot,pending,op,previous) {
   const next=[];
   for (const item of pending) {
     const delivery=index(item), d=deliveries[delivery];
     if (delivery===op.delivery) continue;
     if (typeof item!=='number' || !deferred(d)) { next.push(item); continue; }
-    const triggered=op.delivery===d.bindAfter;
-    const actor=triggered && resolve(snapshot,d.childPath);
+    // Convert observations into inputs for the generated binding machine.
+    const spawn=d.bindOn==='spawn';
+    const prior=spawn && d.childPath && resolve(previous,d.childPath);
+    const actor=d.childPath?resolve(snapshot,d.childPath):newlyCreated(previous,snapshot);
+    const triggered=spawn ? !!actor && (actor.address!==prior?.address ||
+      actor.incarnation!==prior?.incarnation) : d.bindAtMs!==undefined ?
+      op.kind==='advance' && op.time===d.bindAtMs : op.delivery===d.bindAfter;
     const machine=new DeliveryBindingMachine();
     machine.start();
     machine.dispatch('OBSERVE',{triggered,present:!!actor});

@@ -48,6 +48,7 @@ function search(options, build, collect) {
     if (collect && options.requireDelivery) throw Error('DELIVERY_SAFETY_ONLY');
     for (const event of events) validateEvent(event);
     const graph=build();
+    const order=collect?undefined:require('./v6-access.cjs').order(options);
     const queue=[], seen=new Map();
     // Only untimed, one-shot system inputs consume exactly one delivery
     // per edge. Remaining batch length then uniquely determines BFS depth.
@@ -57,7 +58,7 @@ function search(options, build, collect) {
     function enqueue(state, parent, op) {
       const depth=parent ? parent.depth+1 : 0;
       const pending=!parent ? graph.pending || [] : graph.advancePending
-        ? graph.advancePending(state,parent.pending,op) : parent.pending.filter(i=>i!==op.delivery);
+        ? graph.advancePending(state,parent.pending,op,parent.state) : parent.pending.filter(i=>i!==op.delivery);
       const key=graph.populationKey ? graph.populationKey(state,pending) : JSON.stringify([graph.key(state),pending]);
       if (seen.has(key)) return seen.get(key);
       if (depth>maxDepth || states>=maxStates) { truncated=true; return; }
@@ -87,7 +88,8 @@ function search(options, build, collect) {
       }
       const blocked=graph.blocked?.(state,node.pending);
       if (blocked?.length) return report('FAILS','UNDELIVERABLE',{trace:trace(node),blocked});
-      for (const op of graph.choices(state,node.pending)) {
+      const choices=graph.choices(state,node.pending);
+      for (const op of order?order(choices):choices) {
         transitions++;
         const to=enqueue(graph.apply(state,op),node,op);
         if (collect) node.edges.push({op,to});
@@ -142,7 +144,7 @@ function systemGraph(runtime,logic,options,allowSilence=false) {
   const {untilMs:horizon,tickMs=1,deliveries=[]}=options;
   if (!Array.isArray(deliveries)) throw Error('INVALID_DELIVERIES');
   const deferred=deliveries.some(binding.deferred);
-  const schedule=deferred?binding.schedule(deliveries):deliveries;
+  const schedule=deferred?binding.schedule(deliveries,horizon,tickMs):deliveries;
   if (options.requireDelivery!==undefined && typeof options.requireDelivery!=='boolean')
     throw Error('INVALID_DELIVERY_POLICY');
   if (options.requireDelivery && !deliveries.length) throw Error('DELIVERIES_REQUIRED');
@@ -175,7 +177,7 @@ function systemGraph(runtime,logic,options,allowSilence=false) {
   }
   return {
     order,
-    advancePending:deferred?(s,pending,op)=>binding.bindRecipients(deliveries,s,pending,op):undefined,
+    advancePending:deferred?(s,pending,op,prev)=>binding.bindRecipients(deliveries,s,pending,op,prev):undefined,
     pending:deliveries.map((_,i)=>i),
     // Observe the runtime snapshot only. Do not send a stale message to
     // a replacement actor, even if it is active at the same address.
@@ -318,8 +320,9 @@ function replay(runtime, model, options, steps, {system=false,actorInvariant}={}
         ...(blocked?.length?{code:'UNDELIVERABLE',blocked}:{})};
       const op=graph.choices(state,pending).find(o=>key(o)===key(steps[i]));
       if (!op) throw Error('INVALID_STEP');
+      const previous=state;
       state=graph.apply(state,op);
-      pending=graph.advancePending?graph.advancePending(state,pending,op):pending.filter(id=>id!==op.delivery);
+      pending=graph.advancePending?graph.advancePending(state,pending,op,previous):pending.filter(id=>id!==op.delivery);
       if (actor) {
         if (system && Object.keys(state.externalEffects).length) throw Error('MODEL_REPLAY_ONLY');
         if (op.kind==='advance') clock.set(op.time);
