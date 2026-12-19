@@ -1,5 +1,6 @@
 {
   "packs": {
+    "npm-visibility": {"targets": ["scripts/npm-visibility.cjs", "scripts/npm-release.cjs"], "what": "Check delayed npm propagation, shared time limit, transient reads and immediate integrity failures."},
     "certificate-status": {
       "targets": [
         "packages/cli/src/certificate-status.cjs"

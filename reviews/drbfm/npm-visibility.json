@@ -1,0 +1,40 @@
+{
+  "schema": "stateprove-drbfm/1",
+  "release": "npm-visibility",
+  "choice": "table",
+  "base": "495a5d50fa9fca62b8776f742432d4bca9026b93",
+  "forUser": false,
+  "changes": [
+    {
+      "id": "registry",
+      "change": "Bound post-publish registry reads across all packages and check integrity before accepting any version.",
+      "files": [
+        "scripts/npm-release.cjs",
+        "scripts/npm-visibility.cjs",
+        "tests/npm-visibility.test.cjs",
+        "tests/pack-targets.json"
+      ],
+      "failureModes": [
+        {
+          "mode": "Delayed propagation or transient read errors terminate the release early.",
+          "effect": "A successful publish is reported as failed and installation checks are skipped.",
+          "tests": [
+            "npm-visibility"
+          ]
+        },
+        {
+          "mode": "Missing metadata is confused with absence or an integrity mismatch is retried.",
+          "effect": "An operator could attempt a duplicate publication or approve the wrong artifact.",
+          "tests": [
+            "drbfm",
+            "input-hardening",
+            "npm-visibility"
+          ]
+        }
+      ]
+    }
+  ],
+  "all": {
+    "why": "Exercise the full regression inventory after registering a new release test pack."
+  }
+}

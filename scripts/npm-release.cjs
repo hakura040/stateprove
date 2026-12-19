@@ -5,6 +5,7 @@ const os = require('node:os');
 const { execFileSync } = require('node:child_process');
 const { createHash } = require('node:crypto');
 
+const { published, waitForPublished } = require('./npm-visibility.cjs');
 const registry = 'https://registry.npmjs.org/';
 const order = ['smt', 'core', 'dpp', 'xstate', 'cli'];
 const mode = process.argv[2] || 'dry-run';
@@ -12,17 +13,6 @@ const version = process.argv[3];
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'stateprove-release-'));
 function npm(args, cwd = dir) {
   return execFileSync('npm', args, { cwd, encoding: 'utf8', stdio: ['ignore','pipe','inherit'] });
-}
-
-async function check(pkg) {
-  const response = await fetch(registry + pkg.name.replace('/', '%2f'), {signal: AbortSignal.timeout(15000)});
-  if (response.status === 404) return false;
-  if (!response.ok) throw Error(pkg.name + ' registry HTTP ' + response.status);
-  const metadata = await response.json();
-  const existing = metadata.versions?.[version];
-  if (existing && existing.dist.integrity !== pkg.integrity)
-    throw Error('Different archive already published for ' + pkg.name);
-  return Boolean(existing);
 }
 
 async function run() {
@@ -44,7 +34,7 @@ async function run() {
     if ('sha512-' + createHash('sha512').update(bytes).digest('base64') !== pkg.integrity)
       throw Error('Invalid archive: ' + name);
     console.log(pkg.name, pkg.version, pkg.integrity);
-    if (!await check(pkg)) pending.push(pkg);
+    if (!await published(pkg, version)) pending.push(pkg);
     else console.log('Already published with identical integrity');
   }
   const digest = createHash('sha256').update(archives.map(p => p.integrity).sort().join('\n')).digest('hex');
@@ -59,12 +49,7 @@ async function run() {
     console.log(npm(args));
   }
   if (mode === 'dry-run') return;
-  for (const pkg of archives) {
-    for (let i = 0; !await check(pkg); i++) {
-      if (i >= 12) throw Error('Not yet visible: ' + pkg.name);
-      await new Promise(resolve => setTimeout(resolve,5000));
-    }
-  }
+  await waitForPublished(archives, version);
 }
 run().finally(() => fs.rmSync(dir,{recursive:true,force:true})).catch(error => {
   console.error(error.message);
