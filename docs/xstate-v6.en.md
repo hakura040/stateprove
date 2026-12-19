@@ -132,3 +132,14 @@ Pass `accessAnalysis: report` or `accessAnalysis: source` in safety search optio
 - For one-shot inputs with `events: []`, call `v.dporDeliveries(x, model, {...options, timedPor: true, untilMs: 10, tickMs: 1})` or `reduceDeliveries`. The clock never commutes with an input. No sleeping operation survives a tick. Success is BOUNDED on the specified grid. Timed batches disable symmetry and exclude responses, fairness and frontier limits. Resource exhaustion yields UNKNOWN.
 
 [Measurements and reproduction](../benchmarks/v6-concurrency.md)
+
+## Memory use in exhaustive batch search
+
+For untimed BFS safety checks with at least five one-shot inputs to fixed
+recipients and no repeatable inputs, Stateprove reuses up to 512 runtime
+steps at each depth. The full snapshot and delivery index must match.
+Remaining inputs, constraints and traces stay separate. Batches up to 30
+use a bit mask, larger batches keep explicit indices. As with state
+deduplication, use deterministic, side-effect-free transitions and
+predicates. Set `reuseSteps: false` to compare without either optimization.
+[Safe workloads and measurements](../benchmarks/v6-safe-frontier.md)
