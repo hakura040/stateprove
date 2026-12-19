@@ -93,8 +93,11 @@ function parseArgs(argv) {
     else if (a === '--lean-bin') opts.leanBin = argv[++i];
     // a number is required (before: --timeout without a value, or --timeout abc, gave NaN without a word)
     else if (a === '--timeout' || a === '--depth') {
-      const v = argv[i + 1], n = v === undefined || v.startsWith('--') ? NaN : Number(v);
-      if (!Number.isFinite(n) || n <= 0 || (a === '--depth' && !Number.isInteger(n))) opts.badValues.push(`${a} needs a positive number${a === '--depth' ? ' (an integer)' : ' (milliseconds)'}, got ${v === undefined ? 'nothing' : JSON.stringify(v)}`);
+      const v = argv[i + 1];
+      // --timeout also takes a unit (8s, 2min, 500ms). A bare number stays in milliseconds.
+      const unit = a === '--timeout' && typeof v === 'string' ? /^(\d+(?:\.\d+)?)(ms|s|min)$/.exec(v) : null;
+      const n = v === undefined || v.startsWith('--') ? NaN : unit ? Number(unit[1]) * { ms: 1, s: 1000, min: 60000 }[unit[2]] : Number(v);
+      if (!Number.isFinite(n) || n <= 0 || (a === '--depth' && !Number.isInteger(n))) opts.badValues.push(`${a} needs a positive number${a === '--depth' ? ' (an integer)' : ' (milliseconds, or with a unit: 500ms, 8s, 2min)'}, got ${v === undefined ? 'nothing' : JSON.stringify(v)}`);
       else i++;
       if (a === '--timeout') opts.timeoutMs = n; else opts.depth = n;
     }

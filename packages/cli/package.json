@@ -1,7 +1,7 @@
 {
   "name": "@stateprove/cli",
   "mcpName": "io.github.hakura040/stateprove",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "license": "MIT OR Apache-2.0",
   "description": "Verify XState and DPP state machines, find counterexamples and replay bugs with the Stateprove CLI and MCP server.",
   "main": "./src/cli.cjs",
@@ -9,9 +9,9 @@
     "stateprove": "./bin/stateprove.cjs"
   },
   "dependencies": {
-    "@stateprove/core": "0.3.0",
-    "@stateprove/dpp": "0.3.0",
-    "@stateprove/xstate": "0.3.0",
+    "@stateprove/core": "0.4.0",
+    "@stateprove/dpp": "0.4.0",
+    "@stateprove/xstate": "0.4.0",
     "typescript": "^5.9.3"
   },
   "author": "Stateprove Contributors",

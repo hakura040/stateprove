@@ -35,7 +35,7 @@ Stateprove は、XState や独自のDSL（DPP）で書いた状態遷移を検�
 ## npm から導入する
 
 ~~~sh
-npm install -D -E @stateprove/cli@0.3.0
+npm install -D -E @stateprove/cli@0.4.0
 npx stateprove init
 npx stateprove ts stateprove/stock.ts.txt
 ~~~

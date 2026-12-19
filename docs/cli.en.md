@@ -28,7 +28,7 @@ Usage: stateprove <file.dpp | file.json | file.cjs> [options]
 Options:
   Trust only reviewed projects for verify and v6. Both execute code. Use ts for static analysis.
   --lang <en|ja>       Display language (or STATEPROVE_LANG)
-  --timeout <ms>       Verification timeout in milliseconds (default: 120000)
+  --timeout <ms>       Verification timeout in milliseconds, or with a unit: 8s, 2min (default: 120000)
   --depth <n>          BMC / unroll depth (default: 30)
   --solver <own|z3>    SMT solver backend (default: own)
   --skip-overflow      Skip Phase 2 (53-bit safe integer overflow analysis)

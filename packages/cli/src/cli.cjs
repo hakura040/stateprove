@@ -31,7 +31,7 @@ const HELP = `Usage: stateprove <file.dpp | file.json | file.cjs> [options]
 Options:
   Trust only reviewed projects for verify and v6. Both execute code. Use ts for static analysis.
   --lang <en|ja>       Display language (or STATEPROVE_LANG)
-  --timeout <ms>       Verification timeout in milliseconds (default: 120000)
+  --timeout <ms>       Verification timeout in milliseconds, or with a unit: 8s, 2min (default: 120000)
   --depth <n>          BMC / unroll depth (default: 30)
   --solver <own|z3>    SMT solver backend (default: own)
   --skip-overflow      Skip Phase 2 (53-bit safe integer overflow analysis)
@@ -83,6 +83,7 @@ const KNOWN_FLAGS = [
   '--ablation', '--mcp', '--version', '--help',
 ];
 const KNOWN_SUBCOMMANDS = ['check', 'fix', 'fmt'];
+const ALL_SUBCOMMANDS = ['check', 'fix', 'fmt', 'ts', 'verify', 'inspect', 'xstate', 'v6', 'infer-async', 'verify-trace', 'ci-diff', 'init', 'doctor', 'compare'];
 
 const { parseArgs } = require('./options.cjs');
 const { toSarif, toJunitXml, writeProjectReports } = require('./reports.cjs');
@@ -311,6 +312,15 @@ function runCli(argv, io = { stdout: process.stdout, stderr: process.stderr }) {
     return fixed.ok ? 0 : 1;
   }
   const isStdinMode = Boolean(opts.stdin);
+  // a mistyped command name is one error, before the other arguments are read as files (before: "chek foo.dpp" printed a "file not
+  // found" for chek with the suggestion and then another one for foo.dpp)
+  if (!isStdinMode && opts.file && !opts.check && !opts.fix && !opts.fmt && !path.extname(opts.file) && !fs.existsSync(path.resolve(opts.file))) {
+    const sug = dpp.didYouMean(opts.file, ALL_SUBCOMMANDS);
+    if (sug) {
+      io.stderr.write(ja ? `不明なコマンドです: ${opts.file}（"${sug}" のことですか？）\n` : `Error: unknown command "${opts.file}". Did you mean subcommand "${sug}"? (run "stateprove --help" for usage)\n`);
+      return 2;
+    }
+  }
   if (!isStdinMode && opts.extraFiles && opts.extraFiles.length > 0) {
     const { createCliBatchTracker } = require('./cli-batch.cjs');
     const tracker = createCliBatchTracker({ strictCi: Boolean(opts.strictCi) });
@@ -447,7 +457,7 @@ function runCli(argv, io = { stdout: process.stdout, stderr: process.stderr }) {
   const fileBase = isStdinMode ? (opts.file ? path.basename(opts.file) : '<stdin>.dpp') : path.basename(abs);
   if (!isStdinMode && !fs.existsSync(abs)) {
     const subSug = (!opts.check && !opts.fix && !opts.fmt) ? dpp.didYouMean(opts.file, KNOWN_SUBCOMMANDS) : null;
-    io.stderr.write(ja ? `ファイルが見つかりません: ${opts.file}\n` : `Error: file not found: ${opts.file}${subSug ? ` (Did you mean subcommand "${subSug}"?)` : ''}\n`);
+    io.stderr.write(ja ? `ファイルが見つかりません: ${opts.file}${subSug ? `（サブコマンド "${subSug}" のことですか？）` : ''}\n` : `Error: file not found: ${opts.file}${subSug ? ` (Did you mean subcommand "${subSug}"?)` : ''}\n`);
     return 2;
   }
   if (!isStdinMode && fs.statSync(abs).isDirectory()) {

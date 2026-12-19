@@ -201,7 +201,11 @@ function main(action,id) {
     requireThat(read(tables[0]).base===base,'update table base to origin/main');
     return main('verify',id);
   }
-  requireThat(/^[A-Za-z0-9][\w-]*$/.test(id||''),'supply a review ID');
+  // without an ID, the forms and the IDs of the tables (before: only "supply a review ID")
+  requireThat(['plan','check','tests','run','verify'].includes(action)&&/^[A-Za-z0-9][\w-]*$/.test(id||''),
+    'usage: node scripts/drbfm.cjs plan|check|tests|run|verify ID  or  npm run drbfm -- gate\n'+
+    'ID is the name of a table in reviews/drbfm (see docs/drbfm.md): '+
+    fs.readdirSync(path.join(root,'reviews/drbfm')).filter(f=>/^[\w-]+\.json$/.test(f)).map(f=>f.slice(0,-5)).sort().join(', '));
   const dir='reviews/drbfm/',table=dir+id+'.json',record=dir+'runs/'+id+'.json';
   const d=read(table);
   requireThat(d.release===id,'release mismatch');

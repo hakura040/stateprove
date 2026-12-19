@@ -2,7 +2,14 @@
 
 const fs = require('fs'), path = require('path'), os = require('os'), cp = require('child_process');
 const LG = require('./lean-gen.cjs');
-const id = (n) => '«' + n + '»';
+// A Lean name between « and » must not contain « or », a line break or another control character: such a name ends the
+// quoted identifier and puts its rest into the Lean file as commands (#eval runs code when Lean checks the file)
+const id = (n) => {
+  const s = String(n);
+  if (!s || /[«»\u0000-\u001f\u007f\u2028\u2029]/.test(s)) throw Object.assign(new Error('Invalid Lean name ' + JSON.stringify(s) + ': it must be non-empty, without «, », line breaks or control characters'), { code: 'LEAN_NAME_INVALID' });
+  return '«' + s + '»';
+};
+
 const ALLOWED = ['propext', 'Classical.choice', 'Quot.sound'];
 class Unsupported extends Error { constructor(why) { super(why); this.code = 'LEAN_CERT_NOT_SUPPORTED'; } }
 

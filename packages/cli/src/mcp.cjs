@@ -9,6 +9,8 @@ const xstate = require('@stateprove/xstate');
 const { McpSessionMachine } = require('./mcp-session-machine.cjs');
 
 const xstateTools = require('./mcp-xstate.cjs');
+// A Lean namespace is written as «name» in the generated file: «, », line breaks and control characters would end it early
+const LEAN_NAME = { type: 'string', minLength: 1, maxLength: 200, pattern: '^[^«»\\u0000-\\u001f\\u007f\\u2028\\u2029]+$', description: 'Optional Lean 4 namespace/module name (no «, », line breaks or control characters)' };
 const repair=require('./mcp-repair.cjs');
 const TOOLS = [
   repair.tool,
@@ -25,7 +27,7 @@ const TOOLS = [
     name: 'check_dpp',
     description: 'Check a .dpp 1.0 model for syntax/type errors and return rich diagnostics with didYouMean suggestions, hints, and copyable fix patches.',
     inputSchema: {
-      type: 'object',
+      type: 'object', additionalProperties: false,
       properties: {
         source: { type: 'string', description: 'The .dpp model source code' },
       },
@@ -36,7 +38,7 @@ const TOOLS = [
     name: 'fix_dpp',
     description: 'Automatically repair common .dpp 1.0 syntax mistakes and typos (e.g. && -> AND, missing semicolons, unqualified paths, misspelled names).',
     inputSchema: {
-      type: 'object',
+      type: 'object', additionalProperties: false,
       properties: {
         source: { type: 'string', description: 'The .dpp model source code' },
         all: { type: 'boolean', description: 'If true, also apply heuristic typo/guess repairs (default false)' },
@@ -48,7 +50,7 @@ const TOOLS = [
     name: 'prove_dpp',
     description: 'Formally verify a .dpp state machine model using Stateprove pure-JS IC3ia + SMT solver.',
     inputSchema: {
-      type: 'object',
+      type: 'object', additionalProperties: false,
       properties: {
         source: { type: 'string', description: 'The .dpp model source code' },
         timeoutMs: { type: 'integer', minimum: 1, maximum: 30000, description: 'Timeout in milliseconds, 1-30000 (default 30000)' },
@@ -62,7 +64,7 @@ const TOOLS = [
     name: 'prove_xstate',
     description: 'Formally verify an XState v5 machine config JSON object using Stateprove.',
     inputSchema: {
-      type: 'object',
+      type: 'object', additionalProperties: false,
       properties: {
         eventParameters: repair.eventParameters,
         config: { type: 'object', description: 'XState v5 machine configuration object' },
@@ -76,10 +78,10 @@ const TOOLS = [
     name: 'generate_lean',
     description: 'Generate Lean 4 operational semantics (V53 step/init/invariants) for a .dpp state machine model.',
     inputSchema: {
-      type: 'object',
+      type: 'object', additionalProperties: false,
       properties: {
         source: { type: 'string', description: 'The .dpp model source code' },
-        name: { type: 'string', description: 'Optional Lean 4 namespace/module name' },
+        name: LEAN_NAME,
       },
       required: ['source'],
     },
@@ -88,10 +90,10 @@ const TOOLS = [
     name: 'certify_lean',
     description: 'Prove a .dpp model with IC3ia and issue a full Lean 4 proof certificate (init_ok, inv_reach, no_error).',
     inputSchema: {
-      type: 'object',
+      type: 'object', additionalProperties: false,
       properties: {
         source: { type: 'string', description: 'The .dpp model source code' },
-        name: { type: 'string', description: 'Optional Lean 4 namespace/module name' },
+        name: LEAN_NAME,
         verify: { type: 'boolean', description: 'Requires STATEPROVE_MCP_ALLOW_LEAN=1 to invoke the local lean CLI to check the certificate (default false)' },
         timeoutMs: { type: 'integer', minimum: 1, maximum: 30000, description: 'Timeout in milliseconds, 1-30000 (default 30000)' },
       },
@@ -107,6 +109,40 @@ function toolBudget(value) {
   if (value === undefined) return 30000;
   if (!Number.isInteger(value) || value < 1 || value > 30000) throw new Error('Expected timeoutMs in 1..30000');
   return value;
+}
+// Checks the arguments of a call against the tool's inputSchema before anything runs: arguments the tool does not take, missing
+// required ones and the type, enum, range and pattern of each top-level value (before: unknown arguments were ignored, a missing
+// config of prove_xstate answered NOT_SUPPORTED, and all:"yes" was read as true). source and timeoutMs keep the messages they had.
+const TYPE_OK = {
+  string: (v) => typeof v === 'string', boolean: (v) => typeof v === 'boolean', integer: (v) => Number.isInteger(v),
+  number: (v) => typeof v === 'number' && Number.isFinite(v), array: Array.isArray,
+  object: (v) => v !== null && typeof v === 'object' && !Array.isArray(v),
+};
+function validateArgs(tool, args) {
+  const schema = tool.inputSchema || {}, props = schema.properties || {};
+  const allowed = Object.keys(props);
+  for (const k of Object.keys(args)) {
+    if (!Object.hasOwn(props, k)) throw new Error('Unknown argument "' + k + '" for ' + tool.name + (allowed.length ? ' (allowed: ' + allowed.join(', ') + ')' : ' (it takes no arguments)'));
+  }
+  for (const k of schema.required || []) {
+    if (args[k] === undefined) throw new Error(k === 'source' ? 'Expected non-empty string argument "source"' : 'Missing required argument "' + k + '" for ' + tool.name);
+  }
+  for (const [k, v] of Object.entries(args)) {
+    const p = props[k] || {};
+    if (v === undefined) continue;
+    if (k === 'source' && typeof v !== 'string') throw new Error('Expected non-empty string argument "source"');
+    if (k === 'timeoutMs') { toolBudget(v); continue; }
+    const types = [].concat(p.type || []);
+    if (types.length === 1 && types[0] === 'boolean' && typeof v !== 'boolean') throw new Error('Expected boolean ' + k);
+    if (types.length && !types.some((t) => TYPE_OK[t] && TYPE_OK[t](v))) throw new Error('Argument "' + k + '" of ' + tool.name + ' must be ' + types.join(' or ') + ', got ' + (v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v));
+    if (p.enum && !p.enum.includes(v)) throw new Error('Argument "' + k + '" of ' + tool.name + ' must be one of ' + p.enum.join(', '));
+    if (typeof v === 'number' && ((p.minimum !== undefined && v < p.minimum) || (p.maximum !== undefined && v > p.maximum))) throw new Error('Argument "' + k + '" of ' + tool.name + ' must be in ' + (p.minimum ?? '') + '..' + (p.maximum ?? ''));
+    if (typeof v === 'string') {
+      if (p.minLength !== undefined && v.length < p.minLength) throw new Error('Argument "' + k + '" of ' + tool.name + ' must not be empty');
+      if (p.maxLength !== undefined && v.length > p.maxLength) throw new Error('Argument "' + k + '" of ' + tool.name + ' is longer than ' + p.maxLength + ' characters');
+      if (p.pattern && !new RegExp(p.pattern, 'u').test(v)) throw new Error('Argument "' + k + '" of ' + tool.name + (p.description ? ': ' + p.description : ' has an invalid form'));
+    }
+  }
 }
 function handleRequest(req,lang) {
   // JSON-RPC 2.0: a request is an object with jsonrpc "2.0" and a method; else -32600 (before: null threw, and was answered -32700)
@@ -136,8 +172,11 @@ function handleRequest(req,lang) {
     const params = req.params && typeof req.params === 'object' ? req.params : {};
     const name = params.name;
     // arguments null or absent is no arguments (before: null was kept, and args.source threw)
-    const args = params.arguments && typeof params.arguments === 'object' ? params.arguments : {};
+    const args = params.arguments === undefined ? {} : params.arguments;
     try {
+      if (!TYPE_OK.object(args)) throw new Error('Expected an object for tool arguments');
+      const tool = TOOLS.find((t) => t.name === name);
+      if (tool) validateArgs(tool, args);
       const timeoutMs = toolBudget(args.timeoutMs);
       let data;
       const requireSource = () => {
@@ -164,6 +203,13 @@ function handleRequest(req,lang) {
         if (!diag.ok) {
           data = { result: 'COMPILE_ERROR', ...diag };
         } else {
+          // a property that does not compile is an error of the call, with the compiler's reason (before: result NOT_SUPPORTED, the
+          // answer for a model the prover cannot handle, so a client could not tell a typo from a limit of the tool)
+          if (args.property !== undefined) {
+            try { dpp.propertyAst(src, args.property); } catch (e) {
+              if (e && e.code === 'PROVE_NOT_SUPPORTED' && /does not compile/.test(e.message)) throw new Error('Property does not compile: ' + e.message.replace(/^the expression does not compile in the model: /, '') + (e.diagnostics && e.diagnostics.length ? ' (' + e.diagnostics.map((d) => d.code + ': ' + (lang === 'en' ? require('./display-message.cjs')(d.message, 'en') : d.message)).join('; ') + ')' : ''));
+            }
+          }
           data = args.property
             ? dpp.proveDppProperty(src, { id: 'mcp-prop', kind: 'invariant', expression: args.property }, { timeoutMs })
             : dpp.proveDpp(src, { timeoutMs });
