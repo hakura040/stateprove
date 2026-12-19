@@ -12,10 +12,10 @@ function exploreDpor(graph,start,options,predicate) {
   const machine=new DeliveryBacktrackMachine();
   machine.start();
   const ids=symmetry?null:duplicateClasses(graph,options.deliveries);
-  const pairs=pairTable(graph);
+  const pairs=pairTable(graph,options.dynamicPairCache!==false);
   const visited=new Map(),stack=[],trace=[];
-  let states=0,transitions=0,diamonds=0,backtracks=0,subsumed=0,symmetric=0,limited=false;
-  const report=(result,code)=>({result,code,states,transitions,diamonds,backtracks,subsumed,symmetric,pairCacheHits:pairs.hits});
+  let probed=0,states=0,transitions=0,diamonds=0,backtracks=0,subsumed=0,symmetric=0,limited=false;
+  const report=(result,code)=>({result,code,states,transitions,probed,diamonds,backtracks,subsumed,symmetric,pairCacheHits:pairs.hits});
   function enter(state,pending,sleep) {
     const stateKey=graph.key(state);
     const key=JSON.stringify([stateKey,pending]);
@@ -35,6 +35,20 @@ function exploreDpor(graph,start,options,predicate) {
     if (!remaining.length) return;
     if (trace.length>=maxDepth) { limited=true; return; }
     const after=successors(graph,state);
+    // A broad first level can hide a one-step failure behind a deep
+    // first subtree. Reuse these successors in the ordinary DFS. This
+    // check can only supply a witness, never establish exhaustion.
+    if (!trace.length && remaining.length>=8 && !graph.blocked) {
+      for (const op of remaining.slice(0,Math.min(8,maxStates-1))) {
+        probed++;
+        const next=after(op);
+        if (!predicate(invariant,next)) {
+          advance(graph,state,pending,op,next);
+          return {...report('FAILS','INVARIANT_VIOLATION'),states:states+probed,
+            transitions:probed,trace:[op]};
+        }
+      }
+    }
     stack.push({state,pending,asleep,after,independent:pairs.at(stateKey,ids,after,state,pending),
       choices:remaining.map(op=>({op,sleep:[]})),reverse:new Set()});
   }

@@ -12,11 +12,13 @@ function name(s) {
     throw Error('INVALID_REPLICA_NAME');
 }
 function prepare(runtime,input) {
-  fields(input,['count','child','events','invariant','symmetry','maxStates','maxDepth','maxFrontier']);
-  const {count,child,events,invariant,symmetry=true,maxStates,maxDepth,maxFrontier}=input;
+  fields(input,['count','child','events','invariant','forbidStates','staticReduction','symmetry','maxStates','maxDepth','maxFrontier']);
+  const local=input.forbidStates!==undefined;
+  const {count,child,events,staticReduction=false,symmetry=true,maxStates,maxDepth,maxFrontier}=input;
   if (!Number.isSafeInteger(count) || count<1 || count>1024 ||
       !Array.isArray(events) || !events.length || events.length*count>10000 ||
-      typeof invariant!=='function' || typeof symmetry!=='boolean') throw Error('INVALID_REPLICA_OPTIONS');
+      typeof staticReduction!=='boolean' || typeof symmetry!=='boolean' ||
+      (local ? input.invariant!==undefined : typeof input.invariant!=='function')) throw Error('INVALID_REPLICA_OPTIONS');
   dataKey(events);
   events.forEach(name);
   dataKey(child);
@@ -39,6 +41,16 @@ function prepare(runtime,input) {
       if (!Object.hasOwn(states,edge.target)) throw Error('INVALID_REPLICA_TARGET');
     }
   }
+  // This closed grammar has no context, messages, effects, guards or timers.
+  // Every run projects onto independent copies of one transition table.
+  // Local safety violations have a witness using just one copy. A counts
+  // callback can observe combinations, so it never licenses this projection.
+  const forbidden=local?input.forbidStates:[];
+  dataKey(forbidden);
+  if (!Array.isArray(forbidden) || (local && !forbidden.length) ||
+      !Array.from(forbidden).every(id=>typeof id==='string' && Object.hasOwn(states,id)))
+    throw Error('INVALID_FORBIDDEN_STATES');
+  const invariant=local?counts=>forbidden.every(id=>counts[id]===0):input.invariant;
   const src=runtime.createMachine(child);
   const invoke=Array.from({length:count},(_,i)=>({id:'unit'+i,src}));
   const root=runtime.createMachine({id:'population',initial:'active',states:{active:{invoke}}});
@@ -46,7 +58,8 @@ function prepare(runtime,input) {
   const [s]=runtime.initialSystemTransition(model);
   const refs=invoke.map(({id})=>s.actors[s.root].snapshot.children[id]);
   const addresses=refs.map(r=>r['@actor']);
-  const deliveries=refs.flatMap(ref=>events.map(type=>({
+  const representatives=staticReduction && local?refs.slice(0,1):refs;
+  const deliveries=representatives.flatMap(ref=>events.map(type=>({
     address:ref['@actor'],incarnation:ref.incarnation,event:{type}
   })));
   function check(values) {
@@ -66,6 +79,16 @@ function prepare(runtime,input) {
     return rows.map(row=>JSON.stringify(row));
   }
   function quotient(graph) {
+    // A delivery that leaves this local state unchanged is optional. Any
+    // continuation can omit it while retaining the unused input forever.
+    if (staticReduction) {
+      const all=graph.choices;
+      graph.choices=(t,pending)=>all(t,pending).filter(op=>{
+        const id=t.actors[op.address].snapshot.value;
+        const target=states[id].on?.[op.event.type]?.target;
+        return target!==undefined && target!==id;
+      });
+    }
     if (!symmetry) return graph;
     const choices=graph.choices;
     graph.populationKey=(t,pending)=>JSON.stringify(signatures(t,pending).sort());

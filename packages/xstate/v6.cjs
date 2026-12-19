@@ -415,11 +415,11 @@ module.exports.dependencies=(runtime,logic,options,prefix=[]) =>
 module.exports.dporDeliveries=(runtime,logic,options)=>{
   const {exploreDpor}=require('./v6-dpor.cjs');
   return delivery.batch(()=>systemGraph(runtime,logic,options),options,
-    (graph,start)=>exploreDpor(graph,start,options,predicate));
+    (graph,start)=>exploreDpor(graph,start,options,predicate),true);
 };
 module.exports.reduceDeliveries=(runtime,logic,options)=>
   delivery.batch(()=>systemGraph(runtime,logic,options),options,
-    (graph,start)=>delivery.reduce(graph,start,options,predicate));
+    (graph,start)=>delivery.reduce(graph,start,options,predicate),true);
 
 // Find a 1-minimal subsequence under the same invariant and replay mode.
 // Retain the last confirmed witness if the replay budget runs out.

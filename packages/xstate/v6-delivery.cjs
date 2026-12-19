@@ -31,14 +31,20 @@ function diamond(graph,state,a,b,after=successors(graph,state)) {
   return compare(graph,a,b,after);
 }
 
-function batch(build,options,run) {
+function batch(build,options,run,allowClock=false) {
   try {
+    const timed=allowClock && options.timedPor===true && options.untilMs!==undefined;
+    if (timed && (options.responses!==undefined || options.maxFrontier!==undefined))
+      throw Error('UNSUPPORTED_TIMED_BATCH');
     if (!Array.isArray(options.events) || options.events.length || !Array.isArray(options.deliveries) ||
-        options.untilMs!==undefined || options.tickMs!==undefined || options.fairness!==undefined)
+        (!timed && (options.untilMs!==undefined || options.tickMs!==undefined)) || options.fairness!==undefined)
       throw Error('DELIVERY_BATCH_ONLY');
     const graph=build();
     graph.orderChoices=require('./v6-access.cjs').order(options);
-    return run(graph,graph.start());
+    const result=run(graph,graph.start());
+    if (timed && result.result==='EXHAUSTED')
+      return {...result,result:'BOUNDED',code:'TIME_GRID',untilMs:graph.horizon};
+    return result;
   } catch (err) {
     return {result:'UNKNOWN',reason:String(err?.message||err)};
   }
@@ -94,17 +100,27 @@ function dynamicPairs(graph,state,pending,after,explain=false) {
     return explain?{independent,reason:disabled?'DISABLED':independent?'COMMUTES':'DIFFERENT_CONFIGURATION'}:independent;
   };
 }
-function pairTable(graph) {
+function pairTable(graph,cacheDynamic=true) {
   const results=new Map();
   let hits=0;
   return {
     get hits() { return hits; },
     at(stateKey,ids,after,state,pending) {
-      if (graph.advancePending) return dynamicPairs(graph,state,pending,after);
-      const evaluate=localPairs(graph,ids,after,false);
+      const dynamic=!!graph.advancePending;
+      const evaluate=dynamic?dynamicPairs(graph,state,pending,after):localPairs(graph,ids,after,false);
+      // Pending includes every pinned generation. The prerequisite DAG is
+      // immutable within this search. Never share a trigger's identity.
+      const prefix=dynamic?stateKey+':'+graph.key(pending):stateKey;
+      function identity(op) {
+        if (!dynamic || graph.order?.referenced.has(op.delivery)) return 'i'+op.delivery;
+        return 'e'+graph.key([op.address,op.incarnation,op.event]);
+      }
       return (a,b)=>{
-        const x=a.delivery, y=b.delivery;
-        const key=stateKey+':'+Math.min(x,y)+':'+Math.max(x,y);
+        // Time is a barrier. No sleep entry crosses a clock edge.
+        if (a.kind==='advance' || b.kind==='advance') return false;
+        if (dynamic && !cacheDynamic) return evaluate(a,b);
+        const x=identity(a),y=identity(b);
+        const key=prefix+':'+(x<y?x+':'+y:y+':'+x);
         if (results.has(key)) { hits++; return results.get(key); }
         const independent=evaluate(a,b);
         // Saturation only affects cost. Keep computing uncached pairs.
@@ -179,7 +195,8 @@ module.exports={remaining,batch,dependencies,diamond,prerequisites,successors,lo
 
 function representatives(graph,ops,options,onSkip) {
   if (graph.orderChoices) graph.orderChoices(ops);
-  if (!options.symmetry) return ops;
+  // Equal payloads with different expiry times cannot substitute each other.
+  if (!options.symmetry || graph.horizon!==undefined) return ops;
   // Delivery indices are scheduler metadata inaccessible to the model.
   // Preserve recipient identity and event structure, including key order.
   const classes=new Set();
@@ -225,7 +242,7 @@ module.exports.reduce=function reduce(graph,start,options,predicate,monitor=fals
   if (options.symmetry!==undefined && typeof options.symmetry!=='boolean') throw Error('INVALID_SYMMETRY');
   const ids=!options.symmetry && options.deliveries.length>=4?
     duplicateClasses(graph,options.deliveries):null;
-  const pairs=pairTable(graph);
+  const pairs=pairTable(graph,options.dynamicPairCache!==false);
   let symmetric=sample?.symmetric??0;
   const stack=[{state:start,pending:graph.pending,trace:[],sleep:[]}],seen=new Set();
   let transitions=0, skipped=0, diamonds=0, independent=0, limited=false;
