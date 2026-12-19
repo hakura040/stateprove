@@ -1,4 +1,5 @@
 {
+  "DeliveryBinding": [["Bound","OBSERVE"],["Missing","OBSERVE"]],
   "DeliveryBacktrack": [["Reverse","PICK"],["Explore","PICK"],["Leave","PICK"]],
   "DeliveryPlan": [["Idle", "RESULT"], ["Probe", "RESULT"], ["Done", "RESULT"]],
   "ProveRun": [["BeyondDepth", "CERTIFIED"], ["BeyondDepth", "REPLAYED"], ["Failed", "CERTIFIED"], ["Failed", "REPLAYED"], ["Fails", "CERTIFIED"], ["Fails", "REPLAYED"], ["Idle", "CERTIFIED"], ["Idle", "REPLAYED"], ["NotCertified", "CERTIFIED"], ["NotCertified", "REPLAYED"], ["NotConfirmed", "CERTIFIED"], ["NotConfirmed", "REPLAYED"], ["NotSupported", "CERTIFIED"], ["NotSupported", "REPLAYED"], ["Proved", "CERTIFIED"], ["Proved", "REPLAYED"], ["Running.Bounding", "CERTIFIED"], ["Running.Bounding", "REPLAYED"], ["Running.Certifying", "REPLAYED"], ["Running.Replaying", "CERTIFIED"], ["Running.Searching", "CERTIFIED"], ["Running.Searching", "REPLAYED"], ["Unknown", "CERTIFIED"], ["Unknown", "REPLAYED"]],

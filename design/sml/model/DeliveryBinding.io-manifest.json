@@ -1,0 +1,19 @@
+{
+  "schema": "sml-io-manifest/2",
+  "model": "DeliveryBinding",
+  "completenessClaim": "NONE",
+  "entries": [
+    {
+      "ioId": "binding.out.pinned",
+      "kind": "OUTPUT_SIGNAL",
+      "name": "pinned",
+      "bindings": [
+        {
+          "actionRef": "var:pinned"
+        }
+      ],
+      "provenance": "MODEL_DERIVED",
+      "notes": "A concrete child has been selected"
+    }
+  ]
+}

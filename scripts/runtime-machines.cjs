@@ -9,6 +9,7 @@ const cli = 'packages/cli/src/cli.cjs';
 const extension = 'editors/vscode-stateprove/extension.js';
 const playground = 'packages/playground/index.html';
 const routes = {
+  DeliveryBinding: ['packages/xstate/v6.cjs','binding.bindRecipients','pin miss'],
   DeliveryBacktrack: ['packages/xstate/v6.cjs','exploreDpor','ordinary conflict drain'],
   DeliveryPlan: ['packages/xstate/v6.cjs','autoSearch','breadth witness reduced fallback'],
   ProveRun: [null,'proveOwn','prove-2-certified-then-proved prove-4-error-stops prove-4-budget-unknown'],

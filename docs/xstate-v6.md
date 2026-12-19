@@ -45,7 +45,7 @@ if (result.result === 'FAILS') {
 - 単一機械で子 Actor、タイマー、履歴、外部効果等を扱えない場合はシステム経路を検討する。システムのキーは同じ部分木を共有するが、Actor 世代、配送番号、時刻、順序を区別する。無視される送信でも配送番号が増え続ける場合は閉包に到達せず UNKNOWN になる。
 - システムの untilMs と tickMs（既定1）は絶対期限と観測刻み。全タイマーを刻みに合わせる。各時刻で時計を進める分岐と入力の分岐を探索する。期限の処理順は v6 の規則に従う。同時刻のタイマーは登録順、内部通信は FIFO。処理途中の全割り込みや連続時間は扱わない。
 - responses(effect, state) は @xstate.effect に対して {kind:'resolve' または 'reject', data} の候補配列を返す。非同期処理の応答候補として使い、外部 I/O は実行しない。時計を進める分岐により無応答も表現する。期限までの無応答と永久待機は別の性質。
-- deliveries は初期スナップショットから得た {address, incarnation, event} の配列。それぞれ最大1回送れる。世代が変わった後の誤配送は行わない。内部送信の並べ替え、任意の途中生成先は対象外。[2台の子への例](../tests/v6.test.cjs) を参照。
+- deliveries には初期スナップショットから得た {address, incarnation, event} を指定できる。それぞれ最大1回送れる。世代が変わった後の誤配送は行わない。内部送信の並べ替え、任意の途中生成先は対象外。[2台の子への例](../tests/v6.test.cjs) を参照。
 - API の FAILS は候補。replay の confirmed を確認する。システムなら {system:true} を渡す。CLI は JSON 往復後に自動照合する。実機照合には actorInvariant を指定する。実 Actor を起動し、各手の値・context・status と指定した述語を確認する。子 Actor の再生では宛先・世代・状態を照合する。外部応答にはモデル再生を使う。MODEL の成功は実サービスでの発生を保証しない。
 
 ## 時間論理・永久待機・配送縮約
@@ -102,3 +102,25 @@ auto は重複配送をまとめる効果とペア検査の費用を見積もり
 - dependencies の第4引数には先に送った配送番号の配列を渡せます。
   pairCacheHits は同じ探索内で状態全体と配送番号の組が一致し、判定を再利用した回数です。
   データは変更せず、純粋な関数を使ってください。[性能と適用範囲](../benchmarks/v6-pairs.md)
+
+## 探索途中で生成された子に配送する
+
+[受注の例](../examples/v6/late-recipient.cjs)では配送番号0で注文を開きます。次の `options.deliveries` の要素を `{bindAfter:0, childPath:['worker'], event:{type:'ACK'}}` とすると、配送0の処理が落ち着いた時点でルートから子IDをたどり、宛先と世代を固定します。子を再生成しても ACK は転送しません。子が見つからなければ UNKNOWN です。配送0は暗黙の先行条件です。他の先行条件や時間枠は送信時に適用します。
+
+自動選択では幅優先探索を使います。縮約の明示指定と依存関係の照会は UNKNOWN です。指定した一回限りの配送を契機にできます。`requireDelivery` でも、契機が発生しない場合の到達は保証しません。次のコマンドで実アクターの不変条件違反を確認できます（終了1）。
+
+```sh
+node packages/cli/bin/stateprove.cjs v6 examples/v6/late-recipient.cjs --actor
+```
+
+## コンテキストの競合候補を調べる
+
+対応する TypeScript の範囲でソースを実行せずに、ガードの読み取り、書き込み、同一状態のイベント対を調べます。制御状態の変更も競合候補です。変数が独立でも、アクターや中間状態の観測を通じて干渉する可能性があります。診断結果は探索の枝刈りに使いません。未対応の入力や1万組を超える場合は UNKNOWN です。
+
+```js
+const v = require('@stateprove/xstate/v6.cjs');
+const source = require('node:fs').readFileSync('examples/ts/stock.ts', 'utf8');
+const report = v.analyzeAccess(source);
+if (report.result === 'ANALYZED') console.table(report.events);
+else console.log(report.reason);
+```

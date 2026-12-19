@@ -1,0 +1,18 @@
+{
+  "schema": "sml-test-origin-declarations/1",
+  "suiteId": "DeliveryBinding",
+  "cases": {
+    "pin": {
+      "kind": "REQUIREMENT",
+      "reference": "BIND-1",
+      "sourcePath": "requirements/delivery-binding.md",
+      "note": "Check pin and reject rebinding"
+    },
+    "miss": {
+      "kind": "REQUIREMENT",
+      "reference": "BIND-1",
+      "sourcePath": "requirements/delivery-binding.md",
+      "note": "Check miss and reject rebinding"
+    }
+  }
+}

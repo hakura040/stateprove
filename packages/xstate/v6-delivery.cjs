@@ -37,6 +37,7 @@ function batch(build,options,run) {
         options.untilMs!==undefined || options.tickMs!==undefined || options.fairness!==undefined)
       throw Error('DELIVERY_BATCH_ONLY');
     const graph=build();
+    if (graph.advancePending) throw Error('DYNAMIC_BINDING_REQUIRES_BFS');
     return run(graph,graph.start());
   } catch (err) {
     return {result:'UNKNOWN',reason:String(err?.message||err)};

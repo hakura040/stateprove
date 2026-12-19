@@ -13,6 +13,7 @@ function estimate(options) {
       options.fairness!==undefined || options.responses!==undefined ||
       options.requireDelivery || options.symmetry===false)
     return {reason:'GENERAL_INPUT'};
+  if (d.some(require('./v6-binding.cjs').deferred)) return {reason:'DYNAMIC_BINDING'};
   if (d.length<5) return {reason:'SMALL_BATCH',deliveries:d.length};
   if (d.length>52) return {reason:'ESTIMATE_LIMIT',deliveries:d.length};
   const key=keyFactory(), groups=new Map(), enabled=new Set(), order=prerequisites(d);

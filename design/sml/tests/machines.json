@@ -70,6 +70,13 @@
       "tests": "design/sml/tests/DeliveryBacktrack.tests.json",
       "output": "packages/xstate/v6-backtrack-machine.cjs",
       "adapter": "packages/xstate/v6-dpor.cjs"
+    },
+    {
+      "name": "DeliveryBinding",
+      "model": "design/sml/model/DeliveryBinding.dpp",
+      "tests": "design/sml/tests/DeliveryBinding.tests.json",
+      "output": "packages/xstate/v6-binding-machine.cjs",
+      "adapter": "packages/xstate/v6-binding.cjs"
     }
   ]
 }

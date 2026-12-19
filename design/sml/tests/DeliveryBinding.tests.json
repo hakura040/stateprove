@@ -1,0 +1,127 @@
+{
+  "format": "dpp-test-1",
+  "cases": [
+    {
+      "id": "pin",
+      "operations": [
+        {
+          "kind": "start",
+          "inputs": {},
+          "expect": {
+            "code": "OK",
+            "state": "Waiting"
+          }
+        },
+        {
+          "kind": "dispatch",
+          "event": "OBSERVE",
+          "arguments": {
+            "triggered": false,
+            "present": true
+          },
+          "expect": {
+            "code": "OK",
+            "state": "Waiting"
+          }
+        },
+        {
+          "kind": "dispatch",
+          "event": "OBSERVE",
+          "arguments": {
+            "triggered": false,
+            "present": false
+          },
+          "expect": {
+            "code": "OK",
+            "state": "Waiting"
+          }
+        },
+        {
+          "kind": "dispatch",
+          "event": "OBSERVE",
+          "arguments": {
+            "triggered": true,
+            "present": true
+          },
+          "expect": {
+            "code": "OK",
+            "state": "Bound"
+          }
+        },
+        {
+          "kind": "dispatch",
+          "event": "OBSERVE",
+          "arguments": {
+            "triggered": true,
+            "present": false
+          },
+          "expect": {
+            "code": "EVENT_UNHANDLED",
+            "state": "Bound"
+          }
+        }
+      ]
+    },
+    {
+      "id": "miss",
+      "operations": [
+        {
+          "kind": "start",
+          "inputs": {},
+          "expect": {
+            "code": "OK",
+            "state": "Waiting"
+          }
+        },
+        {
+          "kind": "dispatch",
+          "event": "OBSERVE",
+          "arguments": {
+            "triggered": false,
+            "present": true
+          },
+          "expect": {
+            "code": "OK",
+            "state": "Waiting"
+          }
+        },
+        {
+          "kind": "dispatch",
+          "event": "OBSERVE",
+          "arguments": {
+            "triggered": false,
+            "present": false
+          },
+          "expect": {
+            "code": "OK",
+            "state": "Waiting"
+          }
+        },
+        {
+          "kind": "dispatch",
+          "event": "OBSERVE",
+          "arguments": {
+            "triggered": true,
+            "present": false
+          },
+          "expect": {
+            "code": "OK",
+            "state": "Missing"
+          }
+        },
+        {
+          "kind": "dispatch",
+          "event": "OBSERVE",
+          "arguments": {
+            "triggered": true,
+            "present": true
+          },
+          "expect": {
+            "code": "EVENT_UNHANDLED",
+            "state": "Missing"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -56,7 +56,8 @@ function search(options, build, collect) {
     let truncated=false;
     function enqueue(state, parent, op) {
       const depth=parent ? parent.depth+1 : 0;
-      const pending=parent ? parent.pending.filter(i=>i!==op.delivery) : graph.pending || [];
+      const pending=!parent ? graph.pending || [] : graph.advancePending
+        ? graph.advancePending(state,parent.pending,op) : parent.pending.filter(i=>i!==op.delivery);
       const key=graph.populationKey ? graph.populationKey(state,pending) : JSON.stringify([graph.key(state),pending]);
       if (seen.has(key)) return seen.get(key);
       if (depth>maxDepth || states>=maxStates) { truncated=true; return; }
@@ -135,15 +136,18 @@ function explore(runtime,machine,options) {
 }
 module.exports.explore=explore;
 
+const binding=require('./v6-binding.cjs');
 function systemGraph(runtime,logic,options,allowSilence=false) {
   const a=adapter(runtime);
   const {untilMs:horizon,tickMs=1,deliveries=[]}=options;
   if (!Array.isArray(deliveries)) throw Error('INVALID_DELIVERIES');
+  const deferred=deliveries.some(binding.deferred);
+  const schedule=deferred?binding.schedule(deliveries):deliveries;
   if (options.requireDelivery!==undefined && typeof options.requireDelivery!=='boolean')
     throw Error('INVALID_DELIVERY_POLICY');
   if (options.requireDelivery && !deliveries.length) throw Error('DELIVERIES_REQUIRED');
   for (const d of deliveries) {
-    if (typeof d.address!=='string' || typeof d.incarnation!=='string') throw Error('INVALID_RECIPIENT');
+    if (!binding.deferred(d) && (typeof d.address!=='string' || typeof d.incarnation!=='string')) throw Error('INVALID_RECIPIENT');
     validateEvent(d.event);
     if (d.notBeforeMs!==undefined && (horizon===undefined || !Number.isSafeInteger(d.notBeforeMs) ||
         d.notBeforeMs<0 || d.notBeforeMs>horizon || d.notBeforeMs%tickMs))
@@ -154,7 +158,7 @@ function systemGraph(runtime,logic,options,allowSilence=false) {
   }
   if (horizon!==undefined && (!Number.isSafeInteger(horizon) || horizon<0 ||
       !Number.isSafeInteger(tickMs) || tickMs<=0 || horizon%tickMs)) throw Error('INVALID_GRID');
-  const order=require('./v6-delivery.cjs').prerequisites(deliveries);
+  const order=require('./v6-delivery.cjs').prerequisites(schedule);
   function checked([state]) {
     if (state.actors[state.root].snapshot.status==='error') throw Error('ACTOR_ERROR');
     for (const timer of state.timers) {
@@ -171,11 +175,15 @@ function systemGraph(runtime,logic,options,allowSilence=false) {
   }
   return {
     order,
+    advancePending:deferred?(s,pending,op)=>binding.bindRecipients(deliveries,s,pending,op):undefined,
     pending:deliveries.map((_,i)=>i),
     // Observe the runtime snapshot only. Do not send a stale message to
     // a replacement actor, even if it is active at the same address.
-    blocked:options.requireDelivery ? (s,pending)=>pending.flatMap(delivery=>{
-      const {address,incarnation,event,notAfterMs}=deliveries[delivery];
+    blocked:options.requireDelivery ? (s,pending)=>pending.flatMap(item=>{
+      const delivery=binding.index(item);
+      const {event,notAfterMs}=deliveries[delivery];
+      if (typeof item==='number' && binding.deferred(deliveries[delivery])) return [];
+      const {address,incarnation}=typeof item==='number'?deliveries[delivery]:item;
       if (s.now>notAfterMs)
         return [{delivery,address,incarnation,type:event.type,reason:'EXPIRED',notAfterMs,now:s.now}];
       const actor=s.actors[address];
@@ -186,6 +194,7 @@ function systemGraph(runtime,logic,options,allowSilence=false) {
     start() {
       const s=checked(a.system(logic,options.input));
       for (const d of deliveries) {
+        if (binding.deferred(d)) continue;
         if (s.actors[d.address]?.incarnation!==d.incarnation) throw Error('UNKNOWN_RECIPIENT');
       }
       return s;
@@ -195,13 +204,16 @@ function systemGraph(runtime,logic,options,allowSilence=false) {
     choices(s,pending) {
       const ops=options.events.map(event=>({kind:'send',address:s.root,event}));
       if (allowSilence && Object.keys(s.externalEffects).length) ops.push({kind:"silence"});
-      // One-shot external inputs, bound to the initial actor incarnation.
+      // A recipient is pinned at initialization or after its designated send.
       // XState itself drains all internal sends in FIFO order.
-      const unsent=order && new Set(pending);
-      for (const delivery of pending) {
+      const unsent=order && new Set(deferred?pending.map(binding.index):pending);
+      for (const item of pending) {
+        const delivery=binding.index(item);
+        if (typeof item==='number' && binding.deferred(deliveries[delivery])) continue;
         if (order && order.before[delivery].some(i=>unsent.has(i))) continue;
         if (s.now < (deliveries[delivery].notBeforeMs??0) || s.now>deliveries[delivery].notAfterMs) continue;
-        const {address,incarnation,event}=deliveries[delivery];
+        const {event}=deliveries[delivery];
+        const {address,incarnation}=typeof item==='number'?deliveries[delivery]:item;
         const actor=s.actors[address];
         if (actor?.incarnation===incarnation && actor.snapshot.status==='active')
           ops.push({kind:'send',address,incarnation,event,delivery});
@@ -306,8 +318,8 @@ function replay(runtime, model, options, steps, {system=false,actorInvariant}={}
         ...(blocked?.length?{code:'UNDELIVERABLE',blocked}:{})};
       const op=graph.choices(state,pending).find(o=>key(o)===key(steps[i]));
       if (!op) throw Error('INVALID_STEP');
-      pending=pending.filter(id=>id!==op.delivery);
       state=graph.apply(state,op);
+      pending=graph.advancePending?graph.advancePending(state,pending,op):pending.filter(id=>id!==op.delivery);
       if (actor) {
         if (system && Object.keys(state.externalEffects).length) throw Error('MODEL_REPLAY_ONLY');
         if (op.kind==='advance') clock.set(op.time);
@@ -392,6 +404,7 @@ module.exports.diagnoseProgress=(runtime,model,options,goal)=>temporal(runtime,m
   return {...r,diagnosis:confirmation.diagnosis,confirmation};
 });
 
+module.exports.analyzeAccess=require('./v6-access.cjs');
 const delivery=require('./v6-delivery.cjs');
 module.exports.dependencies=(runtime,logic,options,prefix=[]) =>
   delivery.batch(()=>systemGraph(runtime,logic,options),options,

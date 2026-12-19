@@ -2,16 +2,17 @@
 
 [設計書と検証結果 / Design reports](reports/README.md) · [状態遷移図 / Diagrams](DIAGRAMS.md) · [貢献ガイド / Contributing](../../CONTRIBUTING.md) · [呼び出し元と実行例 / Runtime scenarios](RUNTIME.md)
 
-全11機械の DPP、生成コード、テストを収録しています。8件は model、ProveRun、McpSession、CdclLoop は [shared](shared/README.md) にあります。
+全12機械の DPP、生成コード、テストを収録しています。9件は model、ProveRun、McpSession、CdclLoop は [shared](shared/README.md) にあります。
 後者3件は公開用にコメント行を除いており、生成物は別途ハッシュと動作を検査します。
 [証明の判定条件](requirements/prove.md)と[MCPの要求](requirements/mcp.md)も参照してください。
 
-All eleven runtime machines have DPP, generated code and tests. Eight models use the registry below.
+All twelve runtime machines have DPP, generated code and tests. Nine models use the registry below.
 [Shared snapshots](shared/README.md) cover ProveRun, McpSession and CdclLoop plus five additional proof models.
 The three generated artifacts retain independent digest and replay checks. The snapshots omit comment lines, so their bytes differ from the generator inputs.
 
 | DPP | 要求 / Requirements | 図 / Diagram | 契約 / Contracts | 入出力 | 実装 / Code | テスト / Tests |
 |---|---|---|---|---|---|---|
+| [DeliveryBinding](model/DeliveryBinding.dpp) | [delivery-binding.md](requirements/delivery-binding.md) | [Mermaid](DIAGRAMS.md#deliverybinding) | [Contract](model/DeliveryBinding.contracts.json) | [I/O](model/DeliveryBinding.io-manifest.json) | [Adapter](../../packages/xstate/v6-binding.cjs) · [Generated](../../packages/xstate/v6-binding-machine.cjs) | [2 cases](tests/DeliveryBinding.tests.json) · [IDs](tests/DeliveryBinding.origin-declarations.json) |
 | [DeliveryPlan](model/DeliveryPlan.dpp) | [delivery-plan.md](requirements/delivery-plan.md) | [Mermaid](DIAGRAMS.md#deliveryplan) | [Contract](model/DeliveryPlan.contracts.json) | [I/O](model/DeliveryPlan.io-manifest.json) | [Adapter](../../packages/xstate/v6-auto.cjs) · [Generated](../../packages/xstate/v6-plan-machine.cjs) | [4 cases](tests/DeliveryPlan.tests.json) · [IDs](tests/DeliveryPlan.origin-declarations.json) |
 | [DeliveryBacktrack](model/DeliveryBacktrack.dpp) | [delivery-backtrack.md](requirements/delivery-backtrack.md) | [Mermaid](DIAGRAMS.md#deliverybacktrack) | [Contract](model/DeliveryBacktrack.contracts.json) | [I/O](model/DeliveryBacktrack.io-manifest.json) | [Adapter](../../packages/xstate/v6-dpor.cjs) · [Generated](../../packages/xstate/v6-backtrack-machine.cjs) | [4 cases](tests/DeliveryBacktrack.tests.json) · [IDs](tests/DeliveryBacktrack.origin-declarations.json) |
 | [WorkerPortfolio](model/WorkerPortfolio.dpp) | [portfolio.md](requirements/portfolio.md) | [Mermaid](DIAGRAMS.md#workerportfolio) | [Contract](model/WorkerPortfolio.contracts.json) | [I/O](model/WorkerPortfolio.io-manifest.json) | [Adapter](../../packages/core/src/worker-portfolio.cjs) · [Generated](../../packages/core/src/worker-portfolio-machine.cjs) | [18 cases](tests/WorkerPortfolio.tests.json) · [IDs](tests/WorkerPortfolio.origin-declarations.json) |

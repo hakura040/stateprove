@@ -1,0 +1,19 @@
+language dpp 1.0;
+model DeliveryBinding {
+  var pinned: bool = false;
+  event OBSERVE(triggered: bool, present: bool);
+  initial Waiting;
+  state Waiting { invariant NOT pinned; }
+  state Bound { invariant pinned; }
+  state Missing { invariant NOT pinned; }
+  transition Wait from Waiting on OBSERVE internal priority normal {
+    guard NOT triggered;
+  }
+  transition Pin from Waiting on OBSERVE external to Bound priority normal {
+    guard triggered AND present;
+    action { pinned = true; }
+  }
+  transition Reject from Waiting on OBSERVE external to Missing priority normal {
+    guard triggered AND NOT present;
+  }
+}
