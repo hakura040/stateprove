@@ -54,19 +54,33 @@ function search(options, build, collect) {
     // per edge. Remaining batch length then uniquely determines BFS depth.
     const layered=!collect && graph.pending?.length>0 && !events.length &&
       graph.horizon===undefined && options.responses===undefined;
+    // Only pure system sends to fixed recipients. At a given BFS depth the
+    // same complete snapshot may occur with many distinct pending subsets.
+    // The delivery index fixes address, incarnation and payload. Reuse only
+    // the runtime step, never eligibility, invariant checks or trace nodes.
+    const reuse=layered && !graph.populationKey && !graph.advancePending &&
+      graph.pending.length>=5 && options.reuseSteps!==false;
+    const steps=reuse?new Map():null;
+    const mask=reuse && graph.pending.length<=30?(1<<graph.pending.length)-1:0;
     let truncated=false;
-    function enqueue(state, parent, op) {
+    function enqueue(state, parent, op, cachedKey) {
       const depth=parent ? parent.depth+1 : 0;
-      const pending=!parent ? graph.pending || [] : graph.advancePending
+      // A bit represents a pending index, never a recipient or an event
+      // type. Keep the array form for long batches and dynamic bindings.
+      const pending=mask ? (parent ? parent.pending & ~(1<<op.delivery) : mask)
+        : !parent ? graph.pending || [] : graph.advancePending
         ? graph.advancePending(state,parent.pending,op,parent.state) : parent.pending.filter(i=>i!==op.delivery);
-      const key=graph.populationKey ? graph.populationKey(state,pending) : JSON.stringify([graph.key(state),pending]);
+      const snapshotKey=graph.populationKey?undefined:cachedKey??graph.key(state);
+      const key=graph.populationKey ? graph.populationKey(state,pending)
+        : mask?snapshotKey+':'+pending:JSON.stringify([snapshotKey,pending]);
       if (seen.has(key)) return seen.get(key);
       if (depth>maxDepth || states>=maxStates) { truncated=true; return; }
       // Only novel, admissible successors need a waiting slot.
       if (maxFrontier!==undefined && queue.length-head>=maxFrontier) throw frontierLimit;
       states++;
       seen.set(key,queue.length);
-      queue.push({state,depth,parent,op,pending,edges:collect ? [] : undefined});
+      queue.push({state,depth,parent,op,pending,snapshotKey:reuse?snapshotKey:undefined,
+        edges:collect ? [] : undefined});
       if (maxFrontier!==undefined) peakFrontier=Math.max(peakFrontier,queue.length-head);
       return queue.length-1;
     }
@@ -80,24 +94,36 @@ function search(options, build, collect) {
       if (layered && index===layerEnd) {
         layerEnd=queue.length;
         seen.clear();
+        // Snapshot IDs belong to a single key factory. Never retain a
+        // mapping across a level change, even for equal numeric IDs.
+        steps?.clear();
         if (!graph.populationKey) graph.key=require('./v6-key.cjs').keyFactory();
       }
       const {state}=node;
       if (!predicate(invariant,state)) {
         return report('FAILS','INVARIANT_VIOLATION',{trace:trace(node)});
       }
-      const blocked=graph.blocked?.(state,node.pending);
+      const pending=mask?graph.pending.filter(i=>node.pending & (1<<i)):node.pending;
+      const blocked=graph.blocked?.(state,pending);
       if (blocked?.length) return report('FAILS','UNDELIVERABLE',{trace:trace(node),blocked});
-      const choices=graph.choices(state,node.pending);
+      const choices=graph.choices(state,pending);
       for (const op of order?order(choices):choices) {
         transitions++;
-        const to=enqueue(graph.apply(state,op),node,op);
+        const id=steps && node.snapshotKey+':'+op.delivery;
+        const prior=steps?.get(id);
+        const next=prior?prior.state:graph.apply(state,op);
+        const to=enqueue(next,node,op,prior?.snapshotKey);
+        // All successors are in the next layer, so a cached index points
+        // to a live node. Bound retained entries even on wide frontiers.
+        if (steps && !prior && to!==undefined && steps.size<512)
+          steps.set(id,queue[to]);
         if (collect) node.edges.push({op,to});
       }
       // Safety traces follow parent/op only. Temporal queries retain the
       // entire graph, including snapshots and pending delivery identities.
       if (!collect) {
         node.state=undefined;
+        node.snapshotKey=undefined;
         node.pending=undefined;
         queue[index]=undefined;
       }
