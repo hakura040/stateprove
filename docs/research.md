@@ -110,3 +110,30 @@ verified は両方の成功と否定情報がないことを要求する。証�
 
 組み込みエンジンの telemetry は取得できた queries、preds 等を数値で返す。未計測のカウンターは null とし、0 と区別する。
 同期版の onStuck は候補配列または void を返す。proveAsync、proveDppAsync、proveXStateAsync は Promise も受け付け、第2引数に round と candidates を渡す。maxOnStuckRounds の既定は3。型契約は `npm run check:research` で検査できる。
+
+## binary64 の区間帰納法
+
+この機能を含むソースツリーで、DPP の文字列を次の関数に渡します。
+
+~~~js
+const { proveDpp } = require('@stateprove/dpp');
+function inspectBounds(source) {
+  const result = proveDpp(source, { binary64Box: true });
+  if (result.realInterval?.method === 'inductive-box') {
+    console.log(result.realInterval.bounds, result.realInterval.writes);
+  }
+  return result;
+}
+~~~
+
+対象は階層・タイマー・自動遷移のないモデルで、各イベントの遷移は同じ状態から最大1本です。
+各状態の条件をすべて満たす共通の区間を求め、初期値とガード成立時の代入結果を照合します。
+既定では無効です。実数上の証明と整数オーバーフローの除外後、途中の丸めも含めて検査します。
+成功時は PROVED と CERTIFIED_BINARY64 を返します。実数用の証明書だけではこの追加検査を再現できません。
+
+代入は遷移ごとに実数変数1個まで、条件は上下限の比較（以上・以下）と AND、
+演算は有限な四則演算と安全な整数入力の to_real 変換に限定します。ゼロ除算や
+非有限値の可能性が残る場合や未対応の式は従来の検査に戻します。
+binary64 または realInterval が false なら無効です。非同期版も同じ設定です。
+
+[27件の比較結果と再現手順](../benchmarks/binary64-intervals.md)

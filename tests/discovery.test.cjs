@@ -20,11 +20,15 @@ test('Practical examples and shared model claims',()=>{
   const models=fs.readdirSync(dir).filter(x=>x.endsWith('.dpp'));
   assert.equal(models.length,8);
   for (const file of models) {
-    const p=spawnSync(process.execPath,[cli,dir+file,'--json'],{encoding:'utf8',timeout:30000});
+    const p=spawnSync(process.execPath,[cli,dir+file,'--json',...(file==='ProvePortfolio.dpp'?['--verify-cert']:[])],{encoding:'utf8',timeout:30000});
     const report=JSON.parse(p.stdout);
     if (file==='ProvePortfolio.dpp') {
-      assert.equal(report.result,'NOT_SUPPORTED');
-      assert.match(p.stdout,/RESOURCE_EVALUATIONS/);
+      assert.equal(report.result,'PROVED');
+      assert.equal(report.evaluations.method,'timer-free');
+      assert.equal(report.evaluations.bound,236);
+      assert.equal(report.certificateStatus.verified,true);
+      assert.equal(report.overflow.result,'NOT_EXCLUDED');
+      assert.ok(report.overflow.unbounded.includes('helpers'));
     } else assert.equal(report.result,'PROVED',file);
   }
 });

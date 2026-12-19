@@ -39,3 +39,32 @@ The script checks 17 files with 4.19.0, three SMT modules with 4.25.0 and a gene
 Read the [implementation map](../research/lean/implementation.md) before interpreting results.
 Theorems apply under their Lean hypotheses. JavaScript parsing, encoding and implementation equivalence remain separate obligations.
 Redistribution rights for the 19 upstream files still require confirmation.
+
+## Binary64 interval induction
+
+From a checkout with the new API, pass a DPP source string to the following function.
+~~~js
+const { proveDpp } = require('@stateprove/dpp');
+function inspectBounds(source) {
+  const result = proveDpp(source, { binary64Box: true });
+  if (result.realInterval?.method === 'inductive-box') {
+    console.log(result.realInterval.bounds, result.realInterval.writes);
+  }
+  return result;
+}
+~~~
+
+The option is off by default. After an exact-real proof with integer overflow
+excluded, the checker intersects the bounds of every state into a single
+invariant. It checks initial values and each guarded write independently.
+Each arithmetic node uses JavaScript rounding, including intermediate results.
+A successful check reports PROVED with CERTIFIED_BINARY64. This is a built-in
+check. The exact-real certificate alone does not establish the binary64 result.
+
+Use one real assignment per transition, inclusive bounds joined by AND, and
+finite +, -, *, / expressions. Integer inputs may be converted with to_real.
+A possible zero divisor, unbounded intermediate overflow, unsupported function
+or inconclusive interval falls back to the existing verifier. Setting
+binary64 or realInterval to false disables this check. The async API uses the same option.
+
+[Results and reproduction for 27 models](../benchmarks/binary64-intervals.md)
