@@ -456,6 +456,17 @@ function prove(M, engineFactory, opts = {}) {
 // integers of V53 was PROVED, overflow NONE there while prove said FAILS): the second proof of the overflow (expressions), the bounded
 // search in binary64 of a model with reals, and PROVED_EXACT_REALS
 function finishProve(M, engineFactory, opts, out, tStart) {
+  if (out.result==='PROVED' && out.overflow?.result==='NOT_EXCLUDED' &&
+      engineFactory.compilation?.ir && !out.reals && !opts.skipOverflow && opts.integerWitness!==false) {
+    // Generated automatic chains can require a longer concrete replay.
+    const budget=M.transitions.some(t=>t.triggerKind==='auto') ? 1400 : 250;
+    const deadline=Math.min(tStart+(opts.timeoutMs??120000),Date.now()+budget);
+    if (Date.now()<deadline) {
+      const witness=require('./integer-witness.cjs').integerWitness(M,engineFactory,deadline);
+      if (witness) Object.assign(out.overflow,{result:'FOUND',witness});
+      out.ms=Date.now()-tStart;
+    }
+  }
   if (out.overflow?.notShownInTime) {
     out.overflow.pendingWrites = require('./integer-sites.cjs').integerSites(M, out.overflow);
   }
@@ -470,8 +481,22 @@ function finishProve(M, engineFactory, opts, out, tStart) {
       itpUsed: out.interpolation?.used ?? stats?.itpUsed ?? null,
     };
   }
-  if (out.result === 'PROVED' && out.overflow && out.overflow.result === 'NONE') {
-
+  if (out.result==='PROVED' && ['NONE','NOT_EXCLUDED'].includes(out.overflow?.result) &&
+      engineFactory.compilation?.ir && !out.reals && !opts.skipOverflow) {
+    const deadline=tStart+(opts.timeoutMs??120000);
+    if (Date.now()<deadline) {
+      const lemma=require('./integer-lattice.cjs').integerLattice(M,deadline) ||
+        require('./integer-box.cjs').integerBox(M,deadline) ||
+        require('./integer-inputs.cjs').integerInputs(M,deadline);
+      if (lemma) out.overflow={result:'NONE',lemma,
+        expressions:lemma.kind==='INTEGER_INPUTS'
+          ? 'Inductive integer bounds checked for every safe input and event argument.'
+          : lemma.kind==='INTEGER_BOX'
+          ? 'All integer operations checked by induction over independent intervals.'
+          : 'All integer operations checked by induction over a common integer parameter.'};
+    }
+  }
+  if (out.result === 'PROVED' && out.overflow && out.overflow.result === 'NONE' && !out.overflow.lemma) {
     const { timeoutMs = 120000, depth = 30, z3, solver = 'own' } = opts, t0 = Date.now(), ms = Math.max(0, Math.min(timeoutMs, capOf(timeoutMs)(30000), tStart + timeoutMs - t0));
     // (① (a)(b)): the inputs, the arguments and the time as V53 takes them (safeIn), as for the values kept
     let Ex = null; try { Ex = encoder(M, { math: false, safeIn: true }); } catch (e) { if (!(e instanceof Unsupported)) throw e; }

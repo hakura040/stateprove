@@ -1,0 +1,12 @@
+language dpp 1.0;
+model Payment {
+  input limit: int = 50000;
+  var paid: int = 0;
+  event PAY(amount: int, approved: int);
+  initial Ready;
+  state Ready { invariant paid >= 0 AND paid <= 50000; }
+  transition Pay from Ready on PAY internal priority normal {
+    guard 0 <= amount AND amount <= approved AND approved <= limit AND limit <= 50000;
+    action { paid = amount; }
+  }
+}

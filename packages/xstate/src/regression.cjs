@@ -21,6 +21,22 @@ function validate(model,steps) {
   }
 }
 
+// Replay the original IR as well as the actor. A safe final context can
+// conceal an unsafe intermediate expression such as (n + 1) - 1.
+function checkArithmetic(model,steps,original) {
+  const session=require('@stateprove/core').createIRStepEngineFactory(model).createSession();
+  for (const [i,step] of steps.entries()) {
+    if (step.op==='advance') throw Error('UNSUPPORTED_TIMER_TRACE');
+    const r=i ? session.dispatch(step.event,step.args??{}) : session.start({});
+    if (i===steps.length-1) {
+      if (original && r.code==='EVAL_OVERFLOW') return;
+      if (!original && i && r.rejected && ['EVENT_UNHANDLED','EVENT_GUARD_REJECTED'].includes(r.code)) return;
+    }
+    if (!r.ok || r.rejected) throw Error(r.code+' at step '+i);
+  }
+  if (original) throw Error('OVERFLOW_NOT_REPRODUCED');
+}
+
 // This runs trusted application code. Only a final guard rejection is an
 // acceptable repair; losing a prefix would silently disable the regression.
 function runActorRegression(machine,fixture) {
@@ -30,6 +46,7 @@ function runActorRegression(machine,fixture) {
   const current=invariants(model);
   if (!current.length || (expected && JSON.stringify(current)!==JSON.stringify(expected)))
     throw Error('INVARIANT_CHANGED');
+  if (fixture.checkArithmetic) checkArithmetic(model,steps,false);
   const result=require('./index.cjs').replayOnXStateActor(machine,steps,undefined,{eventParameters});
   if (result.failed) throw Error(result.code+' at step '+(result.trace.length-1));
   if (result.trace.length!==steps.length) throw Error('INCOMPLETE_TRACE');
@@ -41,14 +58,17 @@ function runActorRegression(machine,fixture) {
 
 // Generation is data-only. The test loads the subject only at test time.
 function generateActorRegression(model,report,{runner='node'}={}) {
+  const overflow=report.code==='EVAL_OVERFLOW';
   if (!['node','vitest'].includes(runner) || report.result!=='FAILS' ||
-      report.code!=='INVARIANT_VIOLATION' || report.model!==model.name) throw Error('INVARIANT_COUNTEREXAMPLE_REQUIRED');
+      (!overflow && report.code!=='INVARIANT_VIOLATION') || report.model!==model.name) throw Error('INVARIANT_COUNTEREXAMPLE_REQUIRED');
+  if (overflow && report.confirmation?.reason==='REPLAY_LIMIT') throw Error('REPLAY_LIMIT');
   validate(model,report.replay);
+  if (overflow) checkArithmetic(model,report.replay,true);
   const expected=invariants(model);
   if (!expected.length) throw Error('INVARIANT_REQUIRED');
   const eventParameters=Object.fromEntries(model.events.filter(e=>e.parameters.length)
     .map(e=>[e.name,e.parameters.map(p=>p.name)]));
-  const fixture=JSON.stringify({expected,steps:report.replay,eventParameters});
+  const fixture=JSON.stringify({expected,checkArithmetic:overflow,steps:report.replay,eventParameters});
   const imports=runner==='node'
     ? "const {test} = require('node:test');"
     : "import {test} from 'vitest';\nimport {createRequire} from 'node:module';\nconst require = createRequire(import.meta.url);";

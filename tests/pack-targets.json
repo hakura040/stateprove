@@ -294,6 +294,61 @@
         "packages/dpp/src/v53-engine.cjs"
       ],
       "what": "Automatic proof hints, named invariants, certificates and replay"
+    },
+    "integer-cycle": {
+      "targets": [
+        "packages/core/src/integer-witness.cjs"
+      ],
+      "what": "Replay and reject tampered cycles"
+    },
+    "integer-box": {
+      "targets": [
+        "packages/core/src/integer-box.cjs",
+        "benchmarks/integers/retry.dpp"
+      ],
+      "what": "独立カウンタの到達範囲がAPIの境界に収まることと更新順序"
+    },
+    "integer-paths": {
+      "targets": [
+        "packages/core/src/integer-paths.cjs",
+        "benchmarks/integers/transfer.dpp"
+      ],
+      "what": "イベント列のペイロード束縛、優先ガード、再生時の改変拒否"
+    },
+    "integer-inputs": {
+      "targets": [
+        "packages/core/src/integer-inputs.cjs",
+        "benchmarks/integers/payment.dpp",
+        "benchmarks/integers/settlement.dpp"
+      ],
+      "what": "入力制約の伝播、整数境界、外部値と途中オーバーフローの安全側判定"
+    },
+    "integer-witness": {
+      "targets": [
+        "packages/core/src/integer-witness.cjs",
+        "packages/core/src/verdict.cjs"
+      ],
+      "what": "外挿の差分・剰余保持と具体的な証拠のない合格の防止"
+    },
+    "integer-lattice": {
+      "targets": [
+        "packages/core/src/integer-lattice.cjs",
+        "benchmarks/integers/coupled.dpp",
+        "benchmarks/integers/odd.dpp"
+      ],
+      "what": "ガード付き格子での上下限の受け渡しと剰余による最終安全手順"
+    },
+    "xstate-integers": {
+      "targets": [
+        "packages/core/src/integer-witness.cjs",
+        "packages/core/src/ir-integers.cjs",
+        "packages/xstate/typescript.cjs",
+        "packages/xstate/src/integer-report.cjs",
+        "packages/xstate/src/index.cjs",
+        "packages/cli/src/typescript.cjs",
+        "benchmarks/integers/cases.cjs"
+      ],
+      "what": "XState v5/v6 model evidence, actor confirmation and replay limits"
     }
   }
 }

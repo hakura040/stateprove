@@ -1,0 +1,17 @@
+language dpp 1.0;
+model Coupled {
+  var x: int = 1;
+  var y: int = 0;
+  event ADD;
+  event REMOVE;
+  initial A;
+  state A { invariant x >= 0 AND y >= 0; }
+  transition Add from A on ADD internal priority normal {
+    guard x < 9007199254740991;
+    action { x = x + 2; y = y + 1; }
+  }
+  transition Remove from A on REMOVE internal priority normal {
+    guard y >= 1;
+    action { x = x - 2; y = y - 1; }
+  }
+}

@@ -33,7 +33,7 @@ function run(t,{count=2,witness=true,timeoutMs=120000,disabled=false,individual=
   const prev = process.env.SML_LASSO_BUDGET;
   try {
     if (disabled) process.env.SML_LASSO_BUDGET='0';
-    const r=proveDpp(src,{timeoutMs,quickConcrete:false});
+    const r=proveDpp(src,{timeoutMs,quickConcrete:false,integerWitness:false});
     return {calls,checks,r};
   } finally {
     if (prev===undefined) delete process.env.SML_LASSO_BUDGET;

@@ -14015,6 +14015,7 @@ module.exports = {
 
   // Replay & generic IR StepEngine
   replay: replayMod.replay,
+  integerEvidenceIR: require("./ir-integers.cjs").integerEvidenceIR,
   IRStepEngine: stepperMod.IRStepEngine,
   createIRStepEngineFactory: stepperMod.createIRStepEngineFactory,
 
@@ -14041,6 +14042,635 @@ module.exports = {
   leanNodeSplit: leanNodeSplitMod,
   proveRunMachine,
 };
+
+},
+"@stateprove/core/src/integer-box.cjs": function(module, exports, require) {
+'use strict';
+// A sufficient induction check over every action, independent of control
+// flow. The generated engine remains the sole selector of transitions.
+const MAX=9007199254740991n;
+const min=(a,b)=>a<b?a:b;
+const max=(a,b)=>a>b?a:b;
+function need(ok) { if (!ok) throw Error('inconclusive interval'); }
+
+function infer(m,deadline) {
+  need(Date.now()<deadline && m.values.length<=32 && m.transitions.length<=64 &&
+    m.states.length<=32 && !m.timers.length && m.events.every(e=>!e.parameters.length) &&
+    m.states.every(s=>s.leaf && !s.parent && !s.entry && !s.exit));
+  const constants=new Map(),initial=new Map();
+  for (const v of m.values) {
+    need(v.type==='int' && Number.isSafeInteger(v.initial.value) &&
+      ['var','const'].includes(v.storage) && !constants.has(v.name) && !initial.has(v.name));
+    (v.storage==='const'?constants:initial).set(v.name,BigInt(v.initial.value));
+  }
+  need(initial.size);
+  function variable(e) {
+    need(e.kind==='NameExpression' && e.parts.length===1 && initial.has(e.parts[0]));
+    return e.parts[0];
+  }
+  function constant(e) {
+    if (e.kind==='Literal' && e.literalType==='int') {
+      const n=BigInt(e.value);
+      need(n>=-MAX && n<=MAX);
+      return n;
+    }
+    if (e.kind==='NameExpression' && e.parts.length===1) return constants.get(e.parts[0]);
+  }
+  // Accept only comparisons without arithmetic. Never assume an invariant
+  // or a guard in order to justify the arithmetic of that condition itself.
+  function restrict(e,env) {
+    if (!e) return;
+    need(e.kind==='BinaryExpression');
+    if (e.operator==='AND') { restrict(e.left,env); restrict(e.right,env); return; }
+    const op=e.operator;
+    need(['==','!=','<','<=','>','>='].includes(op));
+    const a=constant(e.left),b=constant(e.right);
+    if (a===undefined) variable(e.left);
+    if (b===undefined) variable(e.right);
+    if ((a===undefined)===(b===undefined)) return;
+    const id=variable(a===undefined?e.left:e.right);
+    const c=a??b;
+    const cmp=a===undefined?op:({'<':'>','>':'<','<=':'>=','>=':'<='}[op]??op);
+    const [l,h]=env.get(id);
+    env.set(id,[
+      ['>','>=','=='].includes(cmp)?max(l,c+(cmp==='>'?1n:0n)):l,
+      ['<','<=','=='].includes(cmp)?min(h,c-(cmp==='<'?1n:0n)):h
+    ]);
+  }
+  const start=new Map([...initial].map(([x,n])=>[x,[n,n]]));
+  for (const s of m.states) restrict(s.invariant,new Map(start));
+  const blocks=m.transitions.map(t=>{
+    need(Date.now()<deadline && t.triggerKind==='event' && t.sourceKind==='state' &&
+      (!t.action || t.action.kind==='Block'));
+    const guard=new Map([...initial.keys()].map(x=>[x,[-MAX,MAX]]));
+    restrict(t.guard,guard);
+    const writes=(t.action?.statements||[]).map(w=>{
+      need(w.kind==='AssignmentStatement' && initial.has(w.target));
+      const e=w.expression;
+      const reset=constant(e);
+      if (reset!==undefined) return {x:w.target,reset};
+      need(e.kind==='BinaryExpression' && ['+','-'].includes(e.operator) &&
+        variable(e.left)===w.target);
+      const amount=constant(e.right);
+      need(amount!==undefined);
+      return {x:w.target,delta:e.operator==='+'?amount:-amount};
+    });
+    return {guard,writes};
+  });
+  // Propose independent extrema from final net increments or resets.
+  // Intermediate values are deliberately checked in the second pass.
+  const box=new Map(start);
+  for (const {guard,writes} of blocks) {
+    if ([...guard.values()].some(([l,h])=>l>h)) continue;
+    const effect=new Map();
+    for (const {x,reset,delta} of writes) {
+      const prior=effect.get(x)??{fixed:false,n:0n};
+      effect.set(x,reset!==undefined?{fixed:true,n:reset}:{fixed:prior.fixed,n:prior.n+delta});
+    }
+    for (const [x,{fixed,n}] of effect) {
+      const [l,h]=box.get(x),[a,b]=guard.get(x);
+      box.set(x,[fixed?min(l,n):n<0n?min(l,a+n):l,fixed?max(h,n):n>0n?max(h,b+n):h]);
+    }
+  }
+  for (const [x,[l,h]] of box)
+    need(-MAX<=l && l<=initial.get(x) && initial.get(x)<=h && h<=MAX);
+  // Check closure without relying on the net effect used for discovery.
+  for (const {guard,writes} of blocks) {
+    need(Date.now()<deadline);
+    const env=new Map();
+    for (const [x,[l,h]] of box) {
+      const [a,b]=guard.get(x);
+      env.set(x,[max(l,a),min(h,b)]);
+    }
+    if ([...env.values()].some(([l,h])=>l>h)) continue;
+    for (const {x,reset,delta} of writes) {
+      const [l,h]=env.get(x);
+      const [a,b]=reset!==undefined?[reset,reset]:[l+delta,h+delta];
+      need(-MAX<=a && b<=MAX);
+      env.set(x,[a,b]);
+    }
+    for (const [x,[a,b]] of env) {
+      const [l,h]=box.get(x);
+      need(l<=a && b<=h);
+    }
+  }
+  return {kind:'INTEGER_BOX',bounds:[...box].map(([variable,[l,h]])=>
+    ({variable,min:String(l),max:String(h)}))};
+}
+function integerBox(m,deadline) {
+  try { return infer(m,deadline); } catch { return null; }
+}
+module.exports={integerBox};
+
+},
+"@stateprove/core/src/integer-inputs.cjs": function(module, exports, require) {
+'use strict';
+// Static constraints only. No transition selection or state execution.
+const M=9007199254740991n,full=[-M,M];
+const min=(a,b)=>a<b?a:b,max=(a,b)=>a>b?a:b;
+const exact=n=>[n,n];
+function need(ok) { if (!ok) throw Error('unsupported integer input constraint'); }
+function atom(e,env) {
+  if (e.kind==='Literal' && e.literalType==='int') {
+    const n=BigInt(e.value);
+    need(n>=-M && n<=M);
+    return exact(n);
+  }
+  need(e.kind==='NameExpression' && e.parts.length===1 && env.has(e.parts[0]));
+  return env.get(e.parts[0]);
+}
+function comparisons(e,out) {
+  if (!e) return;
+  need(e.kind==='BinaryExpression');
+  if (e.operator==='AND') {
+    comparisons(e.left,out);
+    comparisons(e.right,out);
+  } else {
+    need(['<','<=','>','>=','==','!='].includes(e.operator));
+    out.push(e);
+  }
+}
+// Every relaxation is necessary for a satisfying valuation. Stopping
+// before the fixed point only leaves wider intervals.
+function narrow(guard,env,deadline) {
+  const terms=[];
+  comparisons(guard,terms);
+  need(terms.length<=64);
+  for (let i=0;i<=env.size;i++) {
+    need(Date.now()<deadline);
+    let changed=false;
+    function intersect(e,l,h) {
+      const [a,b]=atom(e,env);
+      const lo=max(l,a),hi=min(h,b);
+      if (lo>hi) return false;
+      if (lo!==a || hi!==b) {
+        env.set(e.parts[0],[lo,hi]);
+        changed=true;
+      }
+      return true;
+    }
+    for (const e of terms) {
+      let {left:x,right:y,operator:op}=e;
+      if (op==='>' || op==='>=') [x,y]=[y,x];
+      const [a,b]=atom(x,env),[c,d]=atom(y,env);
+      if (op==='!=') continue;
+      if (op==='==') {
+        if (!intersect(x,c,d) || !intersect(y,a,b)) return false;
+      } else {
+        const gap=op==='<' || op==='>'?1n:0n;
+        if (!intersect(x,-M,d-gap) || !intersect(y,a+gap,M)) return false;
+      }
+    }
+    if (!changed) break;
+  }
+  return true;
+}
+function parameters(env,event) {
+  need(event && event.parameters.length<=8);
+  for (const p of event.parameters) {
+    need(p.type==='int' && !env.has(p.name));
+    env.set(p.name,full);
+  }
+}
+function environment(m,point) {
+  const env=new Map();
+  for (const v of m.values) {
+    if (point && v.type!=='int') continue;
+    need(v.type==='int' && ['input','var','const'].includes(v.storage) &&
+      Number.isSafeInteger(v.initial.value) && !env.has(v.name));
+    const known=v.storage==='const' || (point && v.storage==='var');
+    env.set(v.name,known?exact(BigInt((point && v.storage==='var' && Object.hasOwn(point,v.name))?point[v.name]:v.initial.value)):full);
+  }
+  return env;
+}
+function prove(m,deadline) {
+  need(m.values.length<=32 && m.states.length<=32 && m.transitions.length<=64 &&
+    !m.timers.length && m.states.every(s=>s.leaf && !s.parent && !s.entry && !s.exit) &&
+    (m.values.some(v=>v.storage==='input') || m.events.some(e=>e.parameters.length)));
+  const env=environment(m,false);
+  const vars=new Map(m.values.filter(v=>v.storage==='var').map(v=>[v.name,exact(BigInt(v.initial.value))]));
+  need(vars.size);
+  // Arithmetic in a guard or invariant could overflow before narrowing.
+  // Validate both operands of every comparison, even on unreachable paths.
+  function validate(e,scope) {
+    const terms=[];
+    comparisons(e,terms);
+    for (const t of terms) { atom(t.left,scope); atom(t.right,scope); }
+  }
+  for (const s of m.states) validate(s.invariant,env);
+  const blocks=m.transitions.map(t=>{
+    need(t.triggerKind==='event' && t.sourceKind==='state' && (!t.action || t.action.kind==='Block'));
+    const domain=new Map(env);
+    parameters(domain,m.events.find(e=>e.name===t.trigger));
+    validate(t.guard,domain);
+    return {t,domain};
+  });
+  function evalRange(e,scope) {
+    if (e.kind!=='BinaryExpression') return atom(e,scope);
+    const [a,b]=evalRange(e.left,scope),[c,d]=evalRange(e.right,scope);
+    need(e.operator==='+' || e.operator==='-');
+    const r=e.operator==='+'?[a+c,b+d]:[a-d,b-c];
+    need(r[0]>=-M && r[1]<=M);
+    return r;
+  }
+  // Start with the initial box. Re-evaluate every block until closed.
+  // A growing endpoint is widened using its guard only as a proposal;
+  // closure must hold for the entire enlarged box on a subsequent pass.
+  for (let pass=0;pass<16;pass++) {
+    need(Date.now()<deadline);
+    let changed=false;
+    for (const {t,domain} of blocks) {
+      const scope=new Map([...domain,...vars]);
+      if (!narrow(t.guard,scope,deadline)) continue;
+      const guard=new Map(scope);
+      if (pass===2) {
+        const wide=new Map(domain);
+        if (narrow(t.guard,wide,deadline)) for (const x of vars.keys()) guard.set(x,wide.get(x));
+      }
+      for (const w of t.action?.statements||[]) {
+        need(w.kind==='AssignmentStatement' && vars.has(w.target));
+        scope.set(w.target,evalRange(w.expression,scope));
+      }
+      for (const [x,[a,b]] of vars) {
+        let [l,h]=scope.get(x);
+        if (pass===2) {
+          const [p,q]=guard.get(x);
+          if (l<a && p>-M) l=min(l,p);
+          if (h>b && q<M) h=max(h,q);
+        }
+        if (l<a || h>b) {
+          vars.set(x,[min(l,a),max(h,b)]);
+          changed=true;
+        }
+      }
+    }
+    if (!changed) return {kind:'INTEGER_INPUTS',bounds:[...vars].map(([variable,[l,h]])=>
+      ({variable,min:String(l),max:String(h)}))};
+  }
+  return null;
+}
+function integerInputs(m,deadline) {
+  try { return prove(m,deadline); } catch { return null; }
+}
+
+// Concrete candidates only. A guard may be false for a sampled neighbour.
+// The generated engine decides whether the operation actually runs.
+// Only for candidate generation. Unsupported conjuncts are omitted here;
+// the proof path above always validates the entire expression.
+function hint(e,env) {
+  if (!e) return null;
+  if (e.operator==='AND') {
+    const left=hint(e.left,env),right=hint(e.right,env);
+    return left && right?{...e,left,right}:left||right;
+  }
+  try {
+    const terms=[];
+    comparisons(e,terms);
+    atom(e.left,env);
+    atom(e.right,env);
+    return e;
+  } catch { return null; }
+}
+function boundarySamples(m,deadline,point={}) {
+  const rows=[];
+  if (m.values.length>32 || m.transitions.length>64) return rows;
+  for (const t of m.transitions) {
+    if (Date.now()>=deadline || rows.length>=128) break;
+    if (t.triggerKind!=='event') continue;
+    try {
+      const e=m.events.find(e=>e.name===t.trigger);
+      const inputs=m.values.filter(v=>v.storage==='input' && v.type==='int');
+      if (!e || e.parameters.length>8 || !e.parameters.every(p=>['int','bool'].includes(p.type))) continue;
+      const ints=e.parameters.filter(p=>p.type==='int');
+      if (!inputs.length && !ints.length) continue;
+      const scope=environment(m,point);
+      parameters(scope,{parameters:ints});
+      if (!narrow(hint(t.guard,scope),scope,deadline)) continue;
+      const fields=[...inputs,...ints];
+      for (const side of [0,1]) {
+        const values=new Map(fields.map(p=>[p.name,scope.get(p.name)[side]]));
+        function emit() {
+          if (rows.length>=128) return;
+          const object=ps=>Object.fromEntries(ps.map(p=>[p.name,p.type==='bool'?!!side:Number(values.get(p.name))]));
+          rows.push({step:{name:e.name,input:object(e.parameters)},inputs:object(inputs)});
+        }
+        emit();
+        if (fields.length>1) {
+          const first=fields[0].name;
+          values.set(first,scope.get(first)[1-side]);
+          emit();
+          values.set(first,scope.get(first)[side]);
+        }
+        for (const p of fields) {
+          const v=values.get(p.name);
+          for (const n of [v-1n,v+1n]) if (n>=-M && n<=M) {
+            values.set(p.name,n);
+            emit();
+          }
+          values.set(p.name,v);
+        }
+      }
+    } catch { /* Unsupported guards add no candidates. */ }
+  }
+  return rows;
+}
+module.exports={integerInputs,boundarySamples};
+
+},
+"@stateprove/core/src/integer-lattice.cjs": function(module, exports, require) {
+'use strict';
+// Static inductive lemma for translations with one common direction.
+// Every reachable vector has v = initial + stride * k for one integer k.
+// Check ALL action blocks, irrespective of control state or priority.
+// No simulation or transition selection is performed here.
+const MAX=9007199254740991n;
+const abs=x=>x<0n?-x:x;
+function need(x) { if (!x) throw Error('unsupported integer lemma'); }
+function gcd(a,b) {
+  a=abs(a); b=abs(b);
+  while (b) [a,b]=[b,a%b];
+  return a;
+}
+function floor(a,b) { return a/b-(a%b<0n?1n:0n); } // b > 0
+function infer(m,deadline) {
+  need(m.values.length<=32 && m.transitions.length<=64 && m.states.length<=32 &&
+    !m.timers.length && m.events.every(e=>!e.parameters.length) &&
+    m.states.every(s=>s.leaf && !s.parent && !s.entry && !s.exit));
+  const base=new Map(),vars=new Set();
+  for (const v of m.values) {
+    need(v.type==='int' && ['var','const'].includes(v.storage) &&
+      Number.isSafeInteger(v.initial.value) && !base.has(v.name));
+    base.set(v.name,BigInt(v.initial.value));
+    if (v.storage==='var') vars.add(v.name);
+  }
+  function name(e) {
+    need(e.kind==='NameExpression' && e.parts.length===1 && base.has(e.parts[0]));
+    return e.parts[0];
+  }
+  function literal(e) {
+    if (e.kind==='Literal') {
+      need(e.literalType==='int');
+      const n=BigInt(e.value);
+      need(abs(n)<=MAX);
+      return n;
+    }
+    const id=name(e);
+    need(!vars.has(id));
+    return base.get(id);
+  }
+  const blocks=m.transitions.map(t=>{
+    need(Date.now()<deadline && t.triggerKind==='event' && t.sourceKind==='state' &&
+      (!t.action || t.action.kind==='Block'));
+    const delta=new Map(),writes=[];
+    for (const w of t.action?.statements||[]) {
+      const id=w.target,e=w.expression;
+      need(w.kind==='AssignmentStatement' && vars.has(id) && e.kind==='BinaryExpression' &&
+        (e.operator==='+' || e.operator==='-') && name(e.left)===id);
+      const d=(delta.get(id)||0n)+(e.operator==='+'?1n:-1n)*literal(e.right);
+      delta.set(id,d);
+      writes.push([id,d]);
+    }
+    return {guard:t.guard,delta,writes};
+  });
+  const pivot=[...vars].find(x=>blocks.some(b=>b.delta.get(x)));
+  need(pivot);
+  const unit=blocks.reduce((g,b)=>gcd(g,b.delta.get(pivot)||0n),0n);
+  const sample=blocks.find(b=>b.delta.get(pivot));
+  const scale=sample.delta.get(pivot)/unit;
+  const stride=new Map();
+  for (const x of base.keys()) {
+    const d=sample.delta.get(x)||0n;
+    need(d%scale===0n);
+    stride.set(x,d/scale);
+  }
+  // Intersection with a*k <= b, including negative coefficients.
+  function constrain(r,a,b) {
+    if (a>0n) { const h=floor(b,a); if(h<r.hi) r.hi=h; }
+    else if (a<0n) { const l=-floor(b,-a); if(l>r.lo) r.lo=l; }
+    else if (b<0n) r.hi=r.lo-1n;
+  }
+  function operand(e) {
+    if (e.kind==='Literal') return [literal(e),0n];
+    const x=name(e);
+    return [base.get(x),stride.get(x)];
+  }
+  function restrict(e,r) {
+    if (!e) return;
+    need(e.kind==='BinaryExpression');
+    const op=e.operator;
+    if (op==='AND') { restrict(e.left,r); restrict(e.right,r); return; }
+    const [x,a]=operand(e.left),[y,b]=operand(e.right);
+    need(['<','<=','>','>=','==','!='].includes(op));
+    if (['<','<=','=='].includes(op)) constrain(r,a-b,y-x-(op==='<'?1n:0n));
+    if (['>','>=','=='].includes(op)) constrain(r,b-a,x-y-(op==='>'?1n:0n));
+    // Ignoring != only enlarges the set of possible writes.
+  }
+  const safe={lo:-2n*MAX,hi:2n*MAX};
+  for (const [x,v] of base) {
+    constrain(safe,stride.get(x),MAX-v);
+    constrain(safe,-stride.get(x),MAX+v);
+  }
+  // Invariants are checked for arithmetic syntax, never assumed.
+  for (const s of m.states) restrict(s.invariant,{...safe});
+  let lo=0n,hi=0n;
+  for (const block of blocks) {
+    need(Date.now()<deadline);
+    const step=(block.delta.get(pivot)||0n)/unit;
+    for (const [x,d] of stride) need((block.delta.get(x)||0n)===step*d);
+    const r={...safe};
+    restrict(block.guard,r);
+    if (r.lo>r.hi) continue;
+    if (step>0n && hi<r.hi+step) hi=r.hi+step;
+    if (step<0n && lo>r.lo+step) lo=r.lo+step;
+  }
+  need(lo>=safe.lo && hi<=safe.hi);
+  for (const block of blocks) {
+    const r={lo,hi};
+    restrict(block.guard,r);
+    if (r.lo>r.hi) continue;
+    for (const [x,d] of block.writes) for (const k of [r.lo,r.hi])
+      need(abs(base.get(x)+stride.get(x)*k+d)<=MAX);
+  }
+  const bounds=[...vars].map(variable=>{
+    const start=base.get(variable),d=stride.get(variable);
+    return {variable,start:String(start),stride:String(d),
+      min:String(start+d*(d<0n?hi:lo)),max:String(start+d*(d<0n?lo:hi))};
+  });
+  return {kind:'INTEGER_LATTICE',lo:String(lo),hi:String(hi),bounds};
+}
+function integerLattice(m,deadline) {
+  try { return infer(m,deadline); } catch { return null; }
+}
+module.exports={integerLattice};
+
+},
+"@stateprove/core/src/integer-paths.cjs": function(module, exports, require) {
+'use strict';
+// Static slices and SMT propose inputs only. V53 selects every transition.
+const MAX=9007199254740991n;
+const numeral=n=>n<0n?'(- '+(-n)+')':String(n);
+const unsafe=x=>'(or (> '+x+' '+MAX+') (< '+x+' (- '+MAX+')))';
+function need(ok) { if (!ok) throw Error('unsupported path'); }
+function read(e,set) {
+  if (!e) return;
+  if (e.kind==='NameExpression') set.add(e.parts[0]);
+  read(e.left,set); read(e.right,set); read(e.operand,set);
+}
+function dependencies(t,after) {
+  const before=new Set(after);
+  for (const w of [...(t.action?.statements||[])].reverse()) {
+    if (before.delete(w.target)) read(w.expression,before);
+  }
+  read(t.guard,before);
+  return before;
+}
+function* paths(m,deadline) {
+  const incoming=new Map(),queue=[];
+  for (const t of m.transitions) {
+    const target=t.target??t.source;
+    if (!incoming.has(target)) incoming.set(target,[]);
+    incoming.get(target).push(t);
+    const targets=(t.action?.statements||[]).filter(w=>w.expression?.kind==='BinaryExpression').map(w=>w.target);
+    if (targets.length) queue.push({edges:[t],reads:dependencies(t,targets)});
+  }
+  for (const {edges,reads} of queue) {
+    if (Date.now()>=deadline) return;
+    const first=edges[0];
+    if (first.source===m.initial) yield edges;
+    if (edges.length>=16) continue;
+    for (const t of incoming.get(first.source)||[]) {
+      if (queue.length>=192) break;
+      if (t.source===first.source && !(t.action?.statements||[]).some(w=>reads.has(w.target))) continue;
+      queue.push({edges:[t,...edges],reads:dependencies(t,reads)});
+    }
+  }
+}
+
+// Each argument occurrence has its own symbol. Assignments get fresh
+// names to keep expression size linear, even for repeated counter updates.
+function solve(m,edges,blocked,deadline) {
+  const lines=[],bad=[],env=new Map(),params=[],inputs=[];
+  let count=0;
+  const assert=x=>lines.push('(assert '+x+')');
+  function fresh(bounded) {
+    need(++count<=256);
+    const x='p'+count;
+    lines.push('(declare-const '+x+' Int)');
+    if (bounded) assert('(not '+unsafe(x)+')');
+    return x;
+  }
+  for (const v of m.values) {
+    need(Number.isSafeInteger(v.initial.value));
+    if (v.storage==='input') {
+      const symbol=fresh(true);
+      inputs.push([v.name,symbol]);
+      env.set(v.name,symbol);
+    } else env.set(v.name,numeral(BigInt(v.initial.value)));
+  }
+  for (const [i,t] of edges.entries()) {
+    const args=new Map();
+    for (const p of m.events.find(e=>e.name===t.trigger).parameters) {
+      need(p.type==='int' && !env.has(p.name));
+      args.set(p.name,fresh(true));
+    }
+    params.push(args);
+    let fuel=128;
+    function term(e) {
+      need(--fuel>0);
+      if (e.kind==='Literal' && e.literalType==='int') return numeral(BigInt(e.value));
+      if (e.kind==='NameExpression' && e.parts.length===1) {
+        const x=args.get(e.parts[0])??env.get(e.parts[0]);
+        need(x); return x;
+      }
+      need(e.kind==='BinaryExpression');
+      const op=e.operator;
+      need(['+','-','*','<','<=','>','>=','==','!=','AND','OR'].includes(op));
+      if (op==='*') need(e.left.kind==='Literal' || e.right.kind==='Literal');
+      const a=term(e.left),b=term(e.right);
+      const expr='('+({'==':'=','!=':'distinct',AND:'and',OR:'or'}[op]||op)+' '+a+' '+b+')';
+      if (['+','-','*'].includes(op)) bad.push(unsafe(expr));
+      return expr;
+    }
+    for (const edge of blocked.get(i)||[]) assert('(not '+term(edge.guard)+')');
+    if (t.guard) assert(term(t.guard));
+    for (const w of t.action?.statements||[]) {
+      need(w.kind==='AssignmentStatement');
+      const x=fresh(false);
+      assert('(= '+x+' '+term(w.expression)+')');
+      env.set(w.target,x);
+    }
+  }
+  if (!bad.length || Date.now()>=deadline) return null;
+  assert(bad.length===1?bad[0]:'(or '+bad.join(' ')+')');
+  lines.push('(check-sat)');
+  const r=require('@stateprove/smt').runText(lines.join('\n'),{deadline,theoryProp:false,minimize:false});
+  if (r.answers[0]!=='sat') return null;
+  const model=r.solver.model();
+  function values(entries) {
+    return Object.fromEntries([...entries].map(([key,x])=>{
+      const q=model.get(x);
+      need(!q || (q.d===1n && q.n>=-MAX && q.n<=MAX));
+      return [key,Number(q?.n??0n)];
+    }));
+  }
+  return {inputs:values(inputs),steps:edges.map((t,i)=>({name:t.trigger,input:values(params[i])}))};
+}
+
+function trace(factory,steps,inputs,deadline) {
+  const s=factory.createSession();
+  if (!s.start(inputs).ok) return null;
+  const fired=[];
+  for (const [i,step] of steps.entries()) {
+    if (Date.now()>=deadline) return null;
+    const r=s.dispatch(step.name,step.input);
+    if (r.code==='EVAL_OVERFLOW') return {length:i+1,fired};
+    if (!r.ok || r.rejected || r.fired.length!==1) break;
+    fired.push(r.fired[0]);
+  }
+  return {fired};
+}
+function shorten(factory,steps,inputs,deadline) {
+  let best=steps;
+  for (let i=steps.length-2;i>=0 && Date.now()<deadline;i--) {
+    const candidate=best.filter((_,j)=>i!==j);
+    if (trace(factory,candidate,inputs,deadline)?.length===candidate.length) best=candidate;
+  }
+  return best;
+}
+function guided(m,factory,deadline,induct) {
+  let queries=0;
+  for (const edges of paths(m,deadline)) {
+    try {
+      const last=edges.at(-1);
+      const symbolic=edges.some(t=>m.events.find(e=>e.name===t.trigger).parameters.length);
+      if (!symbolic && edges.some(t=>t.trigger!==last.trigger) && (last.target??last.source)===last.source) {
+        const steps=edges.map(t=>({name:t.trigger,input:{}}));
+        const w=induct(steps);
+        if (w) return w;
+      }
+      if (!symbolic && !m.values.some(v=>v.storage==='input')) continue;
+      const blocked=new Map();
+      for (let attempt=0;attempt<3 && queries<12 && Date.now()<deadline;attempt++) {
+        queries++;
+        const candidate=solve(m,edges,blocked,deadline);
+        if (!candidate) break;
+        const {steps,inputs}=candidate;
+        const actual=trace(factory,steps,inputs,deadline);
+        if (!actual) break;
+        if (actual.length) return {steps:shorten(factory,steps.slice(0,actual.length),inputs,deadline),inputs};
+        // Concolic refinement: exclude the competing guard actually
+        // selected by the concrete engine at the first divergent step.
+        const i=actual.fired.findIndex((id,j)=>id!==edges[j].id);
+        if (i<0) break;
+        const t=m.transitions.find(t=>t.id===actual.fired[i]);
+        if (!t?.guard || t.trigger!==edges[i].trigger) break;
+        blocked.set(i,[...(blocked.get(i)||[]),t]);
+      }
+    } catch { /* No candidate on this slice. */ }
+  }
+  return null;
+}
+module.exports={guided,shorten,paths};
 
 },
 "@stateprove/core/src/integer-sites.cjs": function(module, exports, require) {
@@ -14077,6 +14707,480 @@ function integerSites(model, overflow) {
   return sites;
 }
 module.exports = { integerSites };
+
+},
+"@stateprove/core/src/integer-witness.cjs": function(module, exports, require) {
+'use strict';
+// Evidence only. All paths and selected transitions come from the supplied
+// step engine. Never promote an extrapolation to a replayed counterexample.
+const MAX = BigInt(Number.MAX_SAFE_INTEGER);
+const constant = x => [BigInt(x),0n,0n];
+const value = ([a,b,c],n) => a + b*n + c*n*(n-1n)/2n;
+const add = (x,y,k=1n) => x.map((a,i)=>a+k*y[i]);
+const same = (x,y) => x.every((a,i)=>a===y[i]);
+const fixed = p => p[1]===0n && p[2]===0n;
+function requireProof(ok) { if (!ok) throw Error('inconclusive'); }
+
+// Bounds over whole turns in the basis 1, n, n choose 2. Subtract
+// polynomials before bounding to preserve correlated counters.
+function range(p,n) {
+  const a=p[0], b=p[1]*n, c=p[2]*n*(n-1n)/2n;
+  return [a+(b<0n?b:0n)+(c<0n?c:0n),a+(b>0n?b:0n)+(c>0n?c:0n)];
+}
+function verifyTurn(m,turn,series,last,terminal=false) {
+  const env = new Map(series);
+  let failure, args;
+  function arithmetic(e) {
+    let p;
+    if (e.kind==='NameExpression' && e.parts.length===1) p=args.get(e.parts[0]) ?? env.get(e.parts[0]);
+    else if (e.kind==='Literal' && e.literalType==='int') p=constant(e.value);
+    else if (e.kind==='BinaryExpression') {
+      const x=arithmetic(e.left), y=arithmetic(e.right);
+      if (e.operator==='+') p=add(x,y);
+      if (e.operator==='-') p=add(x,y,-1n);
+      if (e.operator==='*' && fixed(y)) p=x.map(a=>a*y[0]);
+      if (e.operator==='*' && fixed(x)) p=y.map(a=>a*x[0]);
+      if (e.operator==='%' && fixed(y) && y[0]>0n &&
+          range(x,last)[0]>=0n && x[1]%y[0]===0n && x[2]%y[0]===0n)
+        p=constant(x[0]%y[0]);
+    }
+    requireProof(p);
+    const [lo,hi]=range(p,last);
+    if (lo < -MAX || hi > MAX) {
+      if (terminal && e.kind==='BinaryExpression') failure=String(p[0]);
+      requireProof(false);
+    }
+    return p;
+  }
+  function condition(e) {
+    if (!e) return true;
+    requireProof(e.kind==='BinaryExpression');
+    if (e.operator==='AND') return condition(e.left) && condition(e.right);
+    // On a fixed cycle both differences are affine in the turn index.
+    // Prove a != b OR c == d by checking the sole possible equality turn.
+    if (e.operator==='OR') {
+      requireProof(e.left.operator==='!=' && e.right.operator==='==');
+      const [a,b,c]=add(arithmetic(e.left.left),arithmetic(e.left.right),-1n);
+      const right=add(arithmetic(e.right.left),arithmetic(e.right.right),-1n);
+      requireProof(c===0n);
+      if (!b) return a!==0n || condition(e.right);
+      const n=-a/b;
+      requireProof(a%b!==0n || n<0n || n>last || value(right,n)===0n);
+      return true;
+    }
+    const [l,h]=range(add(arithmetic(e.left),arithmetic(e.right),-1n),last);
+    const eq=l===0n && h===0n ? true : l>0n || h<0n ? false : null;
+    const pair = {
+      '<':[h<0n,l>=0n],'<=':[h<=0n,l>0n],'>':[l>0n,h<=0n],'>=':[l>=0n,h<0n],
+      '==':[eq===true,eq===false],'!=':[eq===false,eq===true]
+    }[e.operator];
+    requireProof(pair && (pair[0]||pair[1]));
+    return pair[0];
+  }
+  for (const [index,{t,input}] of turn.entries()) {
+    requireProof(Object.keys(input).every(k=>!env.has(k)));
+    args=new Map(Object.entries(input).map(([k,v])=>[k,constant(v)]));
+    for (const u of m.transitions) if (u.source===t.source && u.trigger===t.trigger)
+      requireProof(condition(u.guard)===(u===t));
+    for (const w of t.action?.statements || []) {
+      requireProof(w.kind==='AssignmentStatement' && env.has(w.target));
+      try { env.set(w.target,arithmetic(w.expression)); }
+      catch (e) {
+        if (!failure) throw e;
+        return {offset:index+1,transition:t.id,variable:w.target,unsafeValue:failure};
+      }
+    }
+    args.clear();
+    requireProof(condition(m.states.find(s=>s.name===(t.target??t.source)).invariant));
+  }
+  for (const [k,[a,b,c]] of series) requireProof(same(env.get(k),[a+b,b+c,c]));
+  return null;
+}
+
+function check(m,factory,event,prefix,period,deadline,fast=false,steps=null) {
+  const session=factory.createSession({fast}), snaps=[], path=[];
+  requireProof(session.start({}).ok);
+  for (let i=0;i<=prefix+3*period;i++) {
+    requireProof(Date.now()<deadline);
+    const before=session.snapshot();
+    snaps.push(before);
+    if (i===prefix+3*period) break;
+    const {name,input}=steps ? steps[i<prefix?i:prefix+(i-prefix)%period] : {name:event,input:{}};
+    const r=session.dispatch(name,input);
+    requireProof(r.ok && !r.rejected && r.fired.length===1);
+    const t=m.transitions.find(t=>t.id===r.fired[0]);
+    requireProof(t && t.source===before.leafState && t.trigger===name &&
+      (t.target??t.source)===session.snapshot().leafState);
+    path.push({t,input});
+  }
+  const turn=path.slice(prefix,prefix+period);
+  requireProof(path.slice(prefix).every(({t},i)=>t===turn[i%period].t));
+  const series=new Map();
+  for (const v of m.values) {
+    const [a,z,w,q]=[0,1,2,3].map(j=>{
+      const s=snaps[prefix+j*period];
+      const x=v.storage==='const'?v.initial.value:(v.storage==='input'?s.inputs:s.variables)[v.name];
+      requireProof(Number.isSafeInteger(x));
+      return BigInt(x);
+    });
+    const p=[a,z-a,w-2n*z+a];
+    requireProof(value(p,3n)===q && (v.storage==='var'||fixed(p)));
+    series.set(v.name,p);
+  }
+  // Find a candidate boundary from end-of-turn values only. Validate every
+  // intermediate operation, including earlier turns, separately below.
+  let boundary=null;
+  for (const p of series.values()) {
+    if (fixed(p)) continue;
+    let lo=0n,hi=1n;
+    const safe=n=>value(p,n)<=MAX && value(p,n)>=-MAX;
+    while (safe(hi)) hi*=2n;
+    while (hi-lo>1n) {
+      const mid=(lo+hi)/2n;
+      if (safe(mid)) lo=mid; else hi=mid;
+    }
+    if (boundary===null || hi<boundary) boundary=hi;
+  }
+  requireProof(boundary>3n);
+  // For a mixed cycle an intermediate operation may fail before the
+  // final counter does. Locate the first turn we cannot justify. A guard
+  // change alone never counts as a failure.
+  try { verifyTurn(m,turn,series,boundary-2n); }
+  catch (error) {
+    if (!steps) throw error;
+    let lo=0n,hi=boundary-2n;
+    while (lo<hi) {
+      requireProof(Date.now()<deadline);
+      const mid=(lo+hi)/2n;
+      try { verifyTurn(m,turn,series,mid); lo=mid+1n; }
+      catch { hi=mid; }
+    }
+    requireProof(lo>=3n);
+    verifyTurn(m,turn,series,lo-1n);
+    boundary=lo+1n;
+  }
+  const final=new Map([...series].map(([k,p])=>[k,constant(value(p,boundary-1n))]));
+  const site=verifyTurn(m,turn,final,0n,true);
+  requireProof(site);
+  const offset=site.offset;
+  return {kind:'INDUCTIVE_PATH',event,prefix,period,...(steps?{steps}:{}),turn:turn.map(({t})=>t.id),
+    series:[...series].map(([name,p])=>[name,...p.map(String)]),...site,
+    firstUnsafeDispatch:String(BigInt(prefix+offset)+(boundary-1n)*BigInt(period)),
+    replayedDispatches:path.length};
+}
+
+function supported(m) {
+  return !(m.states.length>32 || m.transitions.length>64 || m.timers.length ||
+      m.values.length>32 || m.values.some(v=>v.type!=='int') ||
+      m.states.some(s=>!s.leaf || s.parent!=null || s.entry || s.exit) ||
+      m.transitions.some(t=>t.triggerKind!=='event'||t.sourceKind!=='state' ||
+        (t.action && t.action.kind!=='Block')));
+}
+
+// Check a proposed path against a fresh engine. No discovery statistics,
+// supplied coefficients or claimed operation count are trusted.
+function verifyWitness(m,factory,w,deadline) {
+  try {
+    if (w.initialInputs!==undefined) {
+      requireProof(w.kind==='REPLAYED_PATH' && Array.isArray(w.steps) &&
+        w.steps.length>=1 && w.steps.length<=16);
+      const matches=x=>JSON.stringify(x)===JSON.stringify(w.initialInputs);
+      const ordinary=initialSamples(m).some(matches) && validSteps(m,w.steps);
+      if (!ordinary) {
+        // Check declared input types, then replay from scratch. Discovery
+        // heuristics and fast-session snapshots are not evidence.
+        const safe=Number.isSafeInteger;
+        requireProof(Object.entries(w.initialInputs).every(([k,v])=>safe(v) &&
+          m.values.some(x=>x.storage==='input' && x.type==='int' && x.name===k)));
+        for (const s of w.steps) {
+          const e=m.events.find(e=>e.name===s.name);
+          requireProof(e && Object.keys(s.input).length===e.parameters.length &&
+            e.parameters.every(p=>Object.hasOwn(s.input,p.name) &&
+              (p.type==='bool'?typeof s.input[p.name]==='boolean':p.type==='int' && safe(s.input[p.name]))));
+        }
+      }
+      const actual=replay(factory,w.steps,deadline,w.steps.length,false,w.initialInputs);
+      return !!actual && JSON.stringify(actual)===JSON.stringify(w);
+    }
+    if (w.steps!==undefined && w.prefix>0) {
+      requireProof(w.kind==='INDUCTIVE_PATH' && supported(m) && Array.isArray(w.steps) &&
+        Number.isInteger(w.prefix) && w.prefix<=15 && w.period===1 && w.steps.length===w.prefix+1 &&
+        w.steps.every(s=>m.events.some(e=>e.name===s.name && !e.parameters.length) &&
+          !Object.keys(s.input).length));
+      return JSON.stringify(check(m,factory,prefixLabel(w.steps),w.prefix,1,deadline,false,w.steps))===JSON.stringify(w);
+    }
+    if (w.steps!==undefined) {
+      requireProof(validSteps(m,w.steps) && w.event===label(w.steps));
+      if (w.kind==='REPLAYED_PATH') {
+        const x=replay(factory,w.steps,deadline,Number(w.firstUnsafeDispatch));
+        return !!x && JSON.stringify(x)===JSON.stringify(w);
+      }
+      requireProof(w.kind==='INDUCTIVE_PATH' && supported(m) &&
+        w.prefix===0 && w.period===w.steps.length &&
+        w.steps.every(s=>s.name && Object.values(s.input).every(Number.isSafeInteger)));
+      return JSON.stringify(check(m,factory,w.event,0,w.period,deadline,false,w.steps))===JSON.stringify(w);
+    }
+    requireProof(supported(m) && m.events.some(e=>e.name===w.event && !e.parameters.length));
+    if (w.kind==='REPLAYED_PATH') {
+      const count=Number(w.firstUnsafeDispatch);
+      requireProof(Number.isInteger(count) && count>=1 && count<=64 && w.replayedDispatches===count);
+      const replay=factory.createSession();
+      requireProof(replay.start({}).ok);
+      for (let j=1;j<count;j++) {
+        requireProof(Date.now()<deadline);
+        const step=replay.dispatch(w.event,{});
+        requireProof(step.ok && !step.rejected);
+      }
+      return replay.dispatch(w.event,{}).code==='EVAL_OVERFLOW';
+    }
+    requireProof(w.kind==='INDUCTIVE_PATH' && Number.isInteger(w.prefix) &&
+      w.prefix>=0 && w.prefix<=8 && Number.isInteger(w.period) && w.period>=1 && w.period<=6);
+    return JSON.stringify(check(m,factory,w.event,w.prefix,w.period,deadline))===JSON.stringify(w);
+  } catch { return false; }
+}
+
+function discover(m,factory,deadline) {
+  if (!supported(m)) return null;
+  for (const {name,parameters} of m.events.slice(0,8)) {
+    if (parameters.length || Date.now()>=deadline) continue;
+    try {
+      const s=factory.createSession({fast:true});
+      if (!s.start({}).ok) continue;
+      const ids=[];
+      for (let i=1;i<=64 && Date.now()<deadline;i++) {
+        const r=s.dispatch(name,{});
+        if (!r.ok || r.rejected || r.fired.length!==1) {
+          if (r.code==='EVAL_OVERFLOW') {
+            const replay=factory.createSession();
+            requireProof(replay.start({}).ok);
+            for (let j=1;j<i;j++) {
+              const step=replay.dispatch(name,{});
+              requireProof(step.ok && !step.rejected);
+            }
+            if (replay.dispatch(name,{}).code==='EVAL_OVERFLOW')
+              return {kind:'REPLAYED_PATH',event:name,firstUnsafeDispatch:String(i),replayedDispatches:i};
+          }
+          break;
+        }
+        ids.push(r.fired[0]);
+      }
+      for (let prefix=0;prefix<=8;prefix++) for (let period=1;period<=6;period++) {
+        if (Date.now()>=deadline) return null;
+        if (prefix+3*period>ids.length || !ids.slice(prefix).every((id,i)=>id===ids[prefix+i%period])) continue;
+        try { return check(m,factory,name,prefix,period,deadline,true); } catch { break; }
+      }
+    } catch { /* An unavailable replay supplies no evidence. */ }
+  }
+  return null;
+}
+// Only the supplied engine selects transitions, resolves ancestors, runs
+// automatic actions and advances timers. Search nodes hold its snapshots.
+function label(steps) {
+  return steps.map(s=>s.name ? s.name+(Object.keys(s.input).length?JSON.stringify(s.input):'') :
+    'advance('+s.duration+')').join(' → ');
+}
+function samples(m) {
+  const out=[];
+  for (const e of m.events.slice(0,8)) {
+    if (e.parameters.length>3) continue;
+    let rows=[{}];
+    for (const p of e.parameters) {
+      const values=p.type==='int'?[1,0,10,-1]:p.type==='bool'?[false,true]:[];
+      rows=rows.flatMap(r=>values.map(v=>({...r,[p.name]:v}))).slice(0,16);
+    }
+    for (const input of rows) out.push({name:e.name,input});
+  }
+  return out;
+}
+function validSteps(m,steps) {
+  if (!Array.isArray(steps) || !steps.length || steps.length>6) return false;
+  const allowed=new Set(samples(m).map(s=>JSON.stringify(s)));
+  return steps.every(s=>allowed.has(JSON.stringify(s)) ||
+    (Number.isSafeInteger(s.duration) && s.duration>0 && Object.keys(s).length===1));
+}
+function execute(session,step) {
+  return step.name ? session.dispatch(step.name,step.input) : session.advance(step.duration);
+}
+function replay(factory,steps,deadline,limit=2048,fast=false,initialInputs) {
+  requireProof(Number.isInteger(limit) && limit>0 && limit<=2048);
+  const s=factory.createSession({fast});
+  requireProof(s.start(initialInputs??{}).ok);
+  for (let i=0;i<limit && Date.now()<deadline;i++) {
+    const r=execute(s,steps[i%steps.length]);
+    if (r.code==='EVAL_OVERFLOW')
+      return {kind:'REPLAYED_PATH',event:label(steps),steps,...(initialInputs?{initialInputs}:{}),
+        firstUnsafeDispatch:String(i+1),replayedDispatches:i+1};
+    if (!r.ok || r.rejected || !r.fired.length) break;
+  }
+  return null;
+}
+function mixed(m,factory,deadline) {
+  if (Date.now()>=deadline || m.states.length>64 || m.transitions.length>128) return null;
+  const actions=samples(m),flat=supported(m);
+  if (flat && actions.length<2 && !m.events.some(e=>e.parameters.length)) return null;
+  try {
+    const s=factory.createSession({fast:true});
+    if (!s.start({}).ok) return null;
+    const root=s.snapshot(),queue=[{snap:root,path:[]}],cycles=[];
+    for (let i=0;i<queue.length && i<96;i++) {
+      const {snap,path}=queue[i];
+      const choices=actions.slice();
+      for (const t of Object.values(snap.timers||{}))
+        if (t.running && t.remaining>0) choices.unshift({duration:t.remaining});
+      for (const step of choices) {
+        if (Date.now()>=deadline) return null;
+        s.restore(snap);
+        const r=execute(s,step),steps=[...path,step];
+        if (r.code==='EVAL_OVERFLOW') return replay(factory,steps,deadline,steps.length);
+        if (!r.ok || r.rejected || !r.fired.length) continue;
+        const next=s.snapshot();
+        if (next.leafState===root.leafState) {
+          if (flat && steps.every(a=>Object.values(a.input).every(Number.isSafeInteger))) {
+            try { return check(m,factory,label(steps),0,steps.length,deadline,true,steps); }
+            catch { /* No inductive trajectory for this sequence. */ }
+          }
+          // A repeated copy of a shorter cycle has the same infinite input stream.
+          if (cycles.length<16 && !cycles.some(c=>steps.length%c.length===0 &&
+              steps.every((a,j)=>JSON.stringify(a)===JSON.stringify(c[j%c.length]))))
+            cycles.push(steps);
+        }
+        if (steps.length<6 && queue.length<96) queue.push({snap:next,path:steps});
+      }
+    }
+    // Give every candidate a short replay before sharing one extended
+    // replay budget across automatic chains. Exhaustion proves nothing.
+    for (const steps of cycles) {
+      if (Date.now()>=deadline) return null;
+      const w=replay(factory,steps,deadline,64,true);
+      if (w) return w;
+    }
+    if (cycles.length && m.transitions.some(t=>t.triggerKind==='auto')) {
+      const limit=Math.floor(2048/cycles.length);
+      for (const steps of cycles) {
+        if (Date.now()>=deadline) break;
+        const w=replay(factory,steps,deadline,limit,true);
+        if (w) return w;
+      }
+    }
+  } catch { /* Unsupported inputs or snapshots supply no evidence. */ }
+  return null;
+}
+
+// Sample one integer input at a time. A miss never proves safety.
+function initialSamples(m) {
+  return m.values.filter(v=>v.storage==='input' && v.type==='int').slice(0,3)
+    .flatMap(v=>[10,1,0,-1,Number.MAX_SAFE_INTEGER,Number.MIN_SAFE_INTEGER]
+      .filter(n=>n!==v.initial.value).map(n=>({[v.name]:n})));
+}
+function initialWitness(m,factory,deadline) {
+  let remaining=144;
+  const inputs=initialSamples(m);
+  if (!inputs.length || Date.now()>=deadline) return null;
+  const events=samples(m).slice(0,6);
+  const end=Math.min(deadline,Date.now()+30);
+  for (const input of inputs) {
+    try {
+      const s=factory.createSession({fast:true});
+      if (!s.start(input).ok) continue;
+      const root=s.snapshot();
+      for (const a of events) {
+        if (--remaining<0 || Date.now()>=end) return null;
+        s.restore(root);
+        const first=execute(s,a);
+        if (first.code==='EVAL_OVERFLOW') return replay(factory,[a],deadline,1,false,input);
+        if (!first.ok || first.rejected) continue;
+        const after=s.snapshot();
+        for (const b of events) {
+          if (--remaining<0 || Date.now()>=end) return null;
+          s.restore(after);
+          if (execute(s,b).code==='EVAL_OVERFLOW')
+            return replay(factory,[a,b],deadline,2,false,input);
+        }
+      }
+    } catch { /* The supplied engine must accept this input and replay. */ }
+  }
+  return null;
+}
+function boundaryWitness(m,factory,deadline) {
+  if (Date.now()>=deadline) return null;
+  let remaining=96;
+  const end=Math.min(deadline,Date.now()+50);
+  const {boundarySamples}=require('./integer-inputs.cjs');
+  const rows=boundarySamples(m,end);
+  if (!rows.length) return null;
+  const other=samples(m).slice(0,6);
+  function attempt(path,inputs) {
+    remaining-=path.length;
+    if (remaining<0) return null;
+    try {
+      const w=replay(factory,path,end,path.length,true,inputs);
+      if (w && w.replayedDispatches===path.length) return w;
+    } catch { /* Only a fresh replay can establish a witness. */ }
+    return null;
+  }
+  // Budget each reachable first step together with its continuations.
+  // Otherwise a large argument product can starve the second dispatch.
+  const follow=samples(m).filter(s=>!Object.keys(s.input).length).slice(0,3);
+  for (const {step,inputs} of rows) {
+    if (remaining<=32 || Date.now()>=end) break;
+    try {
+      const s=factory.createSession({fast:true});
+      if (!s.start(inputs).ok) continue;
+      remaining--;
+      const first=execute(s,step);
+      if (first.code==='EVAL_OVERFLOW') return attempt([step],inputs);
+      if (!first.ok || first.rejected || !first.fired.length) continue;
+      const snap=s.snapshot();
+      for (const b of follow) {
+        if (remaining<=32 || Date.now()>=end) break;
+        s.restore(snap);
+        remaining--;
+        if (execute(s,b).code==='EVAL_OVERFLOW') return attempt([step,b],inputs);
+      }
+    } catch { /* Rejected start or unsupported snapshot. */ }
+  }
+  for (const a of other) {
+    if (remaining<=0 || Date.now()>=end) return null;
+    try {
+      const s=factory.createSession({fast:true});
+      if (!s.start({}).ok) continue;
+      remaining--;
+      const r=execute(s,a);
+      if (!r.ok || r.rejected) continue;
+      for (const {step,inputs} of boundarySamples(m,end,s.snapshot().variables)) {
+        if (remaining<=0 || Date.now()>=end) return null;
+        const w=attempt([a,step],inputs);
+        if (w) return w;
+      }
+    } catch { /* No prefix available. */ }
+  }
+  for (const {step,inputs} of rows) for (const b of other) {
+    if (remaining<=0 || Date.now()>=end) return null;
+    const w=attempt([step,b],inputs);
+    if (w) return w;
+  }
+  return null;
+}
+function prefixLabel(steps) {
+  return label(steps.slice(0,-1))+' → ('+label(steps.slice(-1))+')*';
+}
+function pathWitness(m,factory,deadline) {
+  if (Date.now()>=deadline || !supported(m)) return null;
+  const result=require('./integer-paths.cjs').guided(m,factory,deadline,steps=>{
+    try { return check(m,factory,prefixLabel(steps),steps.length-1,1,deadline,true,steps); }
+    catch { return null; }
+  });
+  if (!result || result.kind==='INDUCTIVE_PATH') return result;
+  return replay(factory,result.steps,deadline,result.steps.length,false,result.inputs);
+}
+function integerWitness(m,factory,deadline) {
+  const oldEnd=Math.min(deadline,Date.now()+150);
+  const end=m.transitions.some(t=>t.triggerKind==='auto')?deadline:oldEnd;
+  const w=discover(m,factory,end) || initialWitness(m,factory,end) ||
+    boundaryWitness(m,factory,end) || mixed(m,factory,end) || pathWitness(m,factory,deadline);
+  return w && verifyWitness(m,factory,w,deadline) ? w : null;
+}
+module.exports={integerWitness,verifyWitness};
 
 },
 "@stateprove/core/src/interpolate.cjs": function(module, exports, require) {
@@ -14241,6 +15345,62 @@ function cutPredicates(proof, n, varOf, { maxPerCut = 12, maxLemmas = 4000, fark
 const mt2q = (s) => { const [a, b] = String(s).split('/'); return R.q(BigInt(a), BigInt(b || '1')); };
 
 module.exports = { core, project, cutPredicates };
+
+},
+"@stateprove/core/src/ir-integers.cjs": function(module, exports, require) {
+'use strict';
+// Keep the original model for execution. This view removes only a passive
+// XState root and literal boolean identities from the arithmetic analysis.
+function normalize(e) {
+  if (!e) return null;
+  if (e.kind==='UnaryExpression' && e.operator==='NOT') {
+    const a=normalize(e.operand);
+    if (a.kind==='Literal' && a.literalType==='bool')
+      return {...a,value:!(a.value===true || a.value==='true')};
+    const op=new Map([['<','>='],['<=','>'],['>','<='],['>=','<'],['==','!='],['!=','==']]).get(a.operator);
+    return op && a.kind==='BinaryExpression'?{...a,operator:op}:e;
+  }
+  if (e.kind!=='BinaryExpression' || !['AND','OR'].includes(e.operator)) return e;
+  const left=normalize(e.left);
+  if (left.kind==='Literal' && left.literalType==='bool') {
+    const yes=left.value===true || left.value==='true';
+    return yes===(e.operator==='AND')?normalize(e.right):left;
+  }
+  return {...e,left,right:normalize(e.right)};
+}
+function condition(e) {
+  const a=normalize(e);
+  return a?.kind==='Literal' && a.literalType==='bool' && (a.value===true || a.value==='true')?null:a;
+}
+function view(m) {
+  if (m.timers.length || m.values.some(v=>v.type!=='int' || v.storage!=='var') ||
+      m.states.some(s=>s.entry || s.exit) ||
+      m.transitions.some(t=>t.triggerKind!=='event' || t.sourceKind!=='state')) return null;
+  const root=m.states.find(s=>s.name===m.initial && !s.leaf);
+  const states=m.states.filter(s=>s!==root);
+  if (!states.length || states.some(s=>!s.leaf || (s.parent??null)!==(root?.name??null))) return null;
+  const names=new Set(states.map(s=>s.name));
+  const initial=root?.initialChild??m.initial;
+  if (!names.has(initial) || m.transitions.some(t=>!names.has(t.source) || (t.target && !names.has(t.target)))) return null;
+  return {...m,initial,states:states.map(s=>{
+    const a=root?.invariant,b=s.invariant;
+    return {...s,parent:null,invariant:condition(a && b?{kind:'BinaryExpression',operator:'AND',left:a,right:b}:a||b)};
+  }),transitions:m.transitions.map(t=>({...t,guard:condition(t.guard)}))};
+}
+function integerEvidenceIR(model,{deadline,search=true}) {
+  if (Date.now()>=deadline) return null;
+  const m=view(model);
+  if (!m) return null;
+  const lemma=require('./integer-lattice.cjs').integerLattice(m,deadline) ||
+    require('./integer-box.cjs').integerBox(m,deadline) ||
+    require('./integer-inputs.cjs').integerInputs(m,deadline);
+  if (lemma) return {result:'NONE',lemma,expressions:'checked: inductive integer bounds'};
+  if (!search) return null;
+  const factory=require('./ir-stepper.cjs').createIRStepEngineFactory(model);
+  const witness=require('./integer-witness.cjs').integerWitness(m,factory,deadline);
+  return witness?{result:'FOUND',witness}:null;
+}
+module.exports={integerEvidenceIR};
 
 },
 "@stateprove/core/src/ir-stepper.cjs": function(module, exports, require) {
@@ -15874,6 +17034,17 @@ function prove(M, engineFactory, opts = {}) {
 // integers of V53 was PROVED, overflow NONE there while prove said FAILS): the second proof of the overflow (expressions), the bounded
 // search in binary64 of a model with reals, and PROVED_EXACT_REALS
 function finishProve(M, engineFactory, opts, out, tStart) {
+  if (out.result==='PROVED' && out.overflow?.result==='NOT_EXCLUDED' &&
+      engineFactory.compilation?.ir && !out.reals && !opts.skipOverflow && opts.integerWitness!==false) {
+    // Generated automatic chains can require a longer concrete replay.
+    const budget=M.transitions.some(t=>t.triggerKind==='auto') ? 1400 : 250;
+    const deadline=Math.min(tStart+(opts.timeoutMs??120000),Date.now()+budget);
+    if (Date.now()<deadline) {
+      const witness=require('./integer-witness.cjs').integerWitness(M,engineFactory,deadline);
+      if (witness) Object.assign(out.overflow,{result:'FOUND',witness});
+      out.ms=Date.now()-tStart;
+    }
+  }
   if (out.overflow?.notShownInTime) {
     out.overflow.pendingWrites = require('./integer-sites.cjs').integerSites(M, out.overflow);
   }
@@ -15888,8 +17059,22 @@ function finishProve(M, engineFactory, opts, out, tStart) {
       itpUsed: out.interpolation?.used ?? stats?.itpUsed ?? null,
     };
   }
-  if (out.result === 'PROVED' && out.overflow && out.overflow.result === 'NONE') {
-
+  if (out.result==='PROVED' && ['NONE','NOT_EXCLUDED'].includes(out.overflow?.result) &&
+      engineFactory.compilation?.ir && !out.reals && !opts.skipOverflow) {
+    const deadline=tStart+(opts.timeoutMs??120000);
+    if (Date.now()<deadline) {
+      const lemma=require('./integer-lattice.cjs').integerLattice(M,deadline) ||
+        require('./integer-box.cjs').integerBox(M,deadline) ||
+        require('./integer-inputs.cjs').integerInputs(M,deadline);
+      if (lemma) out.overflow={result:'NONE',lemma,
+        expressions:lemma.kind==='INTEGER_INPUTS'
+          ? 'Inductive integer bounds checked for every safe input and event argument.'
+          : lemma.kind==='INTEGER_BOX'
+          ? 'All integer operations checked by induction over independent intervals.'
+          : 'All integer operations checked by induction over a common integer parameter.'};
+    }
+  }
+  if (out.result === 'PROVED' && out.overflow && out.overflow.result === 'NONE' && !out.overflow.lemma) {
     const { timeoutMs = 120000, depth = 30, z3, solver = 'own' } = opts, t0 = Date.now(), ms = Math.max(0, Math.min(timeoutMs, capOf(timeoutMs)(30000), tStart + timeoutMs - t0));
     // (① (a)(b)): the inputs, the arguments and the time as V53 takes them (safeIn), as for the values kept
     let Ex = null; try { Ex = encoder(M, { math: false, safeIn: true }); } catch (e) { if (!(e instanceof Unsupported)) throw e; }
@@ -19163,7 +20348,7 @@ function assessProof(report, { strictCi = false } = {}) {
   const ci = { passed: reasons.length === 0, reasons };
   const passed = strictCi ? ci.passed : report.ci?.passed !== false &&
     ['PROVED', 'PROVED_EXACT_REALS'].includes(report.result);
-  return { certificateStatus: status, ci, exitCode: report.result === 'FAILS' ? 1 : passed ? 0 : 2 };
+  return { certificateStatus: status, ci, exitCode: report.result === 'FAILS' || report.overflow?.result === 'FOUND' ? 1 : passed ? 0 : 2 };
 }
 module.exports = { certificateStatus, assessProof };
 
@@ -25633,7 +26818,11 @@ function withActorReplay(result, machine, M, opts) {
       abstractResult: result,
     };
   }
-  if (!opts.replayOnActor || result.result !== 'FAILS' || !result.replay?.length) return result;
+  if (!opts.replayOnActor || result.result !== 'FAILS') return result;
+  if (!result.replay?.length) {
+    return result.confirmation?.reason==='REPLAY_LIMIT'
+      ? {...result,result:'UNKNOWN',code:'REPLAY_LIMIT',modelResult:'FAILS'} : result;
+  }
   const actorReplay = replayStepsOnActor(machine, M, result.replay, opts.xstate);
   if (!actorReplay.failed || actorReplay.code !== result.code ||
       actorReplay.trace.length !== result.replay.length || actorReplay.trace.some(t => t.result.rejected)) {
@@ -25647,8 +26836,9 @@ function proveXState(machineOrConfig, opts = {}) {
   try {
     const M = xstateToIR(machineOrConfig, opts);
     const factory = factoryFor(machineOrConfig, M, opts);
+    const end=Date.now()+(opts.timeoutMs??120000);
     const result = core.prove(M, factory, opts.proofEngine ? opts : { ...opts, quickConcrete: opts.quickConcrete ?? 'auto' });
-    return withActorReplay(result, machineOrConfig, M, opts);
+    return withActorReplay(require('./integer-report.cjs').integerReport(M,result,opts,end), machineOrConfig, M, opts);
   } catch (e) {
     if (e instanceof core.Unsupported || (e && e.code === 'PROVE_NOT_SUPPORTED')) {
       return {
@@ -25666,8 +26856,9 @@ async function proveXStateAsync(machineOrConfig, opts = {}) {
   try {
     const M = xstateToIR(machineOrConfig, opts);
     const factory = factoryFor(machineOrConfig, M, opts);
+    const end=Date.now()+(opts.timeoutMs??120000);
     const result = await core.proveAsync(M, factory, opts.proofEngine ? opts : { ...opts, quickConcrete: opts.quickConcrete ?? 'auto' });
-    return withActorReplay(result, machineOrConfig, M, opts);
+    return withActorReplay(require('./integer-report.cjs').integerReport(M,result,opts,end), machineOrConfig, M, opts);
   } catch (e) {
     if (e instanceof core.Unsupported || (e && e.code === 'PROVE_NOT_SUPPORTED')) {
       return {
@@ -25703,7 +26894,13 @@ function replayStepsOnActor(machine, M, replaySteps, xstateRuntime) {
       else if (st.op === 'setInputs') r = eng.setInputs(st.inputs || {});
       else if (st.op === 'advance') r = eng.advance(st.d);
       else continue;
-      trace.push({ step: st, result: r, snapshot: eng.snapshot() });
+      const snapshot=eng.snapshot();
+      if ((r.ok || r.code==='INVARIANT_VIOLATION') && M.values.some(v=>
+          v.storage==='var' && v.type==='int' && typeof snapshot.variables[v.name]==='number' &&
+          !Number.isSafeInteger(snapshot.variables[v.name]))) {
+        r={ok:false,code:'EVAL_OVERFLOW',message:'Actor context exceeds the safe integer range.'};
+      }
+      trace.push({ step: st, result: r, snapshot });
       if (!r.ok && !r.rejected) return { failed: true, code: r.code, message: r.message, trace };
     }
     return { failed: false, trace };
@@ -25733,6 +26930,44 @@ module.exports = {
   assign,
   parseExpr,
 };
+
+},
+"@stateprove/xstate/src/integer-report.cjs": function(module, exports, require) {
+'use strict';
+const core=require('@stateprove/core');
+
+// Only expand paths we can replay, never send a compressed loop to an actor.
+function concreteSteps(model,w,end) {
+  const n=Number(w.firstUnsafeDispatch);
+  if (!Number.isSafeInteger(n) || n<1 || n>=10000) return null;
+  const session=core.createIRStepEngineFactory(model).createSession();
+  const start=session.start({});
+  if (!start.ok) return null;
+  const steps=[{op:'start',inputs:{},code:start.code}];
+  const cycle=w.steps??[{name:w.event,input:{}}],prefix=w.steps?(w.prefix??0):0;
+  for (let i=0;i<n;i++) {
+    if (Date.now()>=end) return null;
+    const a=cycle[i<prefix?i:prefix+(i-prefix)%(cycle.length-prefix)];
+    const r=session.dispatch(a.name,a.input);
+    if (i===n-1?r.code!=='EVAL_OVERFLOW':!r.ok || r.rejected) return null;
+    steps.push({op:'dispatch',event:a.name,args:a.input,code:r.code});
+  }
+  return steps;
+}
+function integerReport(model,report,opts,end) {
+  if (report.result!=='PROVED' || !['NONE','NOT_EXCLUDED'].includes(report.overflow?.result) ||
+      opts.proofEngine || opts.abstractEffects || opts.skipOverflow || opts.useRealActor ||
+      report.reals || Date.now()>=end) return report;
+  const search=report.overflow.result==='NOT_EXCLUDED' && opts.integerWitness!==false;
+  const evidence=core.integerEvidenceIR(model,{deadline:Math.min(end,Date.now()+250),search});
+  if (!evidence) return report;
+  if (evidence.result==='NONE') return {...report,overflow:evidence};
+  const replay=concreteSteps(model,evidence.witness,end);
+  if (!replay && Number(evidence.witness.firstUnsafeDispatch)<10000) return report;
+  return {...report,overflow:evidence,mathematicalResult:'PROVED',result:'FAILS',code:'EVAL_OVERFLOW',
+    ...(replay?{replay}:{replay:undefined,confirmation:{confirmed:false,mode:'MODEL',reason:'REPLAY_LIMIT'}})};
+}
+module.exports={integerReport};
 
 },
 "@stateprove/xstate/src/invocations.cjs": function(module, exports, require) {
@@ -26563,6 +27798,22 @@ function validate(model,steps) {
   }
 }
 
+// Replay the original IR as well as the actor. A safe final context can
+// conceal an unsafe intermediate expression such as (n + 1) - 1.
+function checkArithmetic(model,steps,original) {
+  const session=require('@stateprove/core').createIRStepEngineFactory(model).createSession();
+  for (const [i,step] of steps.entries()) {
+    if (step.op==='advance') throw Error('UNSUPPORTED_TIMER_TRACE');
+    const r=i ? session.dispatch(step.event,step.args??{}) : session.start({});
+    if (i===steps.length-1) {
+      if (original && r.code==='EVAL_OVERFLOW') return;
+      if (!original && i && r.rejected && ['EVENT_UNHANDLED','EVENT_GUARD_REJECTED'].includes(r.code)) return;
+    }
+    if (!r.ok || r.rejected) throw Error(r.code+' at step '+i);
+  }
+  if (original) throw Error('OVERFLOW_NOT_REPRODUCED');
+}
+
 // This runs trusted application code. Only a final guard rejection is an
 // acceptable repair; losing a prefix would silently disable the regression.
 function runActorRegression(machine,fixture) {
@@ -26572,6 +27823,7 @@ function runActorRegression(machine,fixture) {
   const current=invariants(model);
   if (!current.length || (expected && JSON.stringify(current)!==JSON.stringify(expected)))
     throw Error('INVARIANT_CHANGED');
+  if (fixture.checkArithmetic) checkArithmetic(model,steps,false);
   const result=require('./index.cjs').replayOnXStateActor(machine,steps,undefined,{eventParameters});
   if (result.failed) throw Error(result.code+' at step '+(result.trace.length-1));
   if (result.trace.length!==steps.length) throw Error('INCOMPLETE_TRACE');
@@ -26583,14 +27835,17 @@ function runActorRegression(machine,fixture) {
 
 // Generation is data-only. The test loads the subject only at test time.
 function generateActorRegression(model,report,{runner='node'}={}) {
+  const overflow=report.code==='EVAL_OVERFLOW';
   if (!['node','vitest'].includes(runner) || report.result!=='FAILS' ||
-      report.code!=='INVARIANT_VIOLATION' || report.model!==model.name) throw Error('INVARIANT_COUNTEREXAMPLE_REQUIRED');
+      (!overflow && report.code!=='INVARIANT_VIOLATION') || report.model!==model.name) throw Error('INVARIANT_COUNTEREXAMPLE_REQUIRED');
+  if (overflow && report.confirmation?.reason==='REPLAY_LIMIT') throw Error('REPLAY_LIMIT');
   validate(model,report.replay);
+  if (overflow) checkArithmetic(model,report.replay,true);
   const expected=invariants(model);
   if (!expected.length) throw Error('INVARIANT_REQUIRED');
   const eventParameters=Object.fromEntries(model.events.filter(e=>e.parameters.length)
     .map(e=>[e.name,e.parameters.map(p=>p.name)]));
-  const fixture=JSON.stringify({expected,steps:report.replay,eventParameters});
+  const fixture=JSON.stringify({expected,checkArithmetic:overflow,steps:report.replay,eventParameters});
   const imports=runner==='node'
     ? "const {test} = require('node:test');"
     : "import {test} from 'vitest';\nimport {createRequire} from 'node:module';\nconst require = createRequire(import.meta.url);";

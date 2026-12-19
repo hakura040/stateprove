@@ -51,6 +51,7 @@ module.exports = {
 
   // Replay & generic IR StepEngine
   replay: replayMod.replay,
+  integerEvidenceIR: require("./ir-integers.cjs").integerEvidenceIR,
   IRStepEngine: stepperMod.IRStepEngine,
   createIRStepEngineFactory: stepperMod.createIRStepEngineFactory,
 

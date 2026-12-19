@@ -1,0 +1,22 @@
+language dpp 1.0;
+model Transfer {
+  var held: int = 0;
+  var total: int = 0;
+  event HOLD(amount: int);
+  event CONFIRM(code: int);
+  event POST;
+  initial Idle;
+  state Idle {}
+  state Pending {}
+  state Confirmed {}
+  transition Hold from Idle on HOLD external to Pending priority normal {
+    guard amount >= 700 AND amount <= 1200;
+    action { held = amount; }
+  }
+  transition Confirm from Pending on CONFIRM external to Confirmed priority normal {
+    guard code == held + 37;
+  }
+  transition Post from Confirmed on POST external to Idle priority normal {
+    action { total = held + 9007199254740000; }
+  }
+}

@@ -1,0 +1,22 @@
+language dpp 1.0;
+model Retry {
+  const Limit: int = 3;
+  var attempts: int = 0;
+  var queued: int = 0;
+  event RETRY;
+  event ADD;
+  event RESET;
+  initial Ready;
+  state Ready { invariant attempts <= Limit AND queued <= 20; }
+  transition Try from Ready on RETRY internal priority normal {
+    guard attempts < Limit;
+    action { attempts = attempts + 1; }
+  }
+  transition Queue from Ready on ADD internal priority normal {
+    guard 18 >= queued;
+    action { queued = queued + 2; }
+  }
+  transition Clear from Ready on RESET internal priority normal {
+    action { attempts = 0; queued = 0; }
+  }
+}

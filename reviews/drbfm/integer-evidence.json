@@ -1,0 +1,215 @@
+{
+  "schema": "stateprove-drbfm/1",
+  "release": "integer-evidence",
+  "choice": "table",
+  "base": "f0ace74c12538c4ec42bd81421f1d7129dd4d68a",
+  "forUser": true,
+  "changes": [
+    {
+      "id": "reports",
+      "change": "Report integer evidence and fail CI on a demonstrated overflow",
+      "files": [
+        "packages/cli/src/cli.cjs",
+        "packages/cli/src/reports.cjs",
+        "packages/cli/src/typescript.cjs",
+        "packages/core/src/verdict.cjs"
+      ],
+      "failureModes": [
+        {
+          "mode": "A mathematical invariant masks an unsafe operation or a compressed trace is described as replayed",
+          "effect": "An unsafe deployment passes the check",
+          "tests": [
+            "integer-witness",
+            "xstate-integers",
+            "cli-and-mcp",
+            "ci-policy",
+            "certificate-status",
+            "security-controls",
+            "discovery",
+            "ecosystem",
+            "english-guides",
+            "explain",
+            "inspect-project",
+            "mcp-entry",
+            "mcp-regression",
+            "mcp-review",
+            "mcp-xstate",
+            "project",
+            "typescript"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "actor",
+      "change": "Check integer evidence on supported XState models and keep actor confirmation distinct",
+      "files": [
+        "benchmarks/integers/cases.cjs",
+        "packages/core/src/ir-integers.cjs",
+        "packages/xstate/index.d.ts",
+        "packages/xstate/src/index.cjs",
+        "packages/xstate/src/integer-report.cjs",
+        "packages/xstate/src/regression.cjs",
+        "packages/xstate/typescript.cjs",
+        "tests/xstate-integers.test.cjs"
+      ],
+      "failureModes": [
+        {
+          "mode": "A witness is expanded past its limit or an intermediate value is never observed",
+          "effect": "An actor is reported to reproduce a model-only error",
+          "tests": [
+            "xstate-integers",
+            "xstate-oracle",
+            "xstate-command",
+            "xstate-integration",
+            "adapter",
+            "actor-clock",
+            "parallel",
+            "parallel-benchmark",
+            "parallel-certificate",
+            "parallel-compare",
+            "parallel-oracle",
+            "parallel-regression",
+            "parallel-symmetry",
+            "v6",
+            "xstate",
+            "xstate-auto-invoke",
+            "xstate-completion",
+            "xstate-coverage",
+            "xstate-diagnostics",
+            "xstate-differential",
+            "xstate-fuzz",
+            "xstate-integrity",
+            "xstate-invoke",
+            "xstate-liveness",
+            "xstate-mailbox",
+            "xstate-real",
+            "xstate-safety",
+            "xstate-system",
+            "xstate-temporal",
+            "xstate-time-replay",
+            "xstate-timers",
+            "xstate-trace-analysis",
+            "xstate-typed",
+            "xstate-windows"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "inventory",
+      "change": "Register six synthetic test models and public test targets",
+      "files": [
+        "scripts/check-public.cjs",
+        "tests/pack-targets.json"
+      ],
+      "failureModes": [
+        {
+          "mode": "An unreviewed model is included or tests are not selected",
+          "effect": "The distribution contains unrelated files or lacks regression coverage",
+          "tests": [
+            "drbfm",
+            "public-inventory",
+            "prove-corpus",
+            "docs"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bounds",
+      "change": "Verify input, lattice and independent bounds and replay or certify overflow paths",
+      "files": [
+        "benchmarks/integers/coupled.dpp",
+        "benchmarks/integers/odd.dpp",
+        "benchmarks/integers/payment.dpp",
+        "benchmarks/integers/retry.dpp",
+        "benchmarks/integers/settlement.dpp",
+        "benchmarks/integers/transfer.dpp",
+        "packages/core/index.d.ts",
+        "packages/core/src/index.cjs",
+        "packages/core/src/integer-box.cjs",
+        "packages/core/src/integer-inputs.cjs",
+        "packages/core/src/integer-lattice.cjs",
+        "packages/core/src/integer-paths.cjs",
+        "packages/core/src/integer-witness.cjs",
+        "packages/core/src/orchestrator.cjs",
+        "packages/playground/index.html",
+        "tests/core-and-dpp.test.cjs",
+        "tests/integer-box.test.cjs",
+        "tests/integer-cycle.test.cjs",
+        "tests/integer-inputs.test.cjs",
+        "tests/integer-lattice.test.cjs",
+        "tests/integer-paths.test.cjs",
+        "tests/integer-witness.test.cjs",
+        "tests/lasso-budget.test.cjs",
+        "tests/lasso-incremental.test.cjs",
+        "tests/quadratic-growth.test.cjs"
+      ],
+      "failureModes": [
+        {
+          "mode": "A skipped guard, update order or invalid recurrence leads to a false proof or witness",
+          "effect": "The safe integer verdict disagrees with execution",
+          "tests": [
+            "integer-inputs",
+            "integer-witness",
+            "integer-cycle",
+            "integer-box",
+            "integer-paths",
+            "integer-lattice",
+            "integer-sites",
+            "core-and-dpp",
+            "lasso-budget",
+            "quadratic-growth",
+            "proof-planning",
+            "purity-and-playground",
+            "audit-regressions",
+            "bound-groups",
+            "bridge-loss",
+            "code-audit-regressions",
+            "counter-paths",
+            "deadline-policy",
+            "dpp-fix",
+            "dpp-oracle",
+            "dpp-semantics",
+            "explosion",
+            "guard-paths",
+            "hierarchy",
+            "incremental",
+            "language",
+            "lasso-incremental",
+            "lasso-prefix",
+            "lean",
+            "mixed",
+            "network",
+            "payload-guidance",
+            "phase2-phase3",
+            "proof-engine",
+            "proof-work",
+            "propagation-budget",
+            "public-soundness",
+            "query-reuse",
+            "quick-concrete",
+            "recovered-verdicts",
+            "relational-lemmas",
+            "relations",
+            "release-and-bugfixes",
+            "repair-review",
+            "research-models",
+            "research-telemetry",
+            "runtime-machines",
+            "runtime-replay",
+            "shared-deep",
+            "smt-bound-index",
+            "timer-plan",
+            "worker-bmc",
+            "workflow-regression"
+          ]
+        }
+      ]
+    }
+  ],
+  "all": {
+    "why": "An overflow result can change API, replay and process exit status."
+  }
+}
