@@ -1,0 +1,184 @@
+{
+  "schema": "sml-logic-contract/0.1",
+  "model": "DeliveryBinding",
+  "glossary": {
+    "events": {
+      "OBSERVE": {
+        "meaning": "Observe a stable snapshot",
+        "words": [
+          "observe"
+        ]
+      }
+    },
+    "states": {
+      "Waiting": {
+        "meaning": "Await the selected delivery",
+        "words": [
+          "waiting"
+        ]
+      },
+      "Bound": {
+        "meaning": "Recipient fixed",
+        "words": [
+          "bound"
+        ]
+      },
+      "Missing": {
+        "meaning": "Path unavailable",
+        "words": [
+          "missing"
+        ]
+      }
+    },
+    "values": {
+      "pinned": {
+        "meaning": "Recipient identity recorded",
+        "words": [
+          "pinned"
+        ]
+      }
+    }
+  },
+  "basis": {
+    "path": "requirements/delivery-binding.md",
+    "reference": "BIND-1"
+  },
+  "contracts": [
+    {
+      "id": "binding.wait",
+      "binding": {
+        "kind": "transition",
+        "transition": "Wait"
+      },
+      "summary": "Continue waiting",
+      "preconditions": [
+        "The selected input is pending"
+      ],
+      "postconditions": [
+        "Continue waiting"
+      ],
+      "onFailure": "Return an inconclusive result",
+      "stamp": {
+        "schema": "sml-contract-stamp/1",
+        "basisDigest": "b3aad3310e54af175d4ffdfce037a899b5b8baa18d43998e05a04be64e0c77b7",
+        "sectionDigest": "9ba6a2346610c609f785986de4d4af3439944d36eec71fe82e7543a898419e9e",
+        "model": {
+          "source": {
+            "kind": "StateSource",
+            "path": [
+              "Waiting"
+            ]
+          },
+          "target": null,
+          "trigger": {
+            "kind": "EventTrigger",
+            "event": "OBSERVE"
+          },
+          "transitionKind": "internal",
+          "priority": "normal",
+          "guardDigest": "b493f97cbd42b718a9a4e5cb0da3341f9555e3b78f0f77f47bc5907550edbccf",
+          "actionDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+          "behaviorDigest": "0b144d6b6d7953c7060f61024278295728aa4414643d6640905515c799d94c57"
+        }
+      }
+    },
+    {
+      "id": "binding.pin",
+      "binding": {
+        "kind": "transition",
+        "transition": "Pin"
+      },
+      "summary": "Pin the observed incarnation",
+      "preconditions": [
+        "The designated input ran and the path exists"
+      ],
+      "postconditions": [
+        "Pin the observed incarnation"
+      ],
+      "onFailure": "Return an inconclusive result",
+      "stamp": {
+        "schema": "sml-contract-stamp/1",
+        "basisDigest": "b3aad3310e54af175d4ffdfce037a899b5b8baa18d43998e05a04be64e0c77b7",
+        "sectionDigest": "9ba6a2346610c609f785986de4d4af3439944d36eec71fe82e7543a898419e9e",
+        "model": {
+          "source": {
+            "kind": "StateSource",
+            "path": [
+              "Waiting"
+            ]
+          },
+          "target": [
+            "Bound"
+          ],
+          "trigger": {
+            "kind": "EventTrigger",
+            "event": "OBSERVE"
+          },
+          "transitionKind": "external",
+          "priority": "normal",
+          "guardDigest": "e905984079fbba2fbd3e2a29ca3ececf0e7d6906ee3a4f838176b9d66dd899ee",
+          "actionDigest": "edef48ecab6dbde736372f7d2157b1993579b7b3758bfc16829801d43f2a850a",
+          "behaviorDigest": "6e95eaa7ed436c03a444358549236430dc5417575d10587d8ccd79995ab0ecc6"
+        }
+      }
+    },
+    {
+      "id": "binding.reject",
+      "binding": {
+        "kind": "transition",
+        "transition": "Reject"
+      },
+      "summary": "Report the unavailable target",
+      "preconditions": [
+        "The designated input ran without the path"
+      ],
+      "postconditions": [
+        "Report the unavailable target"
+      ],
+      "onFailure": "Return an inconclusive result",
+      "stamp": {
+        "schema": "sml-contract-stamp/1",
+        "basisDigest": "b3aad3310e54af175d4ffdfce037a899b5b8baa18d43998e05a04be64e0c77b7",
+        "sectionDigest": "9ba6a2346610c609f785986de4d4af3439944d36eec71fe82e7543a898419e9e",
+        "model": {
+          "source": {
+            "kind": "StateSource",
+            "path": [
+              "Waiting"
+            ]
+          },
+          "target": [
+            "Missing"
+          ],
+          "trigger": {
+            "kind": "EventTrigger",
+            "event": "OBSERVE"
+          },
+          "transitionKind": "external",
+          "priority": "normal",
+          "guardDigest": "a7f8a28c89c28b58d03d147bc23d87e9fe01d7cdcf7a71f880678398f98ee082",
+          "actionDigest": "a22ec50061772fb424132b1f157b9b6c80d04be49a7c556be81bb50111afec28",
+          "behaviorDigest": "d2bea5e28c719793496cdad6d3ebc98a5c4f1f7728895067f9f7750fed0a6f0e"
+        }
+      }
+    }
+  ],
+  "rejects": [
+    {
+      "id": "reject.bound",
+      "state": "Bound",
+      "triggers": [
+        "OBSERVE"
+      ],
+      "reason": "Binding has already concluded"
+    },
+    {
+      "id": "reject.missing",
+      "state": "Missing",
+      "triggers": [
+        "OBSERVE"
+      ],
+      "reason": "Binding has already concluded"
+    }
+  ]
+}

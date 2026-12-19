@@ -50,6 +50,11 @@
       "id": "DeliveryBacktrack",
       "model": "model/DeliveryBacktrack.dpp",
       "path": "tests/DeliveryBacktrack.tests.json"
+    },
+    {
+      "id": "DeliveryBinding",
+      "model": "model/DeliveryBinding.dpp",
+      "path": "tests/DeliveryBinding.tests.json"
     }
   ]
 }

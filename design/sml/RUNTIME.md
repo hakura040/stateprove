@@ -16,6 +16,7 @@ BUDGET は探索予算の消費、TIMEOUT は外部プロセスの期限です�
 | ReportReview | [ReportReview.dpp](../../design/sml/model/ReportReview.dpp) | [report-review-machine.cjs](../../packages/cli/src/report-review-machine.cjs) | [project.cjs](../../packages/cli/src/project.cjs) | [runProject](../../packages/cli/src/cli.cjs) | [ReportReview.tests.json](../../design/sml/tests/ReportReview.tests.json) |
 | DeliveryPlan | [DeliveryPlan.dpp](../../design/sml/model/DeliveryPlan.dpp) | [v6-plan-machine.cjs](../../packages/xstate/v6-plan-machine.cjs) | [v6-auto.cjs](../../packages/xstate/v6-auto.cjs) | [autoSearch](../../packages/xstate/v6.cjs) | [DeliveryPlan.tests.json](../../design/sml/tests/DeliveryPlan.tests.json) |
 | DeliveryBacktrack | [DeliveryBacktrack.dpp](../../design/sml/model/DeliveryBacktrack.dpp) | [v6-backtrack-machine.cjs](../../packages/xstate/v6-backtrack-machine.cjs) | [v6-dpor.cjs](../../packages/xstate/v6-dpor.cjs) | [exploreDpor](../../packages/xstate/v6.cjs) | [DeliveryBacktrack.tests.json](../../design/sml/tests/DeliveryBacktrack.tests.json) |
+| DeliveryBinding | [DeliveryBinding.dpp](../../design/sml/model/DeliveryBinding.dpp) | [v6-binding-machine.cjs](../../packages/xstate/v6-binding-machine.cjs) | [v6-binding.cjs](../../packages/xstate/v6-binding.cjs) | [binding.bindRecipients](../../packages/xstate/v6.cjs) | [DeliveryBinding.tests.json](../../design/sml/tests/DeliveryBinding.tests.json) |
 | CdclLoop | [CdclLoop.dpp](../../design/sml/shared/CdclLoop.dpp) | [cdcl-loop-machine.cjs](../../packages/smt/src/cdcl-loop-machine.cjs) | [smt.cjs](../../packages/smt/src/smt.cjs) | [cdclStep](../../packages/smt/src/smt.cjs) | [CdclLoop.tests.json](../../design/sml/tests/CdclLoop.tests.json) |
 
 ## ProveRun
@@ -417,6 +418,36 @@ sequenceDiagram
   M-->>A: Leave EVENT_UNHANDLED
   A->>M: CONSUMED
   M-->>A: Ready OK
+~~~
+
+## DeliveryBinding
+
+~~~mermaid
+sequenceDiagram
+  participant A as binding.bindRecipients
+  participant M as DeliveryBinding
+  Note over A,M: pin
+  A->>M: start
+  M-->>A: Waiting OK
+  A->>M: OBSERVE (triggered=false, present=true)
+  M-->>A: Waiting OK
+  A->>M: OBSERVE (triggered=false, present=false)
+  M-->>A: Waiting OK
+  A->>M: OBSERVE (triggered=true, present=true)
+  M-->>A: Bound OK
+  A->>M: OBSERVE (triggered=true, present=false)
+  M-->>A: Bound EVENT_UNHANDLED
+  Note over A,M: miss
+  A->>M: start
+  M-->>A: Waiting OK
+  A->>M: OBSERVE (triggered=false, present=true)
+  M-->>A: Waiting OK
+  A->>M: OBSERVE (triggered=false, present=false)
+  M-->>A: Waiting OK
+  A->>M: OBSERVE (triggered=true, present=false)
+  M-->>A: Missing OK
+  A->>M: OBSERVE (triggered=true, present=true)
+  M-->>A: Missing EVENT_UNHANDLED
 ~~~
 
 ## CdclLoop

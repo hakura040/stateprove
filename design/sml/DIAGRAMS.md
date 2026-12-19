@@ -209,3 +209,21 @@ stateDiagram-v2
   Ready --> Leave : PICK
   Reverse --> Ready : CONSUMED
 ```
+
+## DeliveryBinding
+
+- Model: `design/sml/model/DeliveryBinding.dpp`
+- Generated machine: `packages/xstate/v6-binding-machine.cjs`
+- Adapter: `packages/xstate/v6-binding.cjs`
+
+```mermaid
+stateDiagram-v2
+  %% Mermaid is a structural view, omitting state behavior, guards/actions, transition scope, data/timers
+  [*] --> Waiting
+  state "Bound" as Bound
+  state "Missing" as Missing
+  state "Waiting" as Waiting
+  Waiting --> Bound : OBSERVE
+  Waiting --> Missing : OBSERVE
+  Waiting --> Waiting : OBSERVE
+```

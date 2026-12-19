@@ -198,5 +198,30 @@
       "stmHandledCellsPercent": 100,
       "stmUnhandledCellsVerifiedPercent": 100
     }
+  },
+  "DeliveryBinding": {
+    "inputs": [
+      "74daad4feed1c5cb3311918a457f477215f3a95fdc65d61105be6e5371d2f329",
+      "c2417025429c4c2fc44fc4c592ce3deb5bd22276fc09df902944ca9cd381ff3e"
+    ],
+    "states": [
+      3,
+      3
+    ],
+    "transitions": [
+      3,
+      3
+    ],
+    "branches": [
+      6,
+      6
+    ],
+    "summary": {
+      "statesPercent": 100,
+      "transitionsPercent": 100,
+      "guardBranchesPercent": 100,
+      "stmHandledCellsPercent": 100,
+      "stmUnhandledCellsVerifiedPercent": 100
+    }
   }
 }

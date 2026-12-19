@@ -46,7 +46,7 @@ if (result.result === 'FAILS') {
 - The system key shares identical subtrees but distinguishes actor generations, sequence numbers, time and order. Even ignored events can increase a counter indefinitely and prevent closure.
 - For timers set an absolute untilMs and a grid interval tickMs (default 1). All deadlines must align. Each time point permits inputs or clock advancement. Simultaneous timers follow registration order. Internal messages follow FIFO. Continuous time and arbitrary interruptions inside a transition are outside this model.
 - For @xstate.effect, provide `responses(effect, state)` returning candidate objects such as `{kind:'resolve', data:true}` or `{kind:'reject', data:'failed'}`. Advancing time permits silence. No external service is called by this response model.
-- `deliveries` contains one-shot inputs with address, incarnation and event taken from the initial system. A delivery cannot target a replacement actor. See the [two-child test](../tests/v6.test.cjs).
+- `deliveries` can contain one-shot inputs with address, incarnation and event taken from the initial system. A delivery cannot target a replacement actor. See the [two-child test](../tests/v6.test.cjs).
 - An API failure is a candidate until replay returns confirmed. Pass `{system:true}` for system traces. The CLI checks a JSON round trip. For root and child actors, actorInvariant enables real actor replay and compares value, context, status and the predicate at each step. Replay checks child identity and generation. External responses require model replay. MODEL cannot confirm a production outage.
 
 ## Temporal logic and concurrency
@@ -94,3 +94,25 @@ For a shortest counterexample, use BFS. maxFrontier limits waiting states in BFS
   pairCacheHits counts repeated comparisons saved in one search. Only a full snapshot
   and the same pair of indices can reuse a result. Keep model data immutable and callbacks pure.
   See [measurements and limitations](../benchmarks/v6-pairs.md).
+
+## Delivering to a child created during exploration
+
+In [this example](../examples/v6/late-recipient.cjs), delivery 0 opens an order. Set the next entry in `options.deliveries` to `{bindAfter:0, childPath:['worker'], event:{type:'ACK'}}`. After delivery 0 settles, Stateprove follows child IDs from the root and pins the worker's address and incarnation. Replacement never redirects the ACK. A missing path yields UNKNOWN. The trigger is an implicit prerequisite. Other prerequisites and time windows constrain sending, not binding.
+
+Auto selects BFS. Explicit reduction and dependency queries return UNKNOWN. Only specified one-shot triggers are supported. Even with `requireDelivery`, an untriggered binding gives no eventual delivery guarantee. Run the example to reproduce an invariant violation on the actor (exit 1).
+
+```sh
+node packages/cli/bin/stateprove.cjs v6 examples/v6/late-recipient.cjs --actor
+```
+
+## Inspecting potential context conflicts
+
+The supported TypeScript subset can be inspected without running the source. Check guard reads, writes and same-state pairs. Control changes count as potential conflicts. A disjoint pair can still interact via actors or intermediate observations. This diagnostic never prunes exploration. Unsupported inputs or more than 10,000 pairs yield UNKNOWN.
+
+```js
+const v = require('@stateprove/xstate/v6.cjs');
+const source = require('node:fs').readFileSync('examples/ts/stock.ts', 'utf8');
+const report = v.analyzeAccess(source);
+if (report.result === 'ANALYZED') console.table(report.events);
+else console.log(report.reason);
+```
