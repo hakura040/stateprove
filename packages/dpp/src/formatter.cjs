@@ -51,7 +51,7 @@ function formatDpp(source, { indentSize = 2, check = false } = {}) {
         flush(); segs.push({ t: 'str', s: trimmed.slice(i, Math.min(j + 1, trimmed.length)) }); i = j + 1; continue;
       }
       if (ch === '/' && trimmed[i + 1] === '/') { flush(); segs.push({ t: 'line', s: trimmed.slice(i) }); i = trimmed.length; continue; }
-      if (ch === '/' && trimmed[i + 1] === '*') { inBlockComment = true; flush(); continue; }
+      if (ch === '/' && trimmed[i + 1] === '*') { inBlockComment = true; flush(); segs.push({ t: 'comment', s: '/*' }); i += 2; continue; }
       code += ch; i++;
     }
     flush();

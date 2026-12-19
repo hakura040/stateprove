@@ -1,7 +1,7 @@
 'use strict';
 // Horn clause emission, bounded unrolling, SMT runners (own pure-JS + optional Z3), and counterexample search.
 const SMT = require('@stateprove/smt');
-const { encoder, fpValue, and, or, not, eq } = require('./smt-encoder.cjs');
+const { encoder, fpValue, and, or, not, eq, Unsupported } = require('./smt-encoder.cjs');
 const { replay } = require('./replay.cjs');
 
 function loadChildProcess() {

@@ -172,14 +172,20 @@ function parseGuard(guard, varTypes, impl = {}, abs = false) {
   }
 }
 
-function resolveTarget(rawTarget, currentPath, rootName, allStateNames) {
+// #id and #id.child.path as XState v5 reads them: the id of a state node (its own id, or else the id of the machine and the path), then
+// the children along the path (before: the first part was replaced by the machine id whatever it named, so #pp.Y of a state with id pp
+// went to the top-level state Y when there was one: another machine, and a wrong PROVED or FAILS)
+function resolveTarget(rawTarget, currentPath, rootName, allStateNames, idMap = new Map()) {
   if (!rawTarget) return null;
   const t = String(rawTarget);
   if (t.startsWith('#')) {
-    const clean = t.slice(1).replace(/^[^.]+\./, rootName + '.');
-    if (allStateNames.has(clean)) return clean;
-    const alt = rootName + '.' + t.slice(1);
-    if (allStateNames.has(alt)) return alt;
+    const whole = idMap.get(t.slice(1));
+    if (whole) return whole;
+    const [head, ...rest] = t.slice(1).split('.');
+    const base = idMap.get(head);
+    const cand = base && [base, ...rest].join('.');
+    if (cand && allStateNames.has(cand)) return cand;
+    throw new Unsupported('Cannot resolve target state: ' + rawTarget + ' from ' + currentPath);
   }
   if (t.startsWith('.')) {
     const cand = currentPath + t;
@@ -251,9 +257,12 @@ function xstateToIR(machineOrConfig, opts = {}) {
   const rawTransitions = [];
   const eventSet = new Set();
   const stateNodes = [];
+  const idMap = new Map();
 
   function walkState(name, parent, node) {
     if (!node || typeof node !== 'object') node = {};
+    const nodeId = parent === null ? rootName : (typeof node.id === 'string' ? node.id : name);
+    idMap.set(nodeId, name); // a later node of the same id wins, as in XState (its idMap is filled parent first, children in order)
     if (node.type === 'parallel') throw new Unsupported(`Parallel state "${name}" is not supported in the initial subset`);
     if (node.invoke && !abs) throw new Unsupported(`State "${name}" uses async invoke, which is not supported`);
     // a history state restores the last child, which the model here does not keep (before: it was taken as a plain leaf, and a
@@ -422,7 +431,7 @@ function xstateToIR(machineOrConfig, opts = {}) {
     let target = null;
     if (obj.target) {
       try {
-        target = resolveTarget(obj.target, rt.source, rootName, allStateNames);
+        target = resolveTarget(obj.target, rt.source, rootName, allStateNames, idMap);
       } catch (e) {
         if (abs) return;
         throw e;
@@ -449,6 +458,13 @@ function xstateToIR(machineOrConfig, opts = {}) {
       bs.priorGuards.push(ownGuard);
     }
 
+    // a target that contains the source (C from C.C1): XState exits and enters the target again (its transition domain is the parent of
+    // the target), V53 keeps it (the states between the leaf and the target only); there is no form of it here, so it is refused
+    // (before: converted as V53 reads it, the entry of C not run again: a wrong PROVED where the actor breaks the invariant)
+    if (target && rt.source.startsWith(target + '.')) {
+      if (abs) return;
+      throw new Unsupported('A transition from ' + rt.source + ' to its ancestor ' + target + ' (XState enters the ancestor again)');
+    }
     if (target === rt.source && obj.reenter !== true) {
       if (!leafSet.has(target)) throw new Unsupported('Compound self transition: ' + target);
       target = null;

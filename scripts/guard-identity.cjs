@@ -18,6 +18,8 @@ function inspect(range) {
     const head=raw.split('\n\n')[0].split('\n');
     for (const role of ['author ','committer ']) requireSafe(head.find(s=>s.startsWith(role)) || '');
     for (const m of raw.matchAll(/<([^<>\s]+@[^<>\s]+)>/g)) if (!safe(m[1])) throw Error('email in message');
+    // an address written without < > is one too (before: only <...> was read, so a bare address in a message passed)
+    for (const m of raw.matchAll(/[A-Za-z0-9+._%-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g)) if (!safe(m[0])) throw Error('email in message');
   }
 }
 try {

@@ -272,7 +272,9 @@ function astToJs(n, varSet, constVals) {
     return `(${astToJs(n.left, varSet, constVals)} ${op} ${astToJs(n.right, varSet, constVals)})`;
   }
   if (n.kind === 'CallExpression') {
-    const fnMap = { min: 'Math.min', max: 'Math.max', abs: 'Math.abs', floor: 'Math.floor', ceil: 'Math.ceil', round: 'Math.round', sqrt: 'Math.sqrt', pow: 'Math.pow', sin: 'Math.sin', cos: 'Math.cos', tan: 'Math.tan' };
+    // round of .dpp takes a tie away from zero, as V53 does (before: Math.round, which takes it up: round(-2.5) gave -2, V53 -3)
+    if (n.callee === 'round') return `((v) => Math.sign(v) * Math.round(Math.abs(v)))(${(n.args || []).map((a) => astToJs(a, varSet, constVals)).join(', ')})`;
+    const fnMap = { min: 'Math.min', max: 'Math.max', abs: 'Math.abs', floor: 'Math.floor', ceil: 'Math.ceil', sqrt: 'Math.sqrt', pow: 'Math.pow', sin: 'Math.sin', cos: 'Math.cos', tan: 'Math.tan' };
     if (n.callee === 'to_real') return `Number(${(n.args || []).map((a) => astToJs(a, varSet, constVals)).join(', ')})`;
     const fn = fnMap[n.callee] || n.callee;
     return `${fn}(${(n.args || []).map((a) => astToJs(a, varSet, constVals)).join(', ')})`;
@@ -318,7 +320,11 @@ function dppToXState(sourceOrIR, opts = {}) {
     byParent.get(p).push(s);
   }
   const trBySource = new Map();
-  for (const t of M.transitions) {
+  // XState takes the first enabled transition in its list, V53 the one of the highest rank (priority, then the deeper source, then a
+  // named source over a wildcard; a tie is an error): the list is in rank order, so XState takes the same one whenever V53 takes one
+  // (before: the order of the source, and a low transition written first beat a high one)
+  const rankCmp = (a, b) => { for (let i = 0; i < 3; i++) { const d = ((b.rank || [])[i] || 0) - ((a.rank || [])[i] || 0); if (d) return d; } return 0; };
+  for (const t of [...M.transitions].sort(rankCmp)) {
     if (!trBySource.has(t.source)) trBySource.set(t.source, []);
     trBySource.get(t.source).push(t);
   }
@@ -348,6 +354,12 @@ function dppToXState(sourceOrIR, opts = {}) {
     }
   }
 
+  // an XState after starts on the entry of its state and stops on its exit: a timer started in an exit or an action, or cancelled, has
+  // no such form (before: converted without a word, and the timeout came at another time)
+  const entryStmts = new Set(M.states.flatMap((s) => blocksOf(s.entry)));
+  if (allStarts.some((st) => st.kind === 'TimerCancelStatement' || (st.kind === 'TimerStartStatement' && !entryStmts.has(st)))) {
+    warnLoss(opts, 'XState after cannot preserve a timer started outside an entry or cancelled');
+  }
   if (M.transitions.some(t=>t.sourceKind !== 'state')) {
     warnLoss(opts, 'XState export cannot preserve all wildcard or descendant transitions');
   }

@@ -108,7 +108,27 @@ function replaceAstNode(node, target, replacement) {
   return node;
 }
 
-function expandConditionalTransitions(t, depth = 0) {
+// the expression with each name of the map replaced by its expression (the value an earlier assignment of the action gave it)
+function substitute(node, map) {
+  if (!node || typeof node !== 'object') return node;
+  if (node.kind === 'NameExpression') { const p = Array.isArray(node.parts) ? node.parts : [node.name]; return p.length === 1 && map.has(p[0]) ? map.get(p[0]) : node; }
+  if (Array.isArray(node)) return node.map((x) => substitute(x, map));
+  const out = {};
+  for (const [k, v] of Object.entries(node)) out[k] = v && typeof v === 'object' ? substitute(v, map) : v;
+  return out;
+}
+function namesOf(node, out = new Set()) {
+  if (!node || typeof node !== 'object') return out;
+  if (node.kind === 'NameExpression') { const p = Array.isArray(node.parts) ? node.parts : [node.name]; if (p.length === 1) out.add(p[0]); return out; }
+  for (const v of Object.values(node)) if (v && typeof v === 'object') namesOf(v, out);
+  return out;
+}
+
+// a conditional in an assignment becomes two transitions, its test in their guards. A guard is read before the action, and for an external
+// transition before the exits, so the test is the one of the assignment read back through the assignments before it (x = 5; k = x > 3 ? ..
+// gives the guard 5 > 3), and a test that reads a value an exit writes is refused (before: the test as written, read before x = 5: k = 2
+// where XState gives 1)
+function expandConditionalTransitions(t, depth = 0, exitWritten = new Set()) {
   if (depth >= 4 || !t.action || !t.action.statements) return [t];
   const stmts = t.action.statements;
   for (let i = 0; i < stmts.length; i++) {
@@ -116,14 +136,18 @@ function expandConditionalTransitions(t, depth = 0) {
     if (st.kind !== 'AssignmentStatement') continue;
     const cond = findFirstConditional(st.expression);
     if (!cond) continue;
-    const gTrue = t.guard ? { kind: 'BinaryExpression', operator: 'AND', left: t.guard, right: cond.test } : cond.test;
-    const negTest = { kind: 'UnaryExpression', operator: 'NOT', operand: cond.test };
+    const before = new Map();
+    for (const s of stmts.slice(0, i)) if (s.kind === 'AssignmentStatement') before.set(s.target, substitute(s.expression, before));
+    const test = substitute(cond.test, before);
+    if (t.target && [...namesOf(test)].some((n) => exitWritten.has(n))) throw new Error('xstateToDpp: the conditional of ' + t.id + ' reads a value an exit action writes (not convertible to a guard)');
+    const gTrue = t.guard ? { kind: 'BinaryExpression', operator: 'AND', left: t.guard, right: test } : test;
+    const negTest = { kind: 'UnaryExpression', operator: 'NOT', operand: test };
     const gFalse = t.guard ? { kind: 'BinaryExpression', operator: 'AND', left: t.guard, right: negTest } : negTest;
     const stmtsTrue = stmts.map((s, idx) => idx === i ? { ...s, expression: replaceAstNode(s.expression, cond, cond.consequent) } : s);
     const stmtsFalse = stmts.map((s, idx) => idx === i ? { ...s, expression: replaceAstNode(s.expression, cond, cond.alternate) } : s);
     return [
-      ...expandConditionalTransitions({ ...t, id: t.id + '_t', guard: gTrue, action: { kind: 'Block', statements: stmtsTrue } }, depth + 1),
-      ...expandConditionalTransitions({ ...t, id: t.id + '_f', guard: gFalse, action: { kind: 'Block', statements: stmtsFalse } }, depth + 1),
+      ...expandConditionalTransitions({ ...t, id: t.id + '_t', guard: gTrue, action: { kind: 'Block', statements: stmtsTrue } }, depth + 1, exitWritten),
+      ...expandConditionalTransitions({ ...t, id: t.id + '_f', guard: gFalse, action: { kind: 'Block', statements: stmtsFalse } }, depth + 1, exitWritten),
     ];
   }
   return [t];
@@ -247,8 +271,9 @@ function xstateToDpp(machineOrConfig, opts = {}) {
   for (const top of (byParent.get('') || [])) emitState(top, '  ');
 
   const seenTrIds = new Set();
+  const exitWritten = new Set(M.states.flatMap((s) => ((s.exit && s.exit.statements) || []).filter((x) => x.kind === 'AssignmentStatement').map((x) => x.target)));
   for (const rawT of M.transitions) {
-    for (const t of expandConditionalTransitions(rawT)) {
+    for (const t of expandConditionalTransitions(rawT, 0, exitWritten)) {
       let trig = 'auto';
       if (t.triggerKind === 'event') trig = eventNameMap.get(t.trigger) || safeIdent(t.trigger, 'ev_');
       else if (t.triggerKind === 'timeout') {

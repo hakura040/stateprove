@@ -1,4 +1,5 @@
 'use strict';
+const shapes=require('./proof-shapes.cjs');
 // Core verification orchestrator: IC3ia + Houdini + Concrete Search + 53-bit Overflow + Property Proving.
 // Zero dependency on V53 or .dpp — operates purely on TransitionSystemIR (M) and StepEngineFactory.
 const {
@@ -76,7 +77,10 @@ function proveOwn(M, engineFactory, Em, ev, { timeoutMs, depth, skipOverflow = f
   try {
     // (SOLVER-03): a short search for an automatic loop first (a tenth of the time, at most 5 s); a failure V53 shows is the answer
     // (the report on the search for counterexamples, 2.4): the same short search looks for a shallow failing step too
-    const lp = shallow(engineFactory, M, Em, { deadline: t0 + Math.min(5000, Math.ceil(timeoutMs / 10)) });
+    const automatic = !ablation && !candidates && !require('./ic3ia.cjs').searchNow() && !slotOn();
+    const early = automatic && timeoutMs>=2000 && shapes.probeFirst(M)
+      ? require('./concrete-search.cjs').run(engineFactory,M,{timeoutMs,t0}) : null;
+    const lp = early?.found ? null : shallow(engineFactory, M, Em, { deadline: t0 + Math.min(5000, Math.ceil(timeoutMs / 10)) });
     const CS = require('./concrete-search.cjs'); let cs = null;
 
     const hasInts = [...Em.vars, ...Em.inputs].some((v) => v.type === 'int' || v.type === 'duration');
@@ -87,7 +91,7 @@ function proveOwn(M, engineFactory, Em, ev, { timeoutMs, depth, skipOverflow = f
       step('REPLAYED', { failed: true }); }
     // (concrete-search.cjs): a breadth-first search on V53 itself (1/40 of the time, 1 to 3 s); its list of operations is the
     // answer only when a fresh V53 session fails on it too
-    else if ((cs = CS.on() ? CS.run(engineFactory, M, { timeoutMs }) : null) && cs.found) {
+    else if ((cs = early || (CS.on() ? CS.run(engineFactory, M, { timeoutMs }) : null)) && cs.found) {
       step('TRACE', { found: true }); out.replay = cs.replay.steps; out.code = cs.replay.code; out.message = cs.replay.message;
       out.concrete = { ...cs.info, meaning: 'a failing list of operations found by a breadth-first search on V53 (the events with the values of the guards, the inputs, the deadlines of the timers and a long advance), replayed on a fresh V53 session' };
       // an integer past the safe integers of V53: the same answer as the second proof of the overflow gives when V53 repeats its path
@@ -117,7 +121,7 @@ function proveOwn(M, engineFactory, Em, ev, { timeoutMs, depth, skipOverflow = f
       } : {};
       // A counter updated from another growing counter often requires
       // quadratic equalities. ICE proposes them; IC3 validates them.
-      if (!ablation && !require('./ic3ia.cjs').searchNow() && coupledCounters(M)) {
+      if (!ablation && !require('./ic3ia.cjs').searchNow() && (coupledCounters(M) || shapes.hiddenSquare(M))) {
         abOpts.cti = {iceEq:true};
       }
       const CP = require('./compose.cjs'); let composed = [];
@@ -125,6 +129,10 @@ function proveOwn(M, engineFactory, Em, ev, { timeoutMs, depth, skipOverflow = f
       const plan = manualCompose || slotOn() || ablation || candidates || require('./ic3ia.cjs').searchNow() ||
         envSet('SML_COMPOSE') != null || envSet('SML_SLOT') != null || envSet('SML_TIMER_PLAN') === '0'
         ? null : require('./timer-plan.cjs').timerPlan(M, Em, mainEnd - now);
+      if (automatic && !manualCompose && !plan) {
+        r=shapes.leafCertificate(M,Em,CP,and,mainEnd);
+        if (r) out.leafGraph={leaves:Em.leaves.length};
+      }
       const autoSlice = plan === 'slice' && envSet('SML_COMPOSE_SLICE') !== '0';
       if ((manualCompose || plan === 'compose' || autoSlice) && !Em.bigStep) {
         const budget = mainEnd - now;

@@ -77,11 +77,10 @@ function applyEdits(src, edits) {
   return src;
 }
 
+// comments and the insides of strings blanked, in one pass from the left so that whichever begins first wins (before: three passes, and
+// the // of "http://x" blanked the rest of its line as a comment)
 function maskSrc(src) {
-  return src
-    .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
-    .replace(/\/\/[^\n]*/g, (m) => ' '.repeat(m.length))
-    .replace(/"(?:[^"\\\n]|\\.)*"/g, (m) => '"' + ' '.repeat(Math.max(0, m.length - 2)) + '"');
+  return src.replace(/\/\*[\s\S]*?(?:\*\/|$)|\/\/[^\n]*|"(?:[^"\\\n]|\\.)*"/g, (m) => (m[0] === '"' ? '"' + ' '.repeat(Math.max(0, m.length - 2)) + '"' : m.replace(/[^\n]/g, ' ')));
 }
 
 function matchBrace(m, open) {
