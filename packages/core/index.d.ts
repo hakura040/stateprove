@@ -113,6 +113,8 @@ export interface ProveOptions {
   binary64?: boolean;
   /** Attempt a second inductive proof with bounded binary64 rounding errors. */
   realInterval?: boolean;
+  /** Opt into binary64 interval induction on flat DPP arithmetic models before general recertification. */
+  binary64Box?: boolean;
   skipOverflow?: boolean;
   concreteLassoMs?: number;
   disableStallProbe?: boolean;
@@ -143,6 +145,9 @@ export interface ProveResult {
   onStuckRounds?: number;
   realInterval?: {
     status: 'CERTIFIED_BINARY64' | 'NOT_CERTIFIED' | 'NOT_SUPPORTED';
+    method?: 'inductive-box';
+    bounds?: Array<{ variable: string; range: [number, number] }>;
+    writes?: Array<{ transition: string; variable: string; range: [number, number] }>;
     bound?: string; error?: string; invariant?: string; why?: string; ms: number;
   };
   result: 'PROVED' | 'PROVED_EXACT_REALS' | 'FAILS' | 'UNKNOWN' | 'NOT_SUPPORTED' | 'NOT_CERTIFIED' | 'NOT_CONFIRMED' | 'FAILS_BEYOND_DEPTH';

@@ -538,7 +538,9 @@ function finishProve(M, engineFactory, opts, out, tStart) {
   if (out.result === 'PROVED' && out.reals && out.overflow?.result === 'NONE' &&
       opts.realInterval !== false && opts.binary64 !== false && hasReal(M)) {
     const end = Math.min(tStart + (opts.timeoutMs ?? 120000), Date.now() + 8000);
-    out.realInterval = require('./real-interval.cjs').certifyB64(M, realCandidates, end);
+    const box = opts.binary64Box === true && engineFactory.compilation?.ir
+      ? require('./binary64-box.cjs').certifyBox(M, end) : null;
+    out.realInterval = box || require('./real-interval.cjs').certifyB64(M, realCandidates, end);
     out.ms = Date.now() - tStart;
     if (out.realInterval.status === 'CERTIFIED_BINARY64') return out;
   }

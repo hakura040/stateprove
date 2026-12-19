@@ -12,7 +12,7 @@ SML と共有する証明モデル7件と Stateprove の MCP セッションを�
 生成コードのハッシュはコメントを含む原本に対応します。モデルの証明だけで
 JavaScript 実装との等価性は保証されません。
 
-| Model | Scope / 範囲 | CLI 0.2.1 |
+| Model | Scope / 範囲 | Source CLI / ソース版 |
 |---|---|---|
 | [ProveRun](ProveRun.dpp) | Proof orchestration / 証明の進行 | PROVED |
 | [McpSession](McpSession.dpp) | Session lifecycle / 接続管理 | PROVED |
@@ -21,7 +21,7 @@ JavaScript 実装との等価性は保証されません。
 | [ComposeRun](ComposeRun.dpp) | Composition / 合成 | PROVED |
 | [ConcreteFirst](ConcreteFirst.dpp) | Concrete search / 具体探索 | PROVED |
 | [ProveWorker](ProveWorker.dpp) | Worker lifecycle / ワーカー制御 | PROVED |
-| [ProvePortfolio](ProvePortfolio.dpp) | Strategy scheduling / 戦略の実行順 | NOT_SUPPORTED |
+| [ProvePortfolio](ProvePortfolio.dpp) | Strategy scheduling / 戦略の実行順 | PROVED (invariants only / 不変条件のみ) |
 
 Run from the repository root after npm ci / npm ci 後にルートから実行
 
@@ -29,5 +29,12 @@ Run from the repository root after npm ci / npm ci 後にルートから実行
 node packages/cli/bin/stateprove.cjs design/sml/shared/CdclLoop.dpp
 ~~~
 
-ProvePortfolio exceeds the default RESOURCE_EVALUATIONS bound. Its result
-is inconclusive. ProvePortfolio は標準の評価上限を超えるため未判定です。
+ProvePortfolio has no timers or automatic transitions. The source CLI bounds
+one operation at 236 evaluations and verifies the invariant certificate.
+Integer overflow remains NOT_EXCLUDED for helpers. Repeating STARTED with
+graph=false can increment it without a model-level bound. The published
+0.4.0 CLI uses a more conservative cost bound and reports NOT_SUPPORTED.
+
+ProvePortfolio はタイマーと自動遷移がなく、ソース版では1操作の上界が236回となり、
+不変条件の証明書を検査できます。graph=false の STARTED を繰り返すと helpers が増え続けるため、
+整数オーバーフローは未除外です。npm 0.4.0 は保守的な上界を使い NOT_SUPPORTED を返します。

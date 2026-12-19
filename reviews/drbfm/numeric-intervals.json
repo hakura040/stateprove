@@ -1,0 +1,161 @@
+{
+  "schema": "stateprove-drbfm/1",
+  "release": "numeric-intervals",
+  "choice": "table",
+  "base": "c5bbcf715949babd6cbb9b836788eaa6558432c0",
+  "forUser": true,
+  "changes": [
+    {
+      "id": "cost",
+      "change": "Limit dispatch terms for timer-free operations",
+      "files": [
+        "packages/core/src/bounds-analysis.cjs"
+      ],
+      "failureModes": [
+        {
+          "mode": "A final failed guard probe is omitted",
+          "effect": "An operation can exceed the evaluation limit despite a proof",
+          "tests": [
+            "binary64-box"
+          ]
+        },
+        {
+          "mode": "A newly proven invariant is mistaken for a safe integer range in the shared portfolio example.",
+          "effect": "An unbounded helper counter is omitted from review.",
+          "tests": [
+            "discovery"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "numeric",
+      "change": "Check the common interval with rounded operations on request",
+      "files": [
+        "packages/core/index.d.ts",
+        "packages/core/src/binary64-box.cjs",
+        "packages/core/src/orchestrator.cjs",
+        "packages/playground/index.html",
+        "tests/binary64-box.test.cjs",
+        "tests/discovery.test.cjs",
+        "tests/pack-targets.json"
+      ],
+      "failureModes": [
+        {
+          "mode": "Intermediate rounding, unsafe conversion or overlapping writes are ignored",
+          "effect": "A runtime failure could be reported as safe",
+          "tests": [
+            "actor-clock",
+            "audit-regressions",
+            "binary64-box",
+            "bound-groups",
+            "bridge-loss",
+            "certificate-status",
+            "ci-policy",
+            "cli-and-mcp",
+            "code-audit-regressions",
+            "core-and-dpp",
+            "counter-paths",
+            "deadline-policy",
+            "discovery",
+            "dpp-fix",
+            "dpp-oracle",
+            "dpp-semantics",
+            "drbfm",
+            "ecosystem",
+            "english-guides",
+            "explain",
+            "explosion",
+            "guard-paths",
+            "hierarchy",
+            "incremental",
+            "input-hardening",
+            "inspect-project",
+            "integer-box",
+            "integer-cycle",
+            "integer-inputs",
+            "integer-lattice",
+            "integer-paths",
+            "integer-sites",
+            "integer-witness",
+            "language",
+            "lasso-budget",
+            "lasso-incremental",
+            "lasso-prefix",
+            "lean",
+            "mcp-entry",
+            "mcp-regression",
+            "mcp-review",
+            "mcp-xstate",
+            "mixed",
+            "network",
+            "parallel",
+            "parallel-benchmark",
+            "parallel-certificate",
+            "parallel-compare",
+            "parallel-oracle",
+            "parallel-regression",
+            "parallel-symmetry",
+            "payload-guidance",
+            "phase2-phase3",
+            "project",
+            "proof-engine",
+            "proof-planning",
+            "proof-work",
+            "propagation-budget",
+            "prove-corpus",
+            "public-soundness",
+            "purity-and-playground",
+            "quadratic-growth",
+            "query-reuse",
+            "quick-concrete",
+            "recovered-verdicts",
+            "relational-lemmas",
+            "relations",
+            "release-and-bugfixes",
+            "repair-review",
+            "research-models",
+            "research-telemetry",
+            "runtime-machines",
+            "runtime-replay",
+            "security-controls",
+            "shared-deep",
+            "smt-bound-index",
+            "timer-plan",
+            "typescript",
+            "v6",
+            "worker-bmc",
+            "workflow-regression",
+            "xstate",
+            "xstate-auto-invoke",
+            "xstate-command",
+            "xstate-completion",
+            "xstate-coverage",
+            "xstate-diagnostics",
+            "xstate-differential",
+            "xstate-fuzz",
+            "xstate-integers",
+            "xstate-integration",
+            "xstate-integrity",
+            "xstate-invoke",
+            "xstate-liveness",
+            "xstate-mailbox",
+            "xstate-oracle",
+            "xstate-real",
+            "xstate-safety",
+            "xstate-system",
+            "xstate-temporal",
+            "xstate-time-replay",
+            "xstate-timers",
+            "xstate-trace-analysis",
+            "xstate-typed",
+            "xstate-windows"
+          ]
+        }
+      ]
+    }
+  ],
+  "all": {
+    "why": "Changes to proof selection and resource bounds need all solver, runtime, adapter and distribution checks."
+  }
+}

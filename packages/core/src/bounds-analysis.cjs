@@ -22,7 +22,17 @@ function evaluationBound(M) {
   const inv = Math.max(0, ...leaves.map((l) => sum(up(l), 'invariant'))), L = M.limits.microsteps;
 
   const entry0 = sum(down(M.initial), 'entry');
-  return { bound: entry0 + (L + 1) * choose + L * fire + (L + 1) * auto + inv, limit: M.limits.evaluations }; }
+  const bound = entry0 + (L + 1) * choose + L * fire + (L + 1) * auto + inv;
+  const limit = M.limits.evaluations;
+  // Without timers there is at most one external dispatch, then one
+  // automatic chain with its final failed probe. No auto means one firing.
+  if (bound > limit && M.timers?.length === 0 &&
+      M.transitions.every(t => t.triggerKind === 'event' || t.triggerKind === 'auto')) {
+    const firings = M.transitions.some(isAuto) ? L : Math.min(L, 1);
+    return { bound:entry0 + choose + firings * fire + (firings + 1) * auto + inv,
+      limit, method:'timer-free', firings, autoProbes:firings + 1 };
+  }
+  return { bound, limit }; }
 
 
 

@@ -1,5 +1,6 @@
 {
   "packs": {
+    "binary64-box": {"targets": ["packages/core/src/binary64-box.cjs", "packages/core/src/orchestrator.cjs", "packages/core/src/bounds-analysis.cjs", "packages/core/index.d.ts"], "what": "Check rounded interval induction, safe integer boundaries, fallback and timer-free evaluation costs against runtime behavior."},
     "npm-visibility": {"targets": ["scripts/npm-visibility.cjs", "scripts/npm-release.cjs"], "what": "Check delayed npm propagation, shared time limit, transient reads and immediate integrity failures."},
     "certificate-status": {
       "targets": [
