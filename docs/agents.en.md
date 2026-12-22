@@ -9,14 +9,14 @@ Use Node 22 and a POSIX shell. Select one client. The first start downloads the 
 ## Claude Code
 
 ~~~sh
-claude mcp add --transport stdio --scope local stateprove -- npx -y @stateprove/cli@0.4.0 --mcp --lang en
+claude mcp add --transport stdio --scope local stateprove -- npx -y @stateprove/cli@0.5.0 --mcp --lang en
 claude mcp get stateprove
 ~~~
 
 ## Codex
 
 ~~~sh
-codex mcp add stateprove -- npx -y @stateprove/cli@0.4.0 --mcp --lang en
+codex mcp add stateprove -- npx -y @stateprove/cli@0.5.0 --mcp --lang en
 codex mcp get stateprove
 ~~~
 

@@ -9,14 +9,14 @@ Node 22 と POSIX シェルで利用するクライアントを選びます。�
 ## Claude Code
 
 ~~~sh
-claude mcp add --transport stdio --scope local stateprove -- npx -y @stateprove/cli@0.4.0 --mcp --lang ja
+claude mcp add --transport stdio --scope local stateprove -- npx -y @stateprove/cli@0.5.0 --mcp --lang ja
 claude mcp get stateprove
 ~~~
 
 ## Codex
 
 ~~~sh
-codex mcp add stateprove -- npx -y @stateprove/cli@0.4.0 --mcp --lang ja
+codex mcp add stateprove -- npx -y @stateprove/cli@0.5.0 --mcp --lang ja
 codex mcp get stateprove
 ~~~
 
