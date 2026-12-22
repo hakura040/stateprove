@@ -34,6 +34,20 @@ function trace(node) {
   for (;node.parent;node=node.parent) steps.push(node.op);
   return steps.reverse();
 }
+// Remove states without remaining predecessors. Whatever is left lies on or
+// behind a cycle, that is on a run that never comes to rest.
+function hasCycle(successors) {
+  const incoming=new Uint32Array(successors.length);
+  for (const next of successors) for (const to of next) incoming[to]++;
+  const ready=[];
+  incoming.forEach((n,i)=>{ if (!n) ready.push(i); });
+  let done=0;
+  while (ready.length) {
+    done++;
+    for (const to of successors[ready.pop()]) if (!--incoming[to]) ready.push(to);
+  }
+  return done<successors.length;
+}
 function search(options, build, collect) {
   let states=0, transitions=0, head=0, peakFrontier=0;
   const frontierLimit=Symbol('frontier limit');
@@ -63,6 +77,7 @@ function search(options, build, collect) {
     const steps=reuse?new Map():null;
     const mask=reuse && graph.pending.length<=30?(1<<graph.pending.length)-1:0;
     let truncated=false;
+    const successors=graph.stuck?[]:undefined;
     function enqueue(state, parent, op, cachedKey) {
       const depth=parent ? parent.depth+1 : 0;
       // A bit represents a pending index, never a recipient or an event
@@ -106,7 +121,9 @@ function search(options, build, collect) {
       const pending=mask?graph.pending.filter(i=>node.pending & (1<<i)):node.pending;
       const blocked=graph.blocked?.(state,pending);
       if (blocked?.length) return report('FAILS','UNDELIVERABLE',{trace:trace(node),blocked});
+      if (graph.stuck?.(state,pending)) return report('FAILS','STUCK',{trace:trace(node)});
       const choices=graph.choices(state,pending);
+      successors?.push([]);
       for (const op of order?order(choices):choices) {
         transitions++;
         const id=steps && node.snapshotKey+':'+op.delivery;
@@ -117,6 +134,7 @@ function search(options, build, collect) {
         // to a live node. Bound retained entries even on wide frontiers.
         if (steps && !prior && to!==undefined && steps.size<512)
           steps.set(id,queue[to]);
+        if (to!==undefined) successors?.[index].push(to);
         if (collect) node.edges.push({op,to});
       }
       // Safety traces follow parent/op only. Temporal queries retain the
@@ -129,6 +147,9 @@ function search(options, build, collect) {
       }
     }
     if (truncated) return report('UNKNOWN','LIMIT');
+    // A stuck child is recognised only when the system comes to rest. An
+    // endless exchange among others could hide one.
+    if (successors && hasCycle(successors)) return report('UNKNOWN','ENDLESS_EXCHANGE');
     if (collect) {
       if (graph.horizon!==undefined) return report("UNKNOWN","FINITE_TIME");
       queue.forEach((node,to)=>{ if (!node.edges.length) node.edges.push({op:{kind:"stutter"},to}); });
@@ -292,10 +313,10 @@ module.exports.exploreSystem=exploreSystem;
 // Only the closed, validated replica API can install the permutation key.
 module.exports.exploreReplicas=function exploreReplicas(runtime,input) {
   try {
-    const {model,options,actorInvariant,quotient}=require('./v6-replicas.cjs').prepare(runtime,input);
+    const {model,options,actorInvariant,quotient,stuck}=require('./v6-replicas.cjs').prepare(runtime,input);
     const result=search(options,()=>quotient(systemGraph(runtime,model,options)));
     if (result.result==='FAILS') {
-      result.confirmation=replay(runtime,model,options,result.trace,{system:true,actorInvariant});
+      result.confirmation=replay(runtime,model,options,result.trace,{system:true,actorInvariant,stuck});
       if (!result.confirmation.confirmed)
         return {...result,result:'UNKNOWN',code:'REPLAY_MISMATCH'};
     }
@@ -313,7 +334,7 @@ function singleKey(project) {
 
 // Recompute each choice before replay. Never execute live effects unless the
 // caller explicitly supplies a live invariant on a trusted machine.
-function replay(runtime, model, options, steps, {system=false,actorInvariant}={}) {
+function replay(runtime, model, options, steps, {system=false,actorInvariant,stuck}={}) {
   let actor;
   try {
     if (!Array.isArray(steps) || steps.length>10000) throw Error('INVALID_TRACE');
@@ -332,7 +353,8 @@ function replay(runtime, model, options, steps, {system=false,actorInvariant}={}
     for (let i=0;i<=steps.length;i++) {
       const holds=predicate(options.invariant,state);
       const blocked=holds && graph.blocked?.(state,pending);
-      const ok=holds && !blocked?.length;
+      const halted=holds && !blocked?.length && Boolean(stuck?.(state,pending));
+      const ok=holds && !blocked?.length && !halted;
       if (ok !== (i<steps.length)) throw Error('VERDICT_MISMATCH');
       if (actor) {
         const actual=actor.getSnapshot();
@@ -343,7 +365,7 @@ function replay(runtime, model, options, steps, {system=false,actorInvariant}={}
         if (system) require('./v6-live.cjs').matchTree(actor,state,bindings,key,blocked,clock);
       }
       if (!ok) return {confirmed:true,mode:actor?'ACTOR':'MODEL',step:i,
-        ...(blocked?.length?{code:'UNDELIVERABLE',blocked}:{})};
+        ...(blocked?.length?{code:'UNDELIVERABLE',blocked}:halted?{code:'STUCK'}:{})};
       const op=graph.choices(state,pending).find(o=>key(o)===key(steps[i]));
       if (!op) throw Error('INVALID_STEP');
       const previous=state;

@@ -1,0 +1,223 @@
+{
+  "schema": "stateprove-drbfm/1",
+  "release": "population-messages",
+  "choice": "table",
+  "base": "d4843e2c54bc57811121e4dfa197093d041b418f",
+  "forUser": true,
+  "changes": [
+    {
+      "id": "population",
+      "files": [
+        "packages/xstate/v6-replicas.cjs",
+        "packages/xstate/v6.cjs"
+      ],
+      "change": "Let replicas message a parent, wait for delayed, repeated or lost answers, and hold their own data",
+      "failureModes": [
+        {
+          "mode": "The key omits data, waiting answers or remaining inputs, or merges children that differ",
+          "effect": "A violation is lost",
+          "tests": [
+            "v6-population",
+            "v6-replies",
+            "v6-delayed-replies",
+            "v6-reply-faults",
+            "v6-child-data"
+          ]
+        },
+        {
+          "mode": "A callback or condition can identify a child",
+          "effect": "A reduced search reports no violation wrongly",
+          "tests": [
+            "v6-population",
+            "v6-replies",
+            "v6-delayed-replies",
+            "v6-reply-faults",
+            "v6-child-data"
+          ]
+        },
+        {
+          "mode": "An answer arrives in an impossible order or more often than allowed",
+          "effect": "A false counterexample",
+          "tests": [
+            "v6-delayed-replies",
+            "v6-reply-faults"
+          ]
+        },
+        {
+          "mode": "A child that can still proceed is reported as stuck, or an endless exchange hides one that cannot",
+          "effect": "A wrong verdict on waiting",
+          "tests": [
+            "v6-reply-faults"
+          ]
+        },
+        {
+          "mode": "Populations without the new options change",
+          "effect": "Existing results differ",
+          "tests": [
+            "v6-replicas",
+            "v6-concurrency",
+            "v6"
+          ]
+        },
+        {
+          "mode": "Another entry point that loads the changed modules breaks",
+          "effect": "Commands or searches fail",
+          "tests": [
+            "audit-regressions",
+            "certificate-status",
+            "cli-and-mcp",
+            "code-audit-regressions",
+            "counter-paths",
+            "discovery",
+            "dpp-fix",
+            "ecosystem",
+            "explosion",
+            "guard-paths",
+            "incremental",
+            "input-hardening",
+            "inspect-project",
+            "integer-box",
+            "integer-witness",
+            "language",
+            "lasso-incremental",
+            "lean",
+            "mcp-entry",
+            "mcp-regression",
+            "mcp-review",
+            "mcp-xstate",
+            "mixed",
+            "payload-guidance",
+            "phase2-phase3",
+            "project",
+            "proof-work",
+            "public-soundness",
+            "quick-concrete",
+            "relations",
+            "release-and-bugfixes",
+            "repair-review",
+            "research-models",
+            "research-telemetry",
+            "runtime-machines",
+            "security-controls",
+            "shared-deep",
+            "typescript",
+            "v6-access",
+            "v6-auto",
+            "v6-binding",
+            "v6-cycle",
+            "v6-delivery-safety",
+            "v6-dependencies",
+            "v6-dpor",
+            "v6-expiry",
+            "v6-frontier-limit",
+            "v6-frontier",
+            "v6-late",
+            "v6-pair-cache",
+            "v6-safe-frontier",
+            "v6-temporal",
+            "v6-timed-delivery",
+            "xstate-auto-invoke",
+            "xstate-command",
+            "xstate-integers",
+            "xstate-integration",
+            "xstate-time-replay",
+            "xstate-typed"
+          ]
+        },
+        {
+          "mode": "Another entry point that loads the changed modules breaks",
+          "effect": "Commands or searches fail",
+          "tests": [
+            "adapter",
+            "ci-policy",
+            "core-and-dpp",
+            "docs",
+            "numeric",
+            "smt",
+            "v6-key"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ts-loader",
+      "files": [
+        "packages/cli/src/cli.cjs",
+        "packages/cli/src/load-model.cjs",
+        "tests/load-model.test.cjs"
+      ],
+      "change": "Translate TypeScript models where Node cannot read them itself",
+      "failureModes": [
+        {
+          "mode": "Node 20 parses types as JavaScript, or the loader stays installed after the call",
+          "effect": "stateprove model.ts fails or affects other modules",
+          "tests": [
+            "load-model"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "guides",
+      "files": [
+        "benchmarks/v6-child-data.cjs",
+        "benchmarks/v6-child-data.md",
+        "benchmarks/v6-delayed-replies.cjs",
+        "benchmarks/v6-delayed-replies.md",
+        "benchmarks/v6-population.cjs",
+        "benchmarks/v6-population.md",
+        "benchmarks/v6-replicas-differential.cjs",
+        "benchmarks/v6-replicas.cjs",
+        "benchmarks/v6-replicas.md",
+        "benchmarks/v6-replies.cjs",
+        "benchmarks/v6-replies.md",
+        "benchmarks/v6-reply-faults.cjs",
+        "benchmarks/v6-reply-faults.md",
+        "docs/xstate-v6.en.md",
+        "docs/xstate-v6.md",
+        "examples/v6/expired-key.cjs"
+      ],
+      "change": "Document populations with a parent and add the expired key example and measurements",
+      "failureModes": [
+        {
+          "mode": "Examples, tables or limits differ from the results",
+          "effect": "A user relies on a check that was not made",
+          "tests": [
+            "v6-expired-key",
+            "v6-child-data",
+            "english-guides"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tests",
+      "files": [
+        "tests/pack-targets.json",
+        "tests/v6-replicas.test.cjs",
+        "tests/population-reference.cjs",
+        "tests/v6-child-data.test.cjs",
+        "tests/v6-delayed-replies.test.cjs",
+        "tests/v6-expired-key.test.cjs",
+        "tests/v6-population.test.cjs",
+        "tests/v6-replies.test.cjs",
+        "tests/v6-reply-faults.test.cjs"
+      ],
+      "change": "Add an independent reference model and register the tests",
+      "failureModes": [
+        {
+          "mode": "The reference repeats a fault of the search, or a test is never selected",
+          "effect": "A fault goes unnoticed",
+          "tests": [
+            "v6-population",
+            "v6-replies",
+            "v6-delayed-replies",
+            "v6-reply-faults",
+            "v6-child-data",
+            "drbfm"
+          ]
+        }
+      ]
+    }
+  ]
+}

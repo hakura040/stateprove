@@ -587,7 +587,7 @@ function runCli(argv, io = { stdout: process.stdout, stderr: process.stderr }) {
       }
       const rawCfg = ext === '.json'
         ? JSON.parse(fs.readFileSync(abs, 'utf8').replace(/^\uFEFF/, ''))
-        : require(abs);
+        : require('./load-model.cjs').loadModel(abs);
       const unwrapXState = (mod) => {
         if (!mod || typeof mod !== 'object') return mod;
         if (mod.states || mod.config) return mod;
