@@ -1,0 +1,112 @@
+{
+  "schema": "stateprove-drbfm/1",
+  "release": "npm-0-5-0",
+  "choice": "table",
+  "base": "bbf76d56f7caf1f5fbf089f1379a00d1d9a778d6",
+  "forUser": true,
+  "changes": [
+    {
+      "id": "versions",
+      "files": [
+        "package-lock.json",
+        "packages/cli/package.json",
+        "packages/core/package.json",
+        "packages/dpp/package.json",
+        "packages/smt/package.json",
+        "packages/xstate/package.json",
+        "server.json"
+      ],
+      "change": "Set all packages and the MCP server entry to 0.5.0",
+      "failureModes": [
+        {
+          "mode": "Packages depend on mismatched versions, or the server entry names another version",
+          "effect": "Installation or the MCP server fails",
+          "tests": [
+            "drbfm"
+          ]
+        },
+        {
+          "mode": "A command, server or package behaves differently after the bump",
+          "effect": "Users see a regression",
+          "tests": [
+            "adapter",
+            "audit-regressions",
+            "certificate-status",
+            "ci-policy",
+            "cli-and-mcp",
+            "code-audit-regressions",
+            "core-and-dpp",
+            "counter-paths",
+            "deadline-policy",
+            "discovery",
+            "dpp-fix",
+            "ecosystem",
+            "explosion",
+            "guard-paths",
+            "incremental",
+            "input-hardening",
+            "inspect-project",
+            "integer-box",
+            "integer-witness",
+            "language",
+            "lasso-incremental",
+            "lean",
+            "mcp-entry",
+            "mcp-regression",
+            "mcp-review",
+            "mcp-xstate",
+            "mixed",
+            "numeric",
+            "payload-guidance",
+            "phase2-phase3",
+            "project",
+            "proof-work",
+            "public-soundness",
+            "quick-concrete",
+            "relations",
+            "release-and-bugfixes",
+            "repair-review",
+            "research-models",
+            "research-telemetry",
+            "runtime-machines",
+            "security-controls",
+            "shared-deep",
+            "smt",
+            "typescript",
+            "v6",
+            "xstate-auto-invoke",
+            "xstate-command",
+            "xstate-integers",
+            "xstate-integration",
+            "xstate-time-replay",
+            "xstate-typed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "instructions",
+      "files": [
+        "README.ja.md",
+        "README.md",
+        "docs/agents.en.md",
+        "docs/agents.md",
+        "docs/install.en.md",
+        "docs/install.md",
+        "site/mcp-ja.html",
+        "site/mcp.html"
+      ],
+      "change": "Install 0.5.0 in the guides and site pages",
+      "failureModes": [
+        {
+          "mode": "A page names a version that does not match the packages",
+          "effect": "Users install an old or missing version",
+          "tests": [
+            "docs",
+            "english-guides"
+          ]
+        }
+      ]
+    }
+  ]
+}
