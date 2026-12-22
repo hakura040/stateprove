@@ -39,7 +39,8 @@ test('same counts with different remaining deliveries stay distinct',()=>{
 
 test('replica verification rejects identity-sensitive extensions and hidden actions',()=>{
   for(const child of [
-    {...basic.child,context:{id:1}},
+    {...basic.child,context:{at:()=>1}},
+    {...basic.child,context:()=>({id:1})},
     {...basic.child,entry:()=>{}},
     {initial:'a',states:{a:{invoke:{id:'other'}}}},
     {initial:'a',states:{a:{on:{ACK:{target:'a',guard:'named'}}}}},

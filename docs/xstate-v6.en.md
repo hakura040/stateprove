@@ -95,6 +95,275 @@ For a shortest counterexample, use BFS. maxFrontier limits waiting states in BFS
   and the same pair of indices can reuse a result. Keep model data immutable and callbacks pure.
   See [measurements and limitations](../benchmarks/v6-pairs.md).
 
+## Checking identical independent children
+
+```js
+const {exploreReplicas} = require('@stateprove/xstate/v6.cjs');
+const result = exploreReplicas(require('xstate-v6'), {
+  count: 6,
+  child: {initial: 'waiting', states: {
+    waiting: {on: {ACK: {target: 'done'}}}, done: {}
+  }},
+  events: ['ACK'],
+  invariant: c => c.done < 3
+});
+console.log(result.trace, result.confirmation);
+```
+
+Each child may receive ACK once. The example returns a shortest witness with three completed children. A failure is replayed on live actors using concrete addresses. A mismatch yields UNKNOWN. Try `c => c.waiting + c.done === 6` for a safe property.
+
+Each child starts with the same flat transition table. Each entry in events may be delivered once per child in any order. Use ASCII letters, digits and underscores for names, starting with a letter. A child in this section has initial and states, each state has on, and each event has target. Later sections add messages to and from a parent, data and guards. Actions and timers are excluded. Use 1–1024 children and at most 10000 total event slots.
+
+Use a pure invariant of state counts only. Use exploreSystem for identity-sensitive checks. The permutation key preserves remaining input slots per child. Set symmetry:false to compare against ordinary BFS. Hitting maxStates or maxDepth before completing exploration yields UNKNOWN. See [measurements and scope](../benchmarks/v6-replicas.md).
+
+### Children that notify a parent
+
+```js
+const result = exploreReplicas(require('xstate-v6'), {
+  count: 12,
+  child: {initial: 'ready', states: {
+    ready: {on: {SEND: {target: 'sent', send: 'TAKE'}}}, sent: {}
+  }},
+  events: ['SEND'],
+  parent: {context: {units: 12}, on: {TAKE: c => ({units: c.units - 1})}},
+  invariant: (counts, c) => c.units === counts.ready
+});
+```
+
+Each child holds its own state, so reusing steps within a layer never hits. Ordinary BFS visits 4096 states for 12 children. This form visits 13.
+
+- A transition with `send` sends an event of that type only to the parent. The sender's name is not included.
+- Each parent handler is a pure function `(context, {type}) => new context`. It never receives child references, names or incarnations. The verifier calls it twice on frozen copies and returns UNKNOWN if the results differ. Return numbers, strings, booleans, null, arrays and plain objects only.
+- `parentEvents: ['REFUND']` delivers each external parent input at most once.
+- The invariant receives the state counts and the parent context only. The key combines the parent context, a permutation of per-child states with their remaining inputs, and the unsent parent inputs.
+- Use exploreSystem for conditions that tell children apart by name or incarnation. Its reductions keep recipients and incarnations distinct and never merge differently named children.
+- With parent, `forbidStates` and `staticReduction` never project onto one representative. Self-loops that notify the parent are kept.
+
+### A parent that answers
+
+```js
+const result = exploreReplicas(require('xstate-v6'), {
+  count: 5,
+  child: {initial: 'idle', states: {
+    idle: {on: {ASK: {target: 'waiting', send: 'TAKE'}}},
+    waiting: {on: {GRANT: {target: 'held'}, DENY: {target: 'refused'}}},
+    held: {}, refused: {}
+  }},
+  events: ['ASK'],
+  parent: {
+    context: {units: 2},
+    replies: ['GRANT', 'DENY'],
+    on: {TAKE: {
+      update: c => ({units: Math.max(0, c.units - 1)}),
+      reply: c => c.units > 0 ? 'GRANT' : 'DENY'
+    }}
+  },
+  invariant: (counts, c) => counts.held + c.units === 2
+});
+```
+
+Five children request two units. Ordinary BFS visits 86 states and this form visits 6. Change the reply condition to `c.units >= 0` to get a counterexample that oversells on the third request.
+
+- An entry in the parent's `on` may be `{update, reply, broadcast}` instead of a function. Give at least one. Each is a pure function of the context before the update and `{type}`.
+- `reply` goes only to the child that sent the message. `broadcast` goes to every child. Return a type declared in `replies`, or null to send nothing. If both are sent, the sender receives the reply first.
+- Callbacks never receive the sender and cannot choose a recipient. Use exploreSystem for answers that select a child by name.
+- A transition that receives an answer cannot have `send`. This prevents one input from starting an endless exchange.
+- A type in `parentEvents` has no sender, so it cannot use `reply`. It can use `broadcast`.
+- The message and its answer complete within one input. Use `replyDelivery`, below, to explore inputs that arrive before the answer.
+
+See [measurements](../benchmarks/v6-replies.md).
+
+### Inputs that arrive before the answer
+
+```js
+const result = exploreReplicas(require('xstate-v6'), {
+  count: 3,
+  replyDelivery: 'ordered',
+  child: {initial: 'idle', states: {
+    idle: {on: {ASK: {target: 'waiting', send: 'TAKE'}}},
+    waiting: {on: {
+      GRANT: {target: 'held'}, DENY: {target: 'refused'}, CANCEL: {target: 'cancelled'}
+    }},
+    held: {}, refused: {}, cancelled: {}
+  }},
+  events: ['ASK', 'CANCEL'],
+  parent: {
+    context: {units: 2},
+    replies: ['GRANT', 'DENY'],
+    on: {
+      TAKE: {
+        update: c => ({units: Math.max(0, c.units - 1)}),
+        reply: c => c.units > 0 ? 'GRANT' : 'DENY'
+      },
+      RETURN: c => ({units: c.units + 1})
+    }
+  },
+  invariant: (counts, c, inFlight) => counts.held + c.units + inFlight.GRANT === 2
+});
+```
+
+This example FAILS in three steps: ASK, CANCEL, then a late GRANT. The cancelled child drops the GRANT and one unit is lost. The default search cannot find this, because CANCEL never gets in before the answer. Change `cancelled` to `{on: {GRANT: {target: 'cancelled', send: 'RETURN'}}}` to give the unit back, and the result is EXHAUSTED.
+
+| replyDelivery | How answers arrive |
+|---|---|
+| `immediate` (default) | Within the input that caused them |
+| `ordered` | After any delay, in sending order for each child |
+| `unordered` | After any delay, and answers to one child may overtake each other |
+
+- The third argument of the invariant counts waiting answers by type. It does not say which child they are for.
+- `stateprove.deliver` in a trace means that `message` reaches the child `to`.
+- States in which an answer never arrives are checked too, so a safety condition broken by a lost answer is found. Waiting forever is not itself reported. The next section covers duplicate answers and waiting forever. Delayed messages from child to parent are not explored.
+- A transition that receives an answer may `send` in these modes. An exchange that never ends reaches a limit and yields UNKNOWN.
+
+Delay adds many states: 124 become 6973 with six children. Start with few children and set maxStates.
+
+See [measurements](../benchmarks/v6-delayed-replies.md).
+
+### Answers that arrive twice or never, and waiting forever
+
+```js
+const result = exploreReplicas(require('xstate-v6'), {
+  count: 2,
+  replyDelivery: 'unordered',
+  duplicateReplies: 1,
+  lostReplies: 1,
+  awaiting: ['waiting'],
+  child: {initial: 'idle', states: {
+    idle: {on: {ASK: {target: 'waiting', send: 'TAKE'}}},
+    waiting: {on: {
+      GRANT: {target: 'held'}, DENY: {target: 'refused'}, CANCEL: {target: 'cancelled'}
+    }},
+    held: {}, refused: {}, returned: {},
+    cancelled: {on: {GRANT: {target: 'cancelled', send: 'RETURN'}}}
+  }},
+  events: ['ASK', 'CANCEL'],
+  parent: {
+    context: {units: 2},
+    replies: ['GRANT', 'DENY'],
+    on: {
+      TAKE: {
+        update: c => ({units: Math.max(0, c.units - 1)}),
+        reply: c => c.units > 0 ? 'GRANT' : 'DENY'
+      },
+      RETURN: c => ({units: c.units + 1})
+    }
+  },
+  invariant: (counts, c, inFlight) => counts.held + c.units + inFlight.GRANT <= 2
+});
+```
+
+This example FAILS in four steps. GRANT reaches a cancelled child twice, and one unit is given back twice. Change the target of GRANT in `cancelled` to `returned`, so that the child remembers, and the result is EXHAUSTED. If you then remove CANCEL from `events`, a child whose GRANT was lost cannot leave `waiting`, and the result is FAILS with `STUCK`.
+
+| Option | Meaning |
+|---|---|
+| `duplicateReplies` | How many times an answer may arrive again. For the whole population, 0 to 16, default 0 |
+| `lostReplies` | How many answers may be lost. For the whole population, 0 to 16, default 0 |
+| `awaiting` | States in which a child must not come to rest |
+
+- Duplicates and losses need `replyDelivery` `ordered` or `unordered`. `awaiting` also works with immediate answers and without a parent.
+- `STUCK` means that a child is in an `awaiting` state while no answer is in flight, no parent input remains, and no remaining input has an effect in the present states. Remaining inputs are assumed to arrive eventually.
+- With `awaiting`, an input that has no effect in the present state is not used up. It is kept for later.
+- If some run never ends, a waiting child could be missed, so the result is UNKNOWN with `ENDLESS_EXCHANGE`.
+- Copies are not counted in `inFlight`. In a trace, `repeat: true` is a delivery that leaves a copy, `copy: true` is the delivery of a copy, and `stateprove.lose` is a loss.
+- Under `ordered`, a copy arrives after its original and before the next answer.
+
+EXHAUSTED covers duplicates and losses up to the given numbers. See [measurements](../benchmarks/v6-reply-faults.md).
+
+### Children with an order number or a retry count
+
+```js
+const order = c => ({order: c.order, amount: c.amount});
+const result = exploreReplicas(require('xstate-v6'), {
+  count: 2,
+  replyDelivery: 'ordered',
+  child: {
+    initial: 'idle',
+    context: [
+      {order: 'A', amount: 10, attempts: 1},
+      {order: 'B', amount: 20, attempts: 1}
+    ],
+    states: {
+      idle: {on: {PAY: {target: 'waiting', send: 'CHARGE', data: order}}},
+      waiting: {on: {
+        PAID: {target: 'paid'},
+        TIMEOUT: [
+          {guard: c => c.attempts < 2, target: 'waiting', send: 'CHARGE', data: order,
+            update: c => ({...c, attempts: c.attempts + 1})},
+          {target: 'gaveUp'}
+        ]
+      }},
+      paid: {}, gaveUp: {}
+    }
+  },
+  events: ['PAY', 'TIMEOUT', 'TIMEOUT'],
+  parent: {
+    context: {charged: {}},
+    replies: ['PAID'],
+    on: {CHARGE: {
+      update: (c, {data}) => ({charged: {
+        ...c.charged, [data.order]: (c.charged[data.order] ?? 0) + data.amount
+      }}),
+      reply: () => 'PAID'
+    }}
+  },
+  invariant: (counts, c, inFlight, children) =>
+    children.every(({context: o}) => (c.charged[o.order] ?? 0) <= o.amount)
+});
+```
+
+This example FAILS in two steps, PAY then TIMEOUT. The child retries before the answer arrives, and one order is charged twice. Let the parent's `update` return the old context for an order that is already charged, `c.charged[data.order] ? c : …`, and the result is EXHAUSTED.
+
+| Where | Meaning |
+|---|---|
+| `child.context` | The child's data. An object gives every child the same values, an array gives one entry per child (as many as `count`) |
+| `guard` on a transition | The transition is used only when this returns `true` |
+| `update` on a transition | Returns the new data, which replaces the old data as a whole |
+| `data` on a transition | A value sent along with `send`. The parent's functions receive it as `data` in their second argument |
+
+- Write an array of transitions to use the first one whose `guard` passes. If none passes, the input is ignored.
+- `guard`, `update` and `data` are pure functions of `(context, {type})`. All read the data before the update. A function whose result varies yields UNKNOWN.
+- The fourth argument of the invariant lists `{state, context}` for every child. The list is sorted by content, so a position does not identify a child. Without a parent or delay, the second or third argument is undefined.
+- An event listed several times in `events` can arrive that many times.
+- Keys of data are stored in name order, and functions see them in that order.
+- An answer from parent to child carries its type only, not a value.
+
+**Watch the number of states.** Children with different values, such as order numbers, cannot be merged. The corrected example has 324 states with two children and 5832 with three. If the values do not matter, give every child the same ones. There is no fixed bound on values. Reaching `maxStates` or another limit yields UNKNOWN.
+
+See [measurements](../benchmarks/v6-child-data.md).
+
+## Sending again after an idempotency key expired
+
+```sh
+node examples/v6/expired-key.cjs
+node examples/v6/expired-key.cjs resend
+```
+
+The [payment example](../examples/v6/expired-key.cjs) uses the order number as the idempotency key. Without an answer, an order is charged in at most three tries and then goes to a person (manual). The payment service remembers a key only for a while. The first command compares four policies. The second checks one policy and exits with 1 on a violation.
+
+The conditions are that an order is charged at most once, that a paid order is charged exactly once, and that no order waits forever.
+
+| Policy | Without an answer | No expiry | Expiry | Expiry and up to 2 lost answers | Expiry and 1 repeated answer |
+|---|---|---|---|---|---|
+| `resend` | Send again with the same key | EXHAUSTED | FAILS | FAILS | FAILS |
+| `checkKeys` | Ask about unexpired keys, then send again | EXHAUSTED | EXHAUSTED | FAILS | FAILS |
+| `checkLedger` | Ask about the ledger, then send again | EXHAUSTED | EXHAUSTED | EXHAUSTED | FAILS |
+| `unique` | Send again. The service checks the order number forever | EXHAUSTED | EXHAUSTED | EXHAUSTED | EXHAUSTED |
+
+The shortest counterexamples:
+
+```text
+resend        PAY > EXPIRE > TIMEOUT
+checkKeys     PAY > PAID is lost > EXPIRE > TIMEOUT > UNPAID arrives
+checkLedger   LOST > TIMEOUT > UNPAID arrives (first of two) > TIMEOUT > EXPIRE > UNPAID arrives again
+```
+
+`EXPIRE` is the expiry of the keys, and `LOST` is a request that never reached the service. In the last one, an old "unpaid" answer arrives again after the payment and causes a third request. Asking first does not fully prevent a second charge. Of these four, only a service that checks the order number forever passes every condition.
+
+- Expiry is one input that may arrive at any time, not a clock. A policy that sends again only within the validity period cannot be checked here.
+- With at most two tries (`tries: 2`) the last counterexample is not found. Choose a limit above the number of steps that the failure needs.
+- A request arrives at once or never. Requests that arrive late are not covered.
+- Check the documentation of your payment service for how long keys last and what an inquiry looks at.
+
 ## Delivering to a child created during exploration
 
 In [this example](../examples/v6/late-recipient.cjs), delivery 0 opens an order. Set the next entry in `options.deliveries` to `{bindAfter:0, childPath:['worker'], event:{type:'ACK'}}`. After delivery 0 settles, Stateprove follows child IDs from the root and pins the worker's address and incarnation. Replacement never redirects the ACK. A missing path yields UNKNOWN. The trigger is an implicit prerequisite. Other prerequisites and time windows constrain sending, not binding.
@@ -127,7 +396,7 @@ Pass `accessAnalysis: report` or `accessAnalysis: source` in safety search optio
 
 ## Reducing concurrent safety searches
 
-- In `exploreReplicas`, set `staticReduction: true` to omit optional inputs that leave the local state unchanged. For independent identical children, replace the counts callback with `forbidStates: ['error']` to check a local prohibition on one representative. A callback over counts still needs all children. The closed table format excludes messages, guards, actions and timers.
+- In `exploreReplicas`, set `staticReduction: true` to omit optional inputs that leave the local state unchanged. For independent identical children, replace the counts callback with `forbidStates: ['error']` to check a local prohibition on one representative. A callback over counts still needs all children. Children given different data are all checked. The closed table format excludes actions and timers.
 - Dynamic batches cache pair decisions within one search, including the snapshot, remaining recipients and incarnations. Use `dynamicPairCache: false` for comparison. DPOR may probe up to eight initial successors on broad batches. A miss does not prove safety.
 - For one-shot inputs with `events: []`, call `v.dporDeliveries(x, model, {...options, timedPor: true, untilMs: 10, tickMs: 1})` or `reduceDeliveries`. The clock never commutes with an input. No sleeping operation survives a tick. Success is BOUNDED on the specified grid. Timed batches disable symmetry and exclude responses, fairness and frontier limits. Resource exhaustion yields UNKNOWN.
 
