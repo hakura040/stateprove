@@ -18,8 +18,8 @@
 <a href="mcp.html">English</a></nav>
 <main><h1>MCP で AI が書いた XState を検証</h1><p>Claude Code や Codex からローカルの Stateprove を使い、二重請求を検出します。</p>
 <div class="actions"><a href="https://github.com/hakura040/stateprove/blob/main/docs/agents.md">接続手順 →</a><a href="https://github.com/hakura040/stateprove/blob/main/docs/mcp.md">9つのツール</a></div>
-<section><h2>Claude Code</h2><pre><code>claude mcp add --transport stdio --scope local stateprove -- npx -y @stateprove/cli@0.2.2 --mcp --lang ja</code></pre>
-<h2>Codex</h2><pre><code>codex mcp add stateprove -- npx -y @stateprove/cli@0.2.2 --mcp --lang ja</code></pre><p>機密情報は送らないでください。AI クライアントが入力を外部に送信する場合があります。静的証明では提出した TypeScript を実行しません。アクター再生では許可された信頼できるコードのみを使ってください。</p></section>
+<section><h2>Claude Code</h2><pre><code>claude mcp add --transport stdio --scope local stateprove -- npx -y @stateprove/cli@0.5.0 --mcp --lang ja</code></pre>
+<h2>Codex</h2><pre><code>codex mcp add stateprove -- npx -y @stateprove/cli@0.5.0 --mcp --lang ja</code></pre><p>機密情報は送らないでください。AI クライアントが入力を外部に送信する場合があります。静的証明では提出した TypeScript を実行しません。アクター再生では許可された信頼できるコードのみを使ってください。</p></section>
 <section><h2>二重請求を検証</h2><p>AI が書いた例は確定通知ごとに請求を増やします。CONFIRM が2回来ると FAILS です。重複を無視する修正版で PROVED になるのはモデル上の不変条件だけです。外部の決済処理は保証範囲外です。</p>
 <code>CONFIRM → CONFIRM → <b>FAILS</b></code>
 <p>請求が最大1回であることを検査してください。examples/agent/draft.ts をテキストとして読み、prove_xstate_v6 を呼び出して反例を示してください。不変条件を変更せず examples/agent/fixed.ts を再検証してください。両ファイルとも実行しないでください。</p><a href="https://github.com/hakura040/stateprove/tree/main/examples/agent">モデルを比較</a></section></main>
